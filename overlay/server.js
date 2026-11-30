@@ -29,6 +29,7 @@ let config = { ...DEFAULT_CONFIG };
 try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
 writeJson(CONFIG_FILE, config);
 const PORT = Number(process.env.PORT) || config.port;
+const PANTALLAS_WIDGET = ['sTabla', 'sBrechas', 'sAvance', 'sSeg', 'sSubs', 'sResumen'];
 
 // ---------- Rangos ----------
 const TIERS = ['HIERRO', 'BRONCE', 'PLATA', 'ORO', 'PLATINO', 'ESMERALDA', 'DIAMANTE', 'MAESTRO', 'GRAN MAESTRO', 'RETADOR'];
@@ -79,7 +80,7 @@ const DEFAULT_STATE = {
   widget: {             // configuración del widget del torneo (carrusel)
     duracion: 25,        // segundos por pantalla
     pausado: false,
-    ocultas: [],         // pantallas apagadas: 'sTabla' | 'sAvance' | 'sSeg' | 'sSubs' | 'sResumen'
+    ocultas: [],         // pantallas apagadas del carrusel
     barra: true,         // barra de tiempo abajo
     puntos: true,        // puntitos arriba a la derecha
     fondo: 'solido',     // 'solido' | 'suave' | 'sin'
@@ -247,11 +248,10 @@ function applyAction(a) {
       break;
     }
     case 'widget': { // cambia la configuración del carrusel
-      const PANT = ["sTabla","sAvance","sSeg","sSubs","sResumen"];
       const w = { ...DEFAULT_STATE.widget, ...(s.widget || {}) };
       if (a.duracion !== undefined) w.duracion = clampInt(a.duracion, 5, 300, w.duracion);
       if (a.pausado !== undefined) w.pausado = !!a.pausado;
-      if (Array.isArray(a.ocultas)) w.ocultas = a.ocultas.filter((p) => PANT.includes(p));
+      if (Array.isArray(a.ocultas)) w.ocultas = a.ocultas.filter((p) => PANTALLAS_WIDGET.includes(p));
       if (a.barra !== undefined) w.barra = !!a.barra;
       if (a.puntos !== undefined) w.puntos = !!a.puntos;
       if (['solido', 'suave', 'sin'].includes(a.fondo)) w.fondo = a.fondo;
@@ -262,15 +262,14 @@ function applyAction(a) {
       return { ok: true };
     }
     case 'widgetActual': { // el widget informa qué pantalla muestra (para el panel)
-      if (!['sTabla', 'sAvance', 'sSeg', 'sSubs', 'sResumen'].includes(a.pantalla) || s.widgetActual === a.pantalla) return { ok: true };
+      if (!PANTALLAS_WIDGET.includes(a.pantalla) || s.widgetActual === a.pantalla) return { ok: true };
       s.widgetActual = a.pantalla;
       commit(s, { undoable: false });
       return { ok: true };
     }
     case 'widgetCmd': { // ◀ ▶ o ir a una pantalla
-      const PANT = ["sTabla","sAvance","sSeg","sSubs","sResumen"];
       if (!['siguiente', 'anterior', 'ir'].includes(a.accion)) return { error: 'Orden desconocida' };
-      if (a.accion === 'ir' && !PANT.includes(a.pantalla)) return { error: 'Pantalla desconocida' };
+      if (a.accion === 'ir' && !PANTALLAS_WIDGET.includes(a.pantalla)) return { error: 'Pantalla desconocida' };
       s.widgetCmd = { accion: a.accion, pantalla: a.pantalla || '', ts: now };
       commit(s, { undoable: false });
       return { ok: true };

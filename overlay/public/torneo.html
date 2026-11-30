@@ -83,54 +83,36 @@
   .su-cta-n.sube { animation: suSube .9s cubic-bezier(.2,.8,.2,1); }
   @keyframes suSube { 0% { transform: scale(1); } 35% { transform: scale(1.18); color: #fff6d6; } 100% { transform: scale(1); } }
 
-  /* ----- Posición y rivales ----- */
-  .ta { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
-  .ta-pos { width: 86px; flex: none; text-align: center; }
-  .ta-numero { position: relative; overflow: hidden; }
-  .ta-n { font-size: 32px; font-weight: 800; line-height: 1; color: var(--tier); }
-  .ta-n.largo { font-size: 22px; }
-  .ta-n.anterior { position: absolute; inset: 0; }
-  .ta-de { font-size: 11px; font-weight: 600; color: var(--tenue); margin-top: 4px; }
-  .ta-marca, .ta-mov { font-size: 10px; font-weight: 800; margin-top: 5px; }
-  .ta-marca { color: var(--dorado); letter-spacing: .1em; }
-  .ta .sube { color: var(--verde); } .ta .baja { color: var(--rojo); }
-  .ta-filas { position: relative; flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .ta-f { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 6px; background: rgba(255,255,255,.03); border: 1px solid var(--linea); font-size: 12px; font-weight: 700; }
-  .ta-f .p { min-width: 25px; color: var(--tenue); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .ta-f .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ta-f .l { white-space: nowrap; color: var(--tenue); font-variant-numeric: tabular-nums; }
-  .ta-f .m { font-size: 8px; }
-  .ta-f.yo { z-index: 1; background: color-mix(in srgb, var(--tier) 14%, var(--fondo-1)); border-color: color-mix(in srgb, var(--tier) 55%, transparent); }
-  .ta-f.yo .p, .ta-f.yo .l { color: var(--tier); }
-  .ta-pie { display: flex; gap: 8px; margin-top: 9px; font-size: 10px; font-weight: 600; color: var(--tenue); }
-  .ta-pie b { color: var(--texto); }
-  .ta-brecha { flex: 1; min-width: 0; }
-  .ta-brecha > div { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
-  .ta-brecha progress { display: block; width: 100%; height: 3px; margin-top: 4px; border: 0; border-radius: 2px; overflow: hidden; appearance: none; }
-  .ta-brecha progress::-webkit-progress-bar { background: rgba(255,255,255,.10); }
-  .ta-brecha progress::-webkit-progress-value { background: var(--tier); }
-  .ta-brecha.abajo progress::-webkit-progress-value { background: var(--tenue); }
-  #sTabla[data-animacion="completa"].on:not(.actualizando) .ta-f {
-    animation: taEntra .36s cubic-bezier(.2,.8,.2,1) both;
-  }
-  #sTabla[data-animacion="completa"].on .ta-f:nth-child(2) { animation-delay: .07s; }
-  #sTabla[data-animacion="completa"].on .ta-f:nth-child(3) { animation-delay: .14s; }
-  #sTabla[data-animacion="completa"].on .ta-f.yo::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.18), transparent 65%);
-    animation: taBrillo .85s .42s both;
-  }
-  #sTabla[data-animacion="suave"].on .ta { animation: taSuave .3s ease-out both; }
+  /* ----- Marcador ----- */
+  .ta-filas { --ta-paso: 48px; display: grid; align-content: center; gap: 5px; height: 100%; }
+  .ta-f { position: relative; display: grid; grid-template-columns: 62px minmax(0,1fr) auto; align-items: center; gap: 10px; height: calc(var(--ta-paso) - 5px); box-sizing: border-box; padding: 0 12px; border-radius: 5px; border-left: 3px solid transparent; background: rgba(255,255,255,.045); }
+  .ta-f .p { color: var(--tenue); font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ta-f .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
+  .ta-f .l { white-space: nowrap; color: var(--tenue); font-size: 13px; font-weight: 700; }
+  .ta-f .l small { margin-left: 3px; font-size: 10px; font-weight: 700; color: var(--tenue); }
+  .ta-f.yo { z-index: 1; background: color-mix(in srgb, var(--tier) 19%, var(--fondo-1)); border-left-color: var(--tier); }
+  .ta-f.yo .p { color: var(--tier); font-size: 24px; }
+  .ta-f.yo .p.largo { font-size: 16px; }
+  .ta-f.yo .l { color: var(--texto); }
+  .ta-identidad { min-width: 0; display: flex; align-items: center; gap: 7px; }
+  .ta-mov { flex: none; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .ta-mov.sube { color: var(--verde); } .ta-mov.baja { color: var(--rojo); }
   #sTabla[data-animacion="sin"] { transition: none; }
-  @keyframes taEntra { from { opacity: 0; translate: 8px 0; } to { opacity: 1; translate: none; } }
-  @keyframes taBrillo { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-  @keyframes taSuave { from { opacity: .4; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) {
-    #sTabla { transition: none; }
-    #sTabla[data-animacion].on .ta, #sTabla[data-animacion].on:not(.actualizando) .ta-f,
-    #sTabla[data-animacion].on .ta-f.yo::after { animation: none; }
-    #sTabla .ta-f.yo::after { display: none; }
-  }
+  @media (prefers-reduced-motion: reduce) { #sTabla, #sBrechas { transition: none; } }
+
+  /* ----- Brechas de LP ----- */
+  .br { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .br article { min-width: 0; }
+  .br-hero { padding-left: 10px; border-left: 3px solid var(--dorado); }
+  .br-hero .br-n { color: var(--dorado); font-size: 38px; line-height: 1; }
+  .br-n { white-space: nowrap; font-size: 19px; font-weight: 800; }
+  .br-n small { margin-left: 4px; font-size: 11px; }
+  .br-t { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--texto); }
+  .br-rival { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tenue); font-size: 11px; font-weight: 600; }
+  .br-duelo { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+  .br-duelo article { padding: 6px 9px; border-radius: 4px; background: rgba(255,255,255,.045); }
+  .br-duelo .br-metrica { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+  .br-duelo .br-t { margin-top: 0; color: var(--tenue); }
 
   /* ----- Seguidores nuevos ----- */
   :root { --morado: #b493ff; }
@@ -221,21 +203,13 @@
       </div>
     </section>
 
-    <!-- 0. Posición en la tabla y rivales -->
-    <section class="slide" data-titulo="Posición en la tabla" id="sTabla">
-      <div class="ta">
-        <div class="ta-pos">
-          <div class="ta-numero">
-            <div class="ta-n num" id="taPos">#—</div>
-            <div class="ta-n num anterior" id="taAnterior" aria-hidden="true" hidden></div>
-          </div>
-          <div class="ta-de num" id="taDe"></div>
-          <div class="ta-marca" id="taMarca" hidden></div>
-          <div class="ta-mov" id="taMov" hidden></div>
-        </div>
-        <div class="ta-filas" id="taFilas"></div>
-      </div>
-      <div class="ta-pie" id="taPie"></div>
+    <section class="slide" data-titulo="Posición" id="sTabla">
+      <div class="ta-filas" id="taFilas"></div>
+    </section>
+
+    <section class="slide br" data-titulo="Brechas de LP" id="sBrechas">
+      <article class="br-hero" id="brHero"></article>
+      <div class="br-duelo" id="brDuelo"></div>
     </section>
 
     <!-- 2b. Seguidores nuevos -->
@@ -395,104 +369,137 @@
     return n > 0; // sin subs todavía, la pantalla no aparece
   }
 
-  // ---------- 0. Posición y rivales ----------
-  let tablaPrevia = null, movimientoTabla = null;
+  // ---------- Posición y brechas de LP ----------
+  let tablaPrevia = null, movimientoTabla = null, hayBrechas = false;
   const norm = (t) => String(t || '').trim().toLowerCase();
+  const conMovimiento = () => cfg.animacionPos !== 'sin' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   function pintarTabla(s) {
     const t = s.ranking || {}, filas = t.filas || [];
     const nombre = norm(t.yo);
     const i = filas.findIndex((r) => nombre && norm(r.nombre) === nombre);
-    if (i < 0) { tablaPrevia = movimientoTabla = null; return false; }
-    const yo = filas[i], arriba = filas[i - 1], abajo = filas[i + 1];
-    const inicio = Math.max(0, Math.min(i - 1, filas.length - 3));
-    const cercanos = filas.slice(inicio, inicio + 3);
-    const firma = JSON.stringify([nombre, t.total, cercanos]);
-    if (tablaPrevia?.firma === firma) return true;
-    const previa = tablaPrevia?.nombre === nombre ? tablaPrevia : null;
-    const cambio = previa ? previa.pos - yo.pos : 0;
-    const lista = $('taFilas'), posiciones = new Map();
-    if (previa) {
-      for (const fila of lista.children) posiciones.set(fila.dataset.nombre, fila.offsetTop);
+    if (i < 0) {
+      tablaPrevia = movimientoTabla = null;
+      hayBrechas = false;
+      return false;
     }
-    tablaPrevia = { firma, nombre, pos: yo.pos, puestos: new Map(filas.map((r) => [norm(r.nombre), r.pos])) };
-    movimientoTabla = previa ? { posiciones, cambio, anterior: previa.pos } : null;
+    const firma = JSON.stringify([nombre, filas]);
+    if (tablaPrevia?.firma === firma) return true;
+    const yo = filas[i];
+    const previa = tablaPrevia?.nombre === nombre ? (movimientoTabla?.desde || tablaPrevia) : null;
+    const cambio = previa ? previa.pos - yo.pos : 0;
+    const ultimoInicio = Math.max(0, filas.length - 3);
+    let inicio = Math.max(0, Math.min(i - 1, ultimoInicio));
+    if (!cambio && previa?.filas.length >= 3) {
+      const slot = previa.filas.findIndex((r) => norm(r.nombre) === nombre) - previa.inicio;
+      inicio = Math.max(0, Math.min(i - slot, ultimoInicio));
+    }
+    if (cambio) {
+      // Conserva los dos puestos del cruce en la misma ventana cuando caben.
+      const indiceAnterior = filas.findIndex((r) => r.pos === previa.pos);
+      const desde = Math.max(0, Math.max(i, indiceAnterior) - 2);
+      const hasta = Math.min(i, indiceAnterior, ultimoInicio);
+      if (desde <= hasta) inicio = Math.max(desde, Math.min(previa.inicio, hasta));
+    }
+    const cercanos = filas.slice(inicio, inicio + 3);
+    const firmaMarcador = JSON.stringify(cercanos);
+    tablaPrevia = { firma, firmaMarcador, nombre, pos: yo.pos, inicio, filas };
+    movimientoTabla = cambio ? { desde: previa, cambio, inicio, cercanos, filas } : null;
 
-    $('taPos').textContent = '#' + yo.pos;
-    $('taPos').classList.toggle('largo', yo.pos >= 1000);
-    $('taDe').textContent = t.total ? `de ${t.total}` : '';
-    $('taMarca').hidden = yo.pos > 5;
-    $('taMarca').textContent = yo.pos === 1 ? 'LÍDER' : 'TOP 5';
-    const mov = $('taMov');
-    mov.hidden = !cambio;
-    mov.className = 'ta-mov ' + (cambio > 0 ? 'sube' : 'baja');
-    mov.textContent = cambio > 0 ? `▲ Subió ${cambio}` : `▼ Bajó ${-cambio}`;
-
-    lista.replaceChildren(...cercanos.map((r) => {
-      const fila = document.createElement('div');
-      const clave = norm(r.nombre);
-      fila.dataset.nombre = clave;
-      fila.className = r === yo ? 'ta-f yo' : 'ta-f';
-      fila.innerHTML = '<span class="p"></span><span class="n"></span><span class="m" hidden></span><span class="l"></span>';
-      fila.querySelector('.p').textContent = '#' + r.pos;
-      fila.querySelector('.n').textContent = r.nombre;
-      fila.querySelector('.l').textContent = r.lp + ' LP';
-      const antes = previa?.puestos.get(clave);
-      if (r !== yo && antes !== undefined && antes !== r.pos) {
-        const flecha = fila.querySelector('.m'), subio = antes > r.pos;
-        flecha.hidden = false;
-        flecha.classList.add(subio ? 'sube' : 'baja');
-        flecha.textContent = subio ? '▲' : '▼';
-      }
-      return fila;
-    }));
-    $('taPie').replaceChildren();
-    if (arriba) pintarBrecha(arriba, arriba.lp - yo.lp, 'Arriba');
-    if (abajo) pintarBrecha(abajo, yo.lp - abajo.lp, yo.pos === 1 ? 'Ventaja' : 'Abajo');
+    if (previa?.firmaMarcador !== firmaMarcador || cambio) {
+      $('taFilas').replaceChildren(...cercanos.map((r) => {
+        const fila = document.createElement('div');
+        fila.dataset.nombre = norm(r.nombre);
+        fila.className = r === yo ? 'ta-f yo' : 'ta-f';
+        fila.innerHTML = '<span class="p"></span><span class="ta-identidad"><span class="n"></span><span class="ta-mov" hidden></span></span><span class="l num"><span></span><small>LP</small></span>';
+        ponerPuesto(fila, r.pos);
+        fila.querySelector('.n').textContent = r.nombre;
+        fila.querySelector('.l span').textContent = r.lp;
+        return fila;
+      }));
+    }
+    const arriba = filas.slice(0, i).reverse().find((r) => r.pos < yo.pos);
+    const abajo = filas.slice(i + 1).find((r) => r.pos > yo.pos);
+    hayBrechas = !!(arriba || abajo);
+    if (hayBrechas) pintarBrechas(yo, arriba, abajo, filas, !!previa);
     return true;
   }
-  function pintarBrecha(rival, lp, etiqueta) {
-    const brecha = document.createElement('div');
-    brecha.className = 'ta-brecha' + (etiqueta === 'Arriba' ? '' : ' abajo');
-    brecha.innerHTML = '<div><span></span><b></b></div><progress max="150"></progress>';
-    const rotulo = `${lp < 0 ? 'Diferencia' : etiqueta} #${rival.pos}`;
-    brecha.querySelector('span').textContent = rotulo;
-    brecha.querySelector('b').textContent = `${Math.abs(lp)} LP`;
-    const barra = brecha.querySelector('progress');
-    barra.value = Math.max(0, 150 - Math.abs(lp)); // más llena cuanto menor es la diferencia
-    barra.setAttribute('aria-label', `Cercanía con el puesto ${rival.pos}`);
-    $('taPie').append(brecha);
+  function ponerPuesto(fila, pos) {
+    const puesto = fila.querySelector('.p');
+    puesto.textContent = '#' + pos;
+    puesto.classList.toggle('largo', pos >= 1000);
   }
-  function animarTabla() {
+  function animarTabla(entrando) {
     const mov = movimientoTabla;
     movimientoTabla = null;
-    if (!mov || cfg.animacionPos === 'sin' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const numero = $('taPos');
-    if (cfg.animacionPos === 'suave') {
-      if (mov.cambio) {
-        numero.getAnimations().forEach((a) => a.cancel());
-        numero.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
-      }
-      return;
+    if (!mov) return;
+    const lista = $('taFilas');
+    const paso = parseFloat(getComputedStyle(lista).getPropertyValue('--ta-paso'));
+    const suave = cfg.animacionPos === 'suave';
+    const tiempo = { duration: suave ? 520 : 760, delay: entrando ? 240 : 0, fill: 'backwards', easing: 'cubic-bezier(.35,.05,.25,1)' };
+    const anteriores = new Map(mov.desde.filas.map((r, indice) => [norm(r.nombre), { pos: r.pos, indice }]));
+    const indices = new Map(mov.filas.map((r, indice) => [r.pos, indice]));
+    [...lista.children].forEach((fila, slot) => {
+      const esYo = fila.classList.contains('yo'), antes = anteriores.get(fila.dataset.nombre);
+      const numeracion = mov.cercanos[slot].pos;
+      const mostrarCambio = () => {
+        if (!esYo || !fila.isConnected) return;
+        const m = fila.querySelector('.ta-mov');
+        m.textContent = `${mov.cambio > 0 ? '↑' : '↓'} ${Math.abs(mov.cambio)}`;
+        m.classList.add(mov.cambio > 0 ? 'sube' : 'baja');
+        m.hidden = false;
+        setTimeout(() => { m.hidden = true; }, 3800);
+      };
+      if (!conMovimiento() || !antes) { mostrarCambio(); return; }
+      const slotAnterior = (indices.get(antes.pos) ?? antes.indice) - mov.inicio;
+      const salto = Math.max(-3, Math.min(3, slotAnterior - slot));
+      if (!salto) { mostrarCambio(); return; }
+      const y = salto * paso, lateral = suave ? 0 : (esYo ? 10 : -7);
+      ponerPuesto(fila, antes.pos);
+      const efecto = fila.animate([
+        { transform: `translateY(${y}px)`, opacity: slotAnterior < 0 || slotAnterior >= lista.children.length ? 0 : 1 },
+        { transform: `translate(${lateral}px, ${y / 2}px)`, opacity: 1 },
+        { transform: 'none', opacity: 1 },
+      ], tiempo);
+      efecto.onfinish = () => { ponerPuesto(fila, numeracion); mostrarCambio(); };
+    });
+  }
+  function pintarBrechas(yo, arriba, abajo, filas, mismaPersona) {
+    const dentro = yo.pos <= 5;
+    const corte = filas.find((r) => r.pos === (dentro ? 6 : 5));
+    const principal = corte || arriba || abajo;
+    const secundarios = [arriba, abajo].filter((r) => r && r !== principal);
+    const hero = $('brHero'), duelo = $('brDuelo');
+    const anteriores = new Map();
+    if (mismaPersona) {
+      for (const bloque of [hero, ...duelo.children]) anteriores.set(bloque.dataset.rival, { ...bloque.dataset });
     }
-    $('sTabla').classList.add('actualizando');
-    for (const fila of $('taFilas').children) {
-      const antes = mov.posiciones.get(fila.dataset.nombre);
-      if (antes === undefined) fila.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
-      else if (antes !== fila.offsetTop) {
-        fila.animate([{ transform: `translateY(${antes - fila.offsetTop}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      }
-    }
-    if (mov.cambio) {
-      const anterior = $('taAnterior'), desplazamiento = mov.cambio > 0 ? 100 : -100;
-      numero.getAnimations().forEach((a) => a.cancel());
-      anterior.getAnimations().forEach((a) => a.cancel());
-      anterior.textContent = '#' + mov.anterior;
-      anterior.classList.toggle('largo', mov.anterior >= 1000);
-      anterior.hidden = false;
-      const tiempo = { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' };
-      numero.animate([{ transform: `translateY(${desplazamiento}%)`, opacity: .2 }, { transform: 'none', opacity: 1 }], tiempo);
-      const salida = anterior.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-desplazamiento}%)`, opacity: 0 }], tiempo);
-      salida.onfinish = () => { anterior.hidden = true; };
+    const llenar = (bloque, rival, esCorte) => {
+      const delta = rival.lp - yo.lp, clave = norm(rival.nombre);
+      const antes = anteriores.get(clave);
+      bloque.dataset.rival = clave;
+      bloque.dataset.lp = delta;
+      bloque.dataset.cambio = antes && (+antes.lp !== delta || antes.cambio === '1') ? '1' : '';
+      let etiqueta = delta === 0 ? 'Igualados en LP' : delta > 0 ? 'Por delante' : 'Por detrás';
+      if (esCorte && delta > 0) etiqueta = dentro ? 'Por detrás del #6' : 'Para igualar al Top 5';
+      if (esCorte && delta < 0) etiqueta = dentro ? 'Ventaja para seguir en el Top 5' : 'Ventaja sobre el #5';
+      bloque.innerHTML = '<div class="br-metrica"><div class="br-n num"><span></span><small>LP</small></div><div class="br-t"></div></div><span class="br-rival"></span>';
+      bloque.querySelector('.br-n span').textContent = Math.abs(delta);
+      bloque.querySelector('.br-t').textContent = etiqueta;
+      bloque.querySelector('.br-rival').textContent = `#${rival.pos} · ${rival.nombre}`;
+      return bloque;
+    };
+    llenar(hero, principal, !!corte);
+    duelo.replaceChildren(...secundarios.map((r) => llenar(document.createElement('article'), r, false)));
+    if (actual === 'sBrechas' && !mostrando) animarBrechas();
+  }
+  function animarBrechas() {
+    for (const bloque of $('sBrechas').querySelectorAll('[data-cambio="1"]')) {
+      bloque.dataset.cambio = '';
+      if (!conMovimiento()) continue;
+      bloque.querySelector('.br-n').animate(
+        [{ opacity: .62 }, { opacity: 1, textShadow: '0 0 12px currentColor' }, { opacity: 1 }],
+        { duration: 650, easing: 'ease-out' }
+      );
     }
   }
 
@@ -556,7 +563,10 @@
       setTimeout(() => {
         $('timer').style.animationPlayState = '';
         if (cola.length) mostrarSiguiente();
-        else { mostrando = false; ir(esSub ? 'sSubs' : 'sSeg'); /* ir() ignora pantallas que no están */ } // después muestra la pantalla que se actualizó
+        else {
+          mostrando = false;
+          ir(movimientoTabla && activas.includes('sTabla') ? 'sTabla' : esSub ? 'sSubs' : 'sSeg');
+        }
       }, 600);
     }, dur);
   }
@@ -593,13 +603,14 @@
   }
   function ir(id) {
     if (!activas.includes(id)) return;
-    if (id !== 'sTabla') $('sTabla').classList.remove('actualizando');
+    const entrando = actual !== id;
     document.querySelectorAll('.slide').forEach((el) => {
       if (el.id === id) { el.classList.remove('sale'); el.classList.add('on'); }
       else if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('sale'); setTimeout(() => el.classList.remove('sale'), 1100); }
     });
     actual = id;
-    if (id === 'sTabla') animarTabla();
+    if (!mostrando && id === 'sTabla') animarTabla(entrando);
+    if (!mostrando && id === 'sBrechas') animarBrechas();
     avisarPanel(id);
     $('titulo').textContent = $(id).dataset.titulo;
     pintarPuntos();
@@ -643,7 +654,7 @@
     $('w').classList.remove('fondo-suave', 'fondo-sin');
     if (cfg.fondo !== 'solido') $('w').classList.add('fondo-' + cfg.fondo);
     const ocultas = cfg.ocultas || [];
-    activas = [...(hayTabla ? ['sTabla'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayResumen ? ['sResumen'] : [])]
+    activas = [...(hayTabla ? ['sTabla'] : []), ...(hayBrechas ? ['sBrechas'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayResumen ? ['sResumen'] : [])]
       .filter((id) => !ocultas.includes(id));
     if (!activas.length) activas = ['sAvance']; // siempre queda al menos una pantalla
     if (cambioPausa && actual && activas.includes(actual)) ir(actual); // reinicia el tiempo con la nueva duración / pausa
@@ -652,8 +663,7 @@
     if (prev && s.ultimoCambio && (!prev.ultimoCambio || prev.ultimoCambio.ts !== s.ultimoCambio.ts)) ir('sAvance');
     // seguidor o sub nueva: anima el recuadro
     if (prev && s.alertaSocial && (!prev.alertaSocial || prev.alertaSocial.ts !== s.alertaSocial.ts)) encolar({ ...s.alertaSocial, total: s.alertaSocial.prueba ? 0 : (s.alertaSocial.tipo === 'sub' ? (s.subs || {}).actuales : (s.seguidores || {}).nuevos) });
-    if (!mostrando && movimientoTabla?.cambio) ir('sTabla');
-    else if (!mostrando && actual === 'sTabla' && movimientoTabla) animarTabla();
+    if (!mostrando && movimientoTabla) ir('sTabla');
     // órdenes del panel: ◀ ▶ o ir a una pantalla
     if (prev && s.widgetCmd && (!prev.widgetCmd || prev.widgetCmd.ts !== s.widgetCmd.ts)) {
       const c = s.widgetCmd;
