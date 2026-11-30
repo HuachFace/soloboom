@@ -66,7 +66,7 @@ El panel lee cada 2 minutos los mismos datos que usa el overlay oficial del torn
 
 - Cuando el torneo le asigne un puesto, la fila de tu jugador en **Tabla del torneo** se actualiza sola, con su puesto y LP oficiales. Si adelanta o pierde puestos frente a los rivales cargados, ellos se corren un lugar y la pantalla Posición anima el cruce.
 - Los nombres de los rivales se siguen cargando a mano: los datos oficiales no los incluyen.
-- Si el panel avisa que la cuenta **no está verificada**, completa el paso de Riot en la inscripción del torneo (soloboom-onboarding.vercel.app). Sin eso, el torneo no le asigna puesto.
+- Mientras la cuenta no tenga rango (partidas de clasificación), el torneo no le asigna puesto y el panel lo indica. Apenas aparezca, la tabla se actualiza sola.
 
 ## 3. Configurar la cuenta del torneo (una vez, y la clave cada día)
 

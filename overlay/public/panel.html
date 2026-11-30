@@ -582,7 +582,7 @@
         ['Días restantes', of.daysLeft ?? '—'],
       ];
       $('ofDatos').replaceChildren(...filasOf.map(([k, v]) => { const d = document.createElement('div'); const l = document.createElement('div'); l.className = 'k'; l.style.cssText = 'font-size:11px;color:var(--tenue)'; l.textContent = k; const b = document.createElement('b'); b.textContent = v; d.append(l, b); return d; }));
-      $('ofAviso').textContent = of.verified === false ? '⚠ Su cuenta de Riot aún no está verificada en el torneo: que complete el paso de Riot en la inscripción (soloboom-onboarding.vercel.app).' : '';
+      $('ofAviso').textContent = (of.groupPlace ?? of.place) ? '' : 'Todavía sin puesto oficial: el torneo lo asigna cuando la cuenta tiene rango (al terminar las partidas de clasificación). Apenas aparezca, la tabla se actualiza sola.';
     }
     $('tLive').textContent = p.enCurso ? `En partida: ${p.kills}/${p.muertes}/${p.asistencias} · kills en vivo activas` : 'Kills en vivo: esperando una partida';
 
