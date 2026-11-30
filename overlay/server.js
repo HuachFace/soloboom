@@ -24,7 +24,7 @@ function writeJson(file, obj) {
 }
 
 // ---------- Configuración ----------
-const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', auto: false, aureaSlug: 'cuish', aureaActivo: true };
+const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', auto: false, aureaSlug: 'cuish', aureaActivo: true, rivalesAuto: true };
 let config = { ...DEFAULT_CONFIG };
 try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
 writeJson(CONFIG_FILE, config);
@@ -101,6 +101,7 @@ const DEFAULT_STATE = {
   escala: 1,           // tamaño de la tarjeta de LP
   riot: { auto: false, ok: false, mensaje: 'Modo manual', ultimaConsulta: null },
   oficial: null,       // datos oficiales del torneo (Aurea.gg): posición, grupo, rango, LP, W/L...
+  rivales: null,       // estado de la tabla automática de rivales: { activo, ok, mensaje, ts }
   version: 0,
 };
 
@@ -296,6 +297,7 @@ function applyAction(a) {
           .slice(0, 200);
       }
       t.ts = now;
+      t.auto = false;
       s.ranking = t;
       break;
     }
@@ -323,6 +325,13 @@ function applyAction(a) {
       const prev = history.pop();
       if (!prev) return { error: 'No hay nada que deshacer' };
       commit({ ...prev, ultimoCambio: null, evento: state.evento, partida: state.partida, pentakillsTorneo: state.pentakillsTorneo, riot: state.riot }, { undoable: false });
+      return { ok: true };
+    }
+    case 'configRivales': { // { activo } — tabla automática de rivales
+      config.rivalesAuto = !!a.activo;
+      writeJson(CONFIG_FILE, config);
+      setRivales({ activo: config.rivalesAuto, ok: false, mensaje: config.rivalesAuto ? 'Leyendo la tabla del torneo…' : 'Desactivada (tabla manual)' });
+      if (config.rivalesAuto) rivales.pronto(0);
       return { ok: true };
     }
     case 'configAurea': { // { slug, activo } — streamer en el overlay oficial de Aurea
@@ -625,7 +634,7 @@ const aurea = (() => {
     o.mensaje = pos ? `Conectado · #${pos}${o.grupo ? ' en ' + o.grupo : ''}` : `Conectado · ${o.nombre || config.aureaSlug} aún sin posición oficial`;
 
     let s2 = { ...state, oficial: o };
-    if (pos && o.nombre) {
+    if (pos && o.nombre && !(config.rivalesAuto && state.ranking && state.ranking.auto)) {
       const norm = (t) => String(t || '').trim().toLowerCase();
       const r = { ...(state.ranking || {}) };
       const yo = r.yo || o.nombre;
@@ -686,6 +695,89 @@ const aurea = (() => {
   };
 })();
 
+// ---------- Tabla automática de rivales (LAS · High Elo) ----------
+// La lista de participantes (nombre + id del torneo) viene en torneo/participantes-las-high-elo.json (se actualiza con GitHub).
+// Cada ~2,5 min se leen los "feeds" oficiales (los mismos que usa el overlay de Aurea) para saber el puesto de todos,
+// y el detalle (LP) solo de los que se muestran: el Top 6 y los 3 de arriba y abajo de tu jugador.
+function setRivales(patch) {
+  state = { ...state, rivales: { ...(state.rivales || {}), ...patch } };
+  broadcast();
+}
+
+const rivales = (() => {
+  const BASE = process.env.AUREA_BASE || 'https://aurea.gg';
+  const UA = 'SoloBoomOverlay/1.0 (+https://github.com/HuachFace/soloboom)';
+  const ARCHIVO = path.join(ROOT, 'torneo', 'participantes-las-high-elo.json');
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const shardDe = (uid) => [...uid.slice(0, 6)].reduce((t, c) => t + c.charCodeAt(0), 0) % 16;
+  let lista = null, tabla = '', timer = null, pausaHasta = 0;
+  const detalles = new Map(); // uid -> { version, lp }
+
+  function cargarLista() {
+    try {
+      const j = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8'));
+      lista = (j.participantes || []).filter((p) => p.uid && p.nombre);
+      tabla = j.tabla || '';
+    } catch { lista = []; }
+  }
+  async function get(ruta) {
+    const r = await fetch(BASE + ruta, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    if (r.status === 429) { pausaHasta = Date.now() + 10 * 60000; throw new Error('Aurea pidió esperar; se reintenta en 10 min'); }
+    if (!r.ok) throw new Error(`Aurea respondió ${r.status}`);
+    return r.json();
+  }
+
+  async function ciclo() {
+    if (!config.rivalesAuto) return;
+    if (!lista) cargarLista();
+    if (!lista.length) return setRivales({ activo: true, ok: false, mensaje: 'No está la lista de participantes', ts: Date.now() });
+    if (Date.now() < pausaHasta) return;
+    try {
+      const feed = new Map();
+      for (const sh of new Set(lista.map((p) => shardDe(p.uid)))) {
+        const f = await get(`/api/soloboom/overlays/feed/${sh}`);
+        for (const r of f.rows || []) feed.set(r[0], { place: r[1], groupPlace: r[2], version: r[3] });
+        await espera(400);
+      }
+      const con = lista.map((p) => ({ ...p, f: feed.get(p.uid.slice(0, 6)) })).filter((p) => p.f && (p.f.place ?? p.f.groupPlace) != null);
+      const yoSlug = config.aureaSlug;
+      if (!con.length) {
+        return setRivales({ activo: true, ok: true, mensaje: `Leyendo ${lista.length} participantes de ${tabla} · aún nadie tiene puesto oficial`, ts: Date.now() });
+      }
+      // orden oficial: el puesto general del torneo; el puesto dentro de la tabla es el orden entre sus participantes
+      con.sort((a, b) => (a.f.place ?? a.f.groupPlace) - (b.f.place ?? b.f.groupPlace));
+      con.forEach((p, i) => { p.pos = i + 1; });
+      const yo = con.find((p) => p.slug === yoSlug);
+      const elegidos = new Map();
+      for (const p of con) if (p.pos <= 6 || (yo && Math.abs(p.pos - yo.pos) <= 3)) elegidos.set(p.uid, p);
+      // LP: solo de los que se muestran, y solo si cambió su versión (como el overlay oficial)
+      for (const p of elegidos.values()) {
+        const c = detalles.get(p.uid);
+        if (c && c.version === p.f.version) continue;
+        try {
+          const d = await get(`/api/soloboom/overlays/detail/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.f.version)}`);
+          detalles.set(p.uid, { version: p.f.version, lp: typeof d.lp === 'number' ? d.lp : 0 });
+        } catch (e) { if (Date.now() < pausaHasta) throw e; }
+        await espera(400);
+      }
+      const filas = [...elegidos.values()].sort((a, b) => a.pos - b.pos)
+        .map((p) => ({ pos: p.pos, nombre: p.nombre.slice(0, 32), lp: (detalles.get(p.uid) || {}).lp ?? 0 }));
+      const r = state.ranking || {};
+      const nuevo = { yo: yo ? yo.nombre : (r.yo || ''), total: lista.length, filas, auto: true };
+      if (JSON.stringify([nuevo.yo, nuevo.total, nuevo.filas]) !== JSON.stringify([r.yo, r.total, r.filas]) || !r.auto) {
+        state = { ...state, ranking: { ...nuevo, ts: Date.now() } };
+        writeJson(STATE_FILE, state);
+      }
+      setRivales({ activo: true, ok: true, ts: Date.now(),
+        mensaje: `Tabla automática · ${con.length} de ${lista.length} con puesto${yo ? ` · ${yo.nombre} #${yo.pos}` : ' · tu jugador aún sin puesto'}` });
+    } catch (err) {
+      setRivales({ activo: true, ok: false, mensaje: err.message || 'Error al leer la tabla', ts: Date.now() });
+    }
+  }
+  function loop() { clearTimeout(timer); timer = setTimeout(async () => { await ciclo(); loop(); }, 150000 + Math.random() * 15000); }
+  return { pronto(ms) { clearTimeout(timer); timer = setTimeout(async () => { await ciclo(); loop(); }, ms); } };
+})();
+
 // ---------- Tiempo real (Server-Sent Events) ----------
 const clients = new Set();
 function broadcast() {
@@ -730,7 +822,7 @@ const server = http.createServer((req, res) => {
   if (p === '/api/estado' && req.method === 'GET') return sendJson(res, 200, state);
   if (p === '/api/config' && req.method === 'GET') {
     // La clave nunca se manda completa al navegador
-    return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES), aureaSlug: config.aureaSlug, aureaActivo: config.aureaActivo });
+    return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES), aureaSlug: config.aureaSlug, aureaActivo: config.aureaActivo, rivalesAuto: config.rivalesAuto });
   }
   if (p === '/api/accion' && req.method === 'POST') {
     // Solo se aceptan cambios desde este mismo PC (evita que otra página web los mande)
@@ -774,5 +866,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('');
   if (config.auto) riot.pollSoon(1000);
   live.iniciar();
+  if (config.rivalesAuto) { setRivales({ activo: true, ok: false, mensaje: 'Leyendo la tabla del torneo…' }); rivales.pronto(8000); }
   if (config.aureaActivo && config.aureaSlug) { setOficial({ activo: true, ok: false, mensaje: 'Conectando con el torneo…' }); aurea.pollSoon(1500); }
 });

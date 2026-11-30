@@ -68,6 +68,7 @@
     <div class="estado"><span class="dot" id="dRiot"></span><span id="tRiot">—</span></div>
     <div class="estado"><span class="dot" id="dLive"></span><span id="tLive">Esperando una partida</span></div>
     <div class="estado"><span class="dot" id="dOficial"></span><span id="tOficial">Torneo oficial: —</span></div>
+    <div class="estado"><span class="dot" id="dRivales"></span><span id="tRivales">Rivales: —</span></div>
   </div>
 
   <div class="box resumen">
@@ -174,6 +175,8 @@
       <div><label for="taTotal">Participantes en su tabla</label><input id="taTotal" type="number" min="0" max="10000"></div>
     </div>
     <div class="sep"></div>
+    <label style="display:flex;gap:6px;align-items:center;color:#fff;font-size:13px;margin:0 0 8px"><input type="checkbox" id="taAuto"> Tabla automática desde el torneo (LAS · High Elo)</label>
+    <div class="hint" id="taAutoHint" style="margin-top:-4px;margin-bottom:8px">Con esto activo, los puestos y LP de los rivales se actualizan solos cada ~2,5 min. Si escribes o pegas la tabla a mano, la automática la vuelve a reemplazar: desactívala si prefieres manual.</div>
     <button id="taPegarAbrir" style="width:100%">📋 Pegar tabla de aurea.gg/soloboom</button>
     <div id="taPegarBox" hidden style="margin-top:6px">
       <div class="hint">Abre <b>aurea.gg/soloboom</b> en tu navegador, ve a la página donde aparece tu amigo (si puedes, filtra su grupo), aprieta <b>Ctrl+A</b> y <b>Ctrl+C</b>, y pégalo aquí:</div>
@@ -320,7 +323,7 @@
       $('cServidor').innerHTML = '';
       c.servidores.forEach(sv => { const o = document.createElement('option'); o.textContent = sv; $('cServidor').appendChild(o); });
       $('cRiotId').value = c.riotId; $('cServidor').value = c.servidor; $('cAuto').checked = c.auto;
-      $('ofSlug').value = c.aureaSlug || ''; $('ofActivo').checked = !!c.aureaActivo;
+      $('ofSlug').value = c.aureaSlug || ''; $('ofActivo').checked = !!c.aureaActivo; $('taAuto').checked = !!c.rivalesAuto;
       $('cClave').placeholder = c.tieneClave ? 'Clave guardada ✓ (pega otra para cambiarla)' : 'RGAPI-...';
       if (!c.riotId || !c.tieneClave) $('riotBox').open = true;
     } catch {}
@@ -548,6 +551,8 @@
     }
   };
 
+  $('taAuto').onchange = () => accion({ tipo: 'configRivales', activo: $('taAuto').checked });
+
   function cargarTabla(ta) {
     tablaCargada = JSON.stringify(ta);
     $('taYo').value = ta.yo || '';
@@ -616,6 +621,12 @@
 
     const p = s.partida || {};
     dot('dLive', p.enCurso ? 'on' : '');
+
+    // tabla automática de rivales
+    const rv = s.rivales;
+    if (!rv || !rv.activo) { dot('dRivales', ''); $('tRivales').textContent = 'Rivales: tabla manual'; }
+    else { dot('dRivales', rv.ok ? 'on' : 'err'); $('tRivales').textContent = 'Rivales: ' + (rv.mensaje || '—') + (rv.ts ? ' · ' + hace(rv.ts) : ''); }
+    if (rv) $('taAuto').checked = !!rv.activo;
 
     // torneo oficial (Aurea)
     const of = s.oficial;
