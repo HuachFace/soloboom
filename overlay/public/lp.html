@@ -77,6 +77,8 @@
   .col.jugador { padding-left: 0; width: 180px; }
   .col.hoy { width: 76px; } .col.racha { width: 64px; } .col.partida { width: 80px; }
   .col.jugador .nombre { overflow: hidden; text-overflow: ellipsis; }
+  /* las 3 líneas (tabla, nombre, rango) conservan su altura: sin esto el navegador achicaba el nombre y le cortaba la base */
+  .col.jugador > * { flex: none; }
   .label { line-height: 1.2; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; }
   .label.marca { color: var(--dorado); }
   /* sponsor del torneo, sobre el borde superior derecho de la tarjeta */
@@ -798,7 +800,7 @@
     $('emblema').classList.toggle('sin', !!s.sinRango);
     const archivo = EMBLEMAS[s.tier];
     if (archivo && !$('emblemaImg').src.endsWith(archivo)) $('emblemaImg').src = '/emblemas/' + archivo;
-    $('barraWrap').style.display = s.division && !s.sinRango ? '' : 'none';
+    $('barraWrap').style.display = s.division && !s.sinRango && !provisional ? '' : 'none';
     $('barra').style.width = Math.max(0, Math.min(100, s.lp)) + '%';
     animateNumber('lp', $('lp'), s.lp, (v) => `${v} LP`);
 
