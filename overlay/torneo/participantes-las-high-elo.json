@@ -1,0 +1,642 @@
+{
+ "tabla": "LAS · High Elo",
+ "actualizado": "2026-11-30",
+ "nota": "Nombre en la tabla + dirección e id del torneo en Aurea (datos públicos). Si entra o sale alguien, se actualiza esta lista.",
+ "participantes": [
+  {
+   "nombre": "1Frqn",
+   "slug": "1frqn",
+   "uid": "FoBacgRB4ppr8a0O4jXrJzMjp5uFfEeF"
+  },
+  {
+   "nombre": "1nonoolol",
+   "slug": "1nonoolol",
+   "uid": "rIoR90SIX9G7dQUhO4V8339CCnc6EMiy"
+  },
+  {
+   "nombre": "1ryokk",
+   "slug": "1ryokk",
+   "uid": "3AGB6z4eqo6imUu318GOTPCIZh4nCyQS"
+  },
+  {
+   "nombre": "1Yuyos",
+   "slug": "yuyos",
+   "uid": "rPb9ezYrzHZUNDskOQiM4b1hkMMozvFJ"
+  },
+  {
+   "nombre": "23mateo_",
+   "slug": "23mateo_",
+   "uid": "3ASCux1UL97vvdiPo13IvByG5r6StOXR"
+  },
+  {
+   "nombre": "ad1",
+   "slug": "youngliu",
+   "uid": "TOclBdbr8sR7sNcDBP2xtAnuSBVee5yA"
+  },
+  {
+   "nombre": "Adc",
+   "slug": "eki",
+   "uid": "rqvVRrXvo3pGZvQLmfvw3jpVvJZonJnB"
+  },
+  {
+   "nombre": "Adro",
+   "slug": "eviladro",
+   "uid": "id0R3OaojJVNdSO4bdMONoq4NdxeZYvI"
+  },
+  {
+   "nombre": "akumita0",
+   "slug": "akumita0",
+   "uid": "0qB3vjSNSEvf02LwxYK2Dcp7bBOSJTCy"
+  },
+  {
+   "nombre": "Aleksis007",
+   "slug": "aleksis007",
+   "uid": "jZ8on8HLepnrsaN3kdt03v9ws5FvYjCv"
+  },
+  {
+   "nombre": "alluk",
+   "slug": "alluk",
+   "uid": "sXCxIOmoxnMWzH5q7QVIgC8TdOnKmLwZ"
+  },
+  {
+   "nombre": "Arfyss",
+   "slug": "arfyss",
+   "uid": "BbX4rhAVWmyP24KtMqjYXEIAtIJeOaLb"
+  },
+  {
+   "nombre": "Ásphy",
+   "slug": "asphyy3",
+   "uid": "l08RBB9H6UHR33ulZvhcj3mKtxfdQzXd"
+  },
+  {
+   "nombre": "basile",
+   "slug": "basilekun",
+   "uid": "HtoW1LJIIunlDnzSw09sO8kI3bgnoMW3"
+  },
+  {
+   "nombre": "benjipvg",
+   "slug": "benjipvg",
+   "uid": "3p8V1kG9dXVu1ILd6CqsJzaqtqL2Bm8p"
+  },
+  {
+   "nombre": "blu3'@@xsz",
+   "slug": "bluebluexsz",
+   "uid": "hy6w7t2i8cCqhOGpEHEIMOfDareYd6ui"
+  },
+  {
+   "nombre": "briarking_uwu_",
+   "slug": "briarking_uwu_",
+   "uid": "byyoIviuiQGh4ewn6raemEczzqcWXxmb"
+  },
+  {
+   "nombre": "Burrito",
+   "slug": "burrito",
+   "uid": "8Ny4gNlXTa4xBrOZXaTiGjQifW6EUosZ"
+  },
+  {
+   "nombre": "ChordyLAS",
+   "slug": "chordylas",
+   "uid": "S91juaexlFxUXzWbYR5XZyueQxqwcBMP"
+  },
+  {
+   "nombre": "Ciano",
+   "slug": "veigarciano",
+   "uid": "OezGTSSLwLeFswsu2PyoYi0N0tgsjwlh"
+  },
+  {
+   "nombre": "copiaa",
+   "slug": "copia",
+   "uid": "tHXBnFMvr5un1UPnNchRqshhMBvmmAaC"
+  },
+  {
+   "nombre": "cosmichnt_",
+   "slug": "cosmichnt",
+   "uid": "jRpHK0x4ozvqozzQz0LYfoptBPNIbzbg"
+  },
+  {
+   "nombre": "cristian",
+   "slug": "cody",
+   "uid": "o4wgpTDv6gOL5vkHueIvBhoKoaemiWfq"
+  },
+  {
+   "nombre": "Cuish",
+   "slug": "cuish",
+   "uid": "vxYxIp4jRgcVJmeeYMyBywvOkZZmLJbn"
+  },
+  {
+   "nombre": "Dandy",
+   "slug": "dungas",
+   "uid": "Ffl6UjvVfZg1PbFMFdMaBrM3uLY4XKiv"
+  },
+  {
+   "nombre": "DarkLeo",
+   "slug": "leandro_garcia",
+   "uid": "kskXonjUv4uCmt1lb7VEy0uWZ1KQzckW"
+  },
+  {
+   "nombre": "daybeats",
+   "slug": "daybeats",
+   "uid": "yuJmsI024sPds1tQvp0AIMTHQBhscBO7"
+  },
+  {
+   "nombre": "deftsu",
+   "slug": "deftsu",
+   "uid": "iAELrw5g5Z0e3a1UcI6VFF168cZdomns"
+  },
+  {
+   "nombre": "dekucordobes",
+   "slug": "dekucordobes",
+   "uid": "q92MfGo0Oyc3uCycjPSwUHPLek8w60XK"
+  },
+  {
+   "nombre": "dinastik",
+   "slug": "dinastik",
+   "uid": "MHsDqIq2d5Fcq8WxUvuL6oA0mut4aErP"
+  },
+  {
+   "nombre": "Dolsek",
+   "slug": "dolsek",
+   "uid": "njdXWBcyRtNrKdyKMBRCe5UjBcL4pkbg"
+  },
+  {
+   "nombre": "ElCuno",
+   "slug": "elcuno",
+   "uid": "15uPYnv7K4t2j1u12lCCPkREriVB0l9M"
+  },
+  {
+   "nombre": "Enrixer",
+   "slug": "enrixer",
+   "uid": "3PtPqawqZZuy7vhGUphFUppqWLahdxBI"
+  },
+  {
+   "nombre": "Fake Sun",
+   "slug": "fakesun",
+   "uid": "NbcTPPuClTvUMSiuR7d0fAio7zfJGQvN"
+  },
+  {
+   "nombre": "FIX1",
+   "slug": "fix10",
+   "uid": "Rki6ZK9OL7CoA6RY5srTJSIWsP8b63dy"
+  },
+  {
+   "nombre": "franco fortunato",
+   "slug": "fortu",
+   "uid": "BN2h2EMbtwrxMz22HR26TfBTA6SCu2yy"
+  },
+  {
+   "nombre": "frikaps",
+   "slug": "frikaps",
+   "uid": "AyXBay1LOJ5BJHVcfIPFbH2T0v6mYr0P"
+  },
+  {
+   "nombre": "Frrtt",
+   "slug": "frrtt",
+   "uid": "Fxod0gTpMU1VO4aiWG5balMWbDNZ0z6l"
+  },
+  {
+   "nombre": "Gablex",
+   "slug": "gablex",
+   "uid": "4lezbinmgMh9QXU1vt6uAY71HeyJEiKk"
+  },
+  {
+   "nombre": "godryze3",
+   "slug": "godryze3",
+   "uid": "OJ5uwKsi3aloFUnwSPuOx8WmMp1O5Jfa"
+  },
+  {
+   "nombre": "Gonnder",
+   "slug": "gonnder",
+   "uid": "qBmLLu2gzycoLlEVBSxrCgbeZMqFo4t0"
+  },
+  {
+   "nombre": "Gosuku",
+   "slug": "gosuku",
+   "uid": "gno5Ql0Zp9mEEty8koDjExxBbg58AzUl"
+  },
+  {
+   "nombre": "Gwen Xeneize",
+   "slug": "alexeneize",
+   "uid": "v6BCfe2Aa8pozOdONiEj6nupU4ddiVlP"
+  },
+  {
+   "nombre": "hern1",
+   "slug": "hrn1",
+   "uid": "UCtBcd7A44AIPK5kuBHYzQv6ZZRi29Wk"
+  },
+  {
+   "nombre": "Hika",
+   "slug": "hika",
+   "uid": "66uYxINPDJy8Ge9Xj5ZYSm51HPSjz0rX"
+  },
+  {
+   "nombre": "ianshaka",
+   "slug": "ianshaka",
+   "uid": "LgBcySaE9E1yQj7ml9fsqZLudsi8DWCt"
+  },
+  {
+   "nombre": "icebox",
+   "slug": "icebox",
+   "uid": "eqFQkdlfIF1A8sOts0RF8CXY28G0vScp"
+  },
+  {
+   "nombre": "ImmHope",
+   "slug": "immhope",
+   "uid": "0FwoUIaBLsgBNqDTERBxE4GphUqN6HIJ"
+  },
+  {
+   "nombre": "IstGioTime",
+   "slug": "istgiotime",
+   "uid": "IqaenQxpgLQNvXvFgkQWctm63KVBSxRQ"
+  },
+  {
+   "nombre": "janaviーωー",
+   "slug": "janavi",
+   "uid": "ZEMSqRVIpkUBR3TtXbOU56wIXzffCTPE"
+  },
+  {
+   "nombre": "Jethro",
+   "slug": "jethro",
+   "uid": "cXZzMDSFliiYC3MUGeMcBgJrBozAUgHi"
+  },
+  {
+   "nombre": "joacogxm",
+   "slug": "joacogxm",
+   "uid": "BgS2OLL2Mu4cYMBSVm1IHlDXKWJOyIYz"
+  },
+  {
+   "nombre": "Jose Sepulveda",
+   "slug": "txzzz",
+   "uid": "ILylaCLvY6rMuRt9hFa9SJ38upW3qMmd"
+  },
+  {
+   "nombre": "JURAJO1",
+   "slug": "jurajo1x",
+   "uid": "vlaGePJtI3oyj0lLcdpCa76U6FWITcOb"
+  },
+  {
+   "nombre": "kean",
+   "slug": "kean",
+   "uid": "VTAP2iRKWo8Z8rhWDPOzObmzPttRjxXa"
+  },
+  {
+   "nombre": "KenichiSinArina#SB6",
+   "slug": "kenichisinarina",
+   "uid": "O6WZX0wQTtvqmDzxVjmwuW7CF0L1X9b4"
+  },
+  {
+   "nombre": "Koelliu",
+   "slug": "koelliu",
+   "uid": "LyzM7vOsHPRdwMAmPv7CstsYrE22WKml"
+  },
+  {
+   "nombre": "Laure",
+   "slug": "lauregrasso",
+   "uid": "2CASLcv1qx6AlVWUeMjVyZmyf7TRWtWb"
+  },
+  {
+   "nombre": "leo",
+   "slug": "leo",
+   "uid": "2S57CxtPYtCTMpZiUcmyvzXtIuoLlm3D"
+  },
+  {
+   "nombre": "LTZetaaa",
+   "slug": "ltzetaaa",
+   "uid": "ZocEaYCg7TMZw5r5h1jFmwuUvFO961PO"
+  },
+  {
+   "nombre": "Lyg",
+   "slug": "lyg",
+   "uid": "LYWpWJIJJJUUDFFHYma5RDay2GzBuzyZ"
+  },
+  {
+   "nombre": "MadafOckeR",
+   "slug": "madafocker",
+   "uid": "2ucz63NKJsznslTsSg073TKVpD9auEnk"
+  },
+  {
+   "nombre": "MAGNO",
+   "slug": "magno",
+   "uid": "zCrr7rMIwhdCvkqjB6oQCiBXqEfYFDEC"
+  },
+  {
+   "nombre": "maledettoragazzo👼🏼",
+   "slug": "maig",
+   "uid": "wVUvHf6ecu3qprzuaN8gaVzB5dZltrAI"
+  },
+  {
+   "nombre": "MarceSato",
+   "slug": "marcesato",
+   "uid": "rcg0Ag7Uz4IKYGIfVKyw2GblhmQC4ElM"
+  },
+  {
+   "nombre": "Mario Fernandez",
+   "slug": "neo99",
+   "uid": "T6SCgkh917iEJhbYpLH0ymZ1EzYkKqop"
+  },
+  {
+   "nombre": "Martín",
+   "slug": "martxd1",
+   "uid": "tDWscsDad8DgL6tCHtnSyKhUAJhrqEaS"
+  },
+  {
+   "nombre": "mzi",
+   "slug": "mzi10",
+   "uid": "hHcwGpBpM2EARwMLwD1B5HJIGu0Gi9lg"
+  },
+  {
+   "nombre": "naruto13",
+   "slug": "naruto13",
+   "uid": "L9MRScU25NyeUnw9TAnW9AJfp1Cbty0Q"
+  },
+  {
+   "nombre": "neadz",
+   "slug": "neadz",
+   "uid": "K9aU1Aw2TSB31j2ND0LPSzrK7q65Nd15"
+  },
+  {
+   "nombre": "Neos Hunter",
+   "slug": "neos_hunter",
+   "uid": "32OonGGak9TvSThnVPshASJ9kG0bOwse"
+  },
+  {
+   "nombre": "Neyz",
+   "slug": "neyz",
+   "uid": "DuZwtbG6VeCvgg52sWHtRMdNsX7BIaYb"
+  },
+  {
+   "nombre": "nicolas alonso Diaz",
+   "slug": "nicolas_alonso_diaz",
+   "uid": "jRPsXovsrrMUtrpiSvNF2lfHiXuqRfYk"
+  },
+  {
+   "nombre": "nvillada",
+   "slug": "nvillada",
+   "uid": "p0lTbM1ppFTTsa7Aptx0eUIKtuT3u57E"
+  },
+  {
+   "nombre": "Obifox",
+   "slug": "obifox",
+   "uid": "Z4aVhGloXnCMtBedZb12E1Knk5fi9Stw"
+  },
+  {
+   "nombre": "Pancake",
+   "slug": "pancake",
+   "uid": "6BrXRamJkyBA8ncAA6rtVf7bYruzNfaG"
+  },
+  {
+   "nombre": "Pashasupp",
+   "slug": "pasha",
+   "uid": "fTClEmxWt44HuOGX91DXcktmtLW4GevS"
+  },
+  {
+   "nombre": "pasky",
+   "slug": "paskyzao",
+   "uid": "MmWqgIJCRty34Ffw4cpI7uKIEvF94Btl"
+  },
+  {
+   "nombre": "patoottv",
+   "slug": "patoottv",
+   "uid": "6wzAslYDzh8vo38r2EAKdTef7b8mQLV8"
+  },
+  {
+   "nombre": "phase",
+   "slug": "phase_veloz",
+   "uid": "KC0I5mU3GuoTmcTz8DNVwFqjbP5eTG3Z"
+  },
+  {
+   "nombre": "pollo",
+   "slug": "pollo",
+   "uid": "rVxgboFEtnIrXdUC8HVfuCfSUU2fhk2h"
+  },
+  {
+   "nombre": "pollogamer777",
+   "slug": "pollogamer777",
+   "uid": "RbySTSJm8S5Dcijdj3KXe5itQlOp5fEI"
+  },
+  {
+   "nombre": "Punch",
+   "slug": "punch",
+   "uid": "es0GEYarpG2PMzncHDcggPgyylMQz61O"
+  },
+  {
+   "nombre": "Punkis",
+   "slug": "punkis",
+   "uid": "aObi1tofZx6dYJyiLI0HrXgwpEux1B9t"
+  },
+  {
+   "nombre": "Purdycactusq",
+   "slug": "purdycactus_",
+   "uid": "da6OtRURshq2FYp55e9vjr4AzAFoHB8V"
+  },
+  {
+   "nombre": "rasharo",
+   "slug": "rasharo",
+   "uid": "9pSCgKCEQBTFElpNhKilOLbeJNrgJtua"
+  },
+  {
+   "nombre": "Relaxa1_",
+   "slug": "1relaxaz",
+   "uid": "Oh2CBu4jZaSFXkFzyjh2aWnIiOxQqJcA"
+  },
+  {
+   "nombre": "Remixer",
+   "slug": "remixer",
+   "uid": "VBqhcuwROnqFwF9yjFFjs18RRfHFaFkz"
+  },
+  {
+   "nombre": "Rengarking99",
+   "slug": "rengar_del_rey",
+   "uid": "53EMmIuGIIupbmJoPct5TAHo27aAN89S"
+  },
+  {
+   "nombre": "Respeta",
+   "slug": "respeta",
+   "uid": "f2i4MH0IIEUDFl3hNK3yr7vmC5Hq9e3h"
+  },
+  {
+   "nombre": "rolE7",
+   "slug": "role7",
+   "uid": "23JkMuEy9SBiru8rp8lsNf7YDx9mWgWM"
+  },
+  {
+   "nombre": "saiferrx",
+   "slug": "saiferrx",
+   "uid": "GkBgVxpdWwNAq43glDqlhfLn1Id2qOjD"
+  },
+  {
+   "nombre": "sainz",
+   "slug": "sainz",
+   "uid": "NxstTtDMYVJ52pYANLmz3UEasW2Vmv63"
+  },
+  {
+   "nombre": "SeraLoL",
+   "slug": "seralol",
+   "uid": "3qR6OTYSHkPEQQetmfPAEeJ46oWfVeQ5"
+  },
+  {
+   "nombre": "Shiku",
+   "slug": "shiku",
+   "uid": "jFC6MKpJSVmZ27OgxRILOBgMSP0TxdeE"
+  },
+  {
+   "nombre": "SirTiki",
+   "slug": "sirtiki",
+   "uid": "26PbSW6ZN8i79nsALXHkQq2lQls924rC"
+  },
+  {
+   "nombre": "SlayerhZ",
+   "slug": "slayerhz",
+   "uid": "zg2VrefwKg2T8jZleKwpYLadE0M30yuU"
+  },
+  {
+   "nombre": "SrChoripan1",
+   "slug": "srchoripan1",
+   "uid": "JKRli2Cx3HHfrg91c4Zryr2EcVt35XST"
+  },
+  {
+   "nombre": "stargazerr1",
+   "slug": "stargazer",
+   "uid": "NHcZUbUtgvfR07VBIVRFk0EmgRGM1ynw"
+  },
+  {
+   "nombre": "Started",
+   "slug": "startedzz",
+   "uid": "36V1QbP6t2mKZZew4Hh6kGPl7aCueTfO"
+  },
+  {
+   "nombre": "Takehade",
+   "slug": "takehade",
+   "uid": "6YkYdeP31y8f2Uv3BSufVtCCVaANOd2g"
+  },
+  {
+   "nombre": "tao",
+   "slug": "tao1v9",
+   "uid": "qioYOQdIaI8v4K3hY1C4hZdyYt12ALfF"
+  },
+  {
+   "nombre": "tatabastian",
+   "slug": "tatabastian",
+   "uid": "KDlLokeg1icJpExSdgzeRy9siPWRQSaC"
+  },
+  {
+   "nombre": "Tatito",
+   "slug": "tato",
+   "uid": "w8izOWy0hTy1nXAAwsQtFvJjk1k8BRAO"
+  },
+  {
+   "nombre": "the promise",
+   "slug": "thepromise",
+   "uid": "KZDJBBkD1y2f8xRQIlTqfehymawhegNh"
+  },
+  {
+   "nombre": "therbo_lol",
+   "slug": "therbo_lol",
+   "uid": "HX52TpBHVrQErvGoiQXmbVhGJe6AZgMs"
+  },
+  {
+   "nombre": "thomzerayk",
+   "slug": "thomzerayk",
+   "uid": "cfLqflJurzH9w1jrqA5gJ3oPNtLaU2gg"
+  },
+  {
+   "nombre": "Throw",
+   "slug": "throw28",
+   "uid": "glddTCqs9GUR8po9BV2nCECcb02Qm84e"
+  },
+  {
+   "nombre": "tinargxd",
+   "slug": "tinargxd",
+   "uid": "1jfWVlF2HQqKjnTBSjOw27ZHCvlyXGi5"
+  },
+  {
+   "nombre": "TomnaM",
+   "slug": "tomnam",
+   "uid": "c0CnNrbueh4J9SO85wD0HOea1wNye8wK"
+  },
+  {
+   "nombre": "ToTyTo",
+   "slug": "totyto",
+   "uid": "wTrNG4JZvXHLPxgyDN0jhIj4tTDA6e4D"
+  },
+  {
+   "nombre": "Tugfasenpai",
+   "slug": "tugfasenpai23",
+   "uid": "gfHf8OtjBZNiXB3HX1B0mUyZA5natrLO"
+  },
+  {
+   "nombre": "Ukyo",
+   "slug": "ukyo",
+   "uid": "lpfYcHa2aDi1Z2Qtg2IH0LSVqueNa05G"
+  },
+  {
+   "nombre": "Uxie",
+   "slug": "pesopluma",
+   "uid": "Wyzp9nQrbOqSzmB3Q7mL1rGS4mb9hUH1"
+  },
+  {
+   "nombre": "vcn",
+   "slug": "vcn1",
+   "uid": "KKzG9mcor1IzYgqFhCYkvH1vXtHrWnqd"
+  },
+  {
+   "nombre": "Vicente Vega Cani",
+   "slug": "skaanz",
+   "uid": "Vkv80b1OX5QJj2QS5aQqkngSdElx9VIz"
+  },
+  {
+   "nombre": "vico7",
+   "slug": "victorio_diaz",
+   "uid": "hLhdVhh3kQAQxFK2lZIFbVI5yIQNKtKW"
+  },
+  {
+   "nombre": "VladSuo",
+   "slug": "vladsuo",
+   "uid": "314OeovBluKm7UlKxzsuAO94iBfXLMhC"
+  },
+  {
+   "nombre": "Warsor",
+   "slug": "thewarsor",
+   "uid": "0qZfYcPuhHKJBSBHwvKIVQAhVmWdULK2"
+  },
+  {
+   "nombre": "Wonderrlol",
+   "slug": "wonderrlol",
+   "uid": "tiv42lilobubyV5gIBWxNv7nycDAKoTI"
+  },
+  {
+   "nombre": "YaseK",
+   "slug": "yasek",
+   "uid": "WzjMeLk9umfUPIviOA6beQe7jdUDY4Wk"
+  },
+  {
+   "nombre": "yeta1",
+   "slug": "yeta1",
+   "uid": "PDFHhXONT34a9fNF3kZyZgHZhEDaROaM"
+  },
+  {
+   "nombre": "youngeat",
+   "slug": "youngeat",
+   "uid": "cIalqMoeONOYueACqCUp9MdByZPdhTDE"
+  },
+  {
+   "nombre": "yoyomax",
+   "slug": "yoyomax",
+   "uid": "lylhh0sL5ytE9Plad76Bxto8isynm2Xz"
+  },
+  {
+   "nombre": "zhaher",
+   "slug": "zhaher_",
+   "uid": "6eciiSWageRtWDdUXZzSKME3JHUBFpIr"
+  },
+  {
+   "nombre": "Zothve",
+   "slug": "zothve",
+   "uid": "rTMvXkcYwbI1jFLwMR8pVUelOgQNHqrB"
+  },
+  {
+   "nombre": "zxeroxz",
+   "slug": "zxeroxz",
+   "uid": "zCJU9eRsWSvPlebit7xYH9LArGGRNDWm"
+  }
+ ]
+}

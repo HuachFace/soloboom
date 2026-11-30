@@ -60,6 +60,8 @@ El carrusel muestra Posición, Brechas de LP, Avance, Seguidores, Subs y Resumen
 
 Actualiza estas filas con la tabla oficial cuando cambien los puestos o los LP. La API de Riot alimenta la tarjeta y el gráfico de Avance. Posición y Brechas usan los datos que guardas en **Tabla del torneo**.
 
+**Tabla automática (recomendada).** En **Tabla del torneo**, deja marcada **Tabla automática desde el torneo**. El programa lee cada ~2,5 minutos los datos oficiales de los 127 participantes de LAS · High Elo (lista en `torneo/participantes-las-high-elo.json`) y arma solo la tabla: Top 6 y los 3 de arriba y abajo de tu jugador, con sus LP. No hay que pegar ni escribir nada. Si entra o sale alguien del grupo, hay que actualizar esa lista.
+
 **Atajo: copiar y pegar la tabla oficial.** Abre aurea.gg/soloboom en tu navegador, ve a la página donde aparece tu jugador (si puedes, filtra su grupo), aprieta Ctrl+A y Ctrl+C, y en el panel usa **📋 Pegar tabla de aurea.gg/soloboom** → **Cargar tabla**. El panel encuentra a tu jugador y carga a todos los de su grupo en esa página, con sus puestos y LP.
 
 #### Posición automática desde el torneo oficial (Aurea.gg)
