@@ -105,6 +105,7 @@ try { state = { ...DEFAULT_STATE, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf
 delete state.pentakill;
 state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
 state.partida = { ...DEFAULT_STATE.partida };
+state.widget = { ...DEFAULT_STATE.widget, ...state.widget };
 state.evento = null;
 state.alertaSocial = null;
 state.widgetCmd = null;
