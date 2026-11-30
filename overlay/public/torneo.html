@@ -476,11 +476,19 @@
       else if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('sale'); setTimeout(() => el.classList.remove('sale'), 1100); }
     });
     actual = id;
+    avisarPanel(id);
     $('titulo').textContent = $(id).dataset.titulo;
     pintarPuntos();
     const t = $('timer'); t.style.setProperty('--dur', DURms() + 'ms'); t.classList.remove('go'); void t.offsetWidth;
     clearTimeout(timerRot);
     if (activas.length > 1 && !cfg.pausado) { t.classList.add('go'); timerRot = setTimeout(siguiente, DURms()); }
+  }
+  // le cuenta al panel qué pantalla se está mostrando
+  let avisada = '';
+  function avisarPanel(id) {
+    if (id === avisada) return;
+    avisada = id;
+    fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widgetActual', pantalla: id }) }).catch(() => {});
   }
   function siguiente() {
     if (mostrando) return;

@@ -85,6 +85,7 @@ const DEFAULT_STATE = {
     fondo: 'solido',     // 'solido' | 'suave' | 'sin'
   },
   widgetCmd: null,       // orden puntual para el carrusel: { accion: 'siguiente'|'anterior'|'ir', pantalla, ts }
+  widgetActual: '',      // pantalla que el widget está mostrando (lo informa el propio widget)
   alertaSocial: null,  // { tipo: 'seguidor'|'sub', nombre, ts, prueba } — anima el widget del torneo
   ranking: {           // posición en la tabla del torneo (por ahora se carga desde el panel)
     yo: '',            // nombre del jugador tal como aparece en la tabla
@@ -252,6 +253,12 @@ function applyAction(a) {
       if (a.puntos !== undefined) w.puntos = !!a.puntos;
       if (['solido', 'suave', 'sin'].includes(a.fondo)) w.fondo = a.fondo;
       s.widget = w;
+      commit(s, { undoable: false });
+      return { ok: true };
+    }
+    case 'widgetActual': { // el widget informa qué pantalla muestra (para el panel)
+      if (!['sTabla', 'sAvance', 'sSeg', 'sSubs', 'sResumen'].includes(a.pantalla) || s.widgetActual === a.pantalla) return { ok: true };
+      s.widgetActual = a.pantalla;
       commit(s, { undoable: false });
       return { ok: true };
     }
