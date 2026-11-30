@@ -1,0 +1,5 @@
+Pon aqui archivos .mp3 con estos nombres y sonaran con cada alerta:
+  kill.mp3, primera-sangre.mp3, muerte.mp3, doble.mp3, triple.mp3, cuadruple.mp3, pentakill.mp3,
+  ascenso.mp3, descenso.mp3
+Si un archivo no esta, esa alerta sale sin sonido.
+En OBS, en la fuente de navegador de la tarjeta (/lp), marca "Controlar audio mediante OBS" para que se escuche en el stream.

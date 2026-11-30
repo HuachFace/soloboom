@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Overlay LP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo-1: rgba(14, 16, 24, .94);
+    --fondo-2: rgba(26, 30, 42, .88);
+    --linea: rgba(255, 255, 255, .07);
+    --texto: #f2f4f8;
+    --tenue: #8a90a0;
+    --dorado: #e8b84a;
+    --verde: #3ddc84;
+    --rojo: #ff4d5e;
+    --fuego: #ff7a1a;
+    --tier: #3ddc84;
+  }
+  html { overflow: hidden; }
+  html, body { margin: 0; background: transparent; }
+  /* OBS agrega "overflow: hidden" al body por defecto: el body ocupa toda la fuente para que la tarjeta agrandada nunca se corte */
+  body { min-height: 100vh; overflow: visible !important; }
+  body { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; color: var(--texto); padding: 26px 10px 10px; -webkit-font-smoothing: antialiased; }
+
+  /* El tamaño (control deslizante del panel) se aplica a este contenedor; así la tarjeta puede moverse/temblar libremente */
+  .escala { display: inline-block; transform-origin: top left; }
+
+  .card {
+    position: relative; display: inline-flex; align-items: center; height: 68px; padding: 0 6px 0 14px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--fondo-1), var(--fondo-2));
+    border: 1px solid var(--linea);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+    transition: border-color .6s, box-shadow .6s;
+  }
+  /* Eventos de la partida: el borde de la tarjeta toma el color del evento */
+  .card.evento { border-color: color-mix(in srgb, var(--ev) 70%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--ev) 35%, transparent), 0 6px 20px rgba(0,0,0,.35); }
+  .card.win { border-color: rgba(61, 220, 132, .55); box-shadow: 0 0 18px rgba(61, 220, 132, .25), 0 6px 20px rgba(0,0,0,.35); }
+  .card.lose { border-color: rgba(255, 77, 94, .55); box-shadow: 0 0 18px rgba(255, 77, 94, .25), 0 6px 20px rgba(0,0,0,.35); }
+
+  /* ===== Borde según liga y división: 31 escalones (Hierro IV ... Retador) =====
+     Con cada división el borde se ve un poco más, las esquinas crecen, la línea de luz de arriba se alarga
+     y su brillo pasa más seguido. Detalles extra: halo (desde Platino), borde interior (Diamante),
+     línea abajo (Maestro+), brillo abajo (Retador). El emblema brilla más con cada división (IV sin brillo ... I con resplandor). */
+  .marco {
+    position: absolute; inset: -1px; border-radius: 10px; pointer-events: none; z-index: 1;
+    border: 1px solid var(--mborde, transparent); box-shadow: var(--mhalo, none); transition: opacity .4s;
+  }
+  .card.evento .marco, .card.win .marco, .card.lose .marco { opacity: 0; } /* durante los eventos manda el color del evento */
+  .marco > i { position: absolute; display: none; }
+  .esq { width: var(--esq, 8px); height: var(--esq, 8px); border: 0 solid var(--tier); opacity: .95; }
+  .esq.tl { top: -1px; left: -1px; border-top-width: var(--esqg, 2px); border-left-width: var(--esqg, 2px); border-top-left-radius: 10px; }
+  .esq.tr { top: -1px; right: -1px; border-top-width: var(--esqg, 2px); border-right-width: var(--esqg, 2px); border-top-right-radius: 10px; }
+  .esq.bl { bottom: -1px; left: -1px; border-bottom-width: var(--esqg, 2px); border-left-width: var(--esqg, 2px); border-bottom-left-radius: 10px; }
+  .esq.br { bottom: -1px; right: -1px; border-bottom-width: var(--esqg, 2px); border-right-width: var(--esqg, 2px); border-bottom-right-radius: 10px; }
+  .tope, .base { left: var(--linea-m, 40%); right: var(--linea-m, 40%); height: 1px; opacity: var(--linea-o, .6); background: linear-gradient(90deg, transparent, var(--tier), transparent); }
+  .tope { top: -1px; } .base { bottom: -1px; }
+  .tope::after, .base::after {
+    content: ''; position: absolute; top: -1px; left: 0; width: 46px; height: 3px; margin-left: -23px; opacity: 0;
+    background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--tier) 70%, transparent), transparent);
+  }
+  .marco.c-esq .esq, .marco.c-tope .tope, .marco.c-base .base { display: block; }
+  .marco.c-brillo .tope::after { animation: recorre var(--brillo-t, 10s) ease-in-out infinite; }
+  .marco.c-brillo2 .base::after { animation: recorre var(--brillo-t, 4s) ease-in-out 1.6s infinite; }
+  @keyframes recorre { 0% { left: 0; opacity: 0; } 4% { opacity: .9; } 26% { left: 100%; opacity: 0; } 100% { left: 100%; opacity: 0; } }
+  .marco.c-doble::after { content: ''; position: absolute; inset: 3px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--tier) 18%, transparent); }
+
+  .emblema { width: 60px; height: 48px; flex: none; margin-right: 12px; display: flex; align-items: center; justify-content: center; }
+  .emblema img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)) drop-shadow(0 0 var(--eg-r, 0px) var(--eg-c, transparent)); transition: filter .8s ease; }
+  .emblema svg { width: 40px; height: 40px; display: none; }
+  .emblema.sin img { display: none; } .emblema.sin svg { display: block; }
+
+  .col { display: flex; flex-direction: column; justify-content: center; padding: 0 14px; height: 48px; box-sizing: content-box; }
+  .col + .col { border-left: 1px solid var(--linea); }
+  .col.jugador { padding-left: 0; width: 180px; }
+  .col.hoy { width: 76px; } .col.racha { width: 64px; } .col.partida { width: 80px; }
+  .col.jugador .nombre { overflow: hidden; text-overflow: ellipsis; }
+  .label { line-height: 1.2; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; }
+  .label.marca { color: var(--dorado); }
+  .nombre { font-size: 16px; line-height: 1.35; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+  .rango { line-height: 1.3; font-size: 12px; font-weight: 600; color: var(--tenue); margin-top: 2px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+  .rango b { color: var(--tier); font-weight: 700; }
+  .barra { flex: none; width: 40px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--tier); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+
+  .valor { line-height: 1.25; font-size: 17px; font-weight: 800; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pos { color: var(--verde); } .neg { color: var(--rojo); }
+  .vd { line-height: 1.3; font-size: 12px; font-weight: 700; margin-top: 1px; white-space: nowrap; color: var(--tenue); }
+  .vd .v { color: var(--verde); } .vd .d { color: var(--rojo); } .vd .p { margin: 0 3px; }
+
+  .valor.verde { color: var(--verde); } .valor.rojo { color: var(--rojo); }
+  .valor.fuego { color: var(--dorado); }
+  .valor.tilt, .vd.tilt { color: var(--rojo); }
+  .partida .valor { display: flex; align-items: center; gap: 6px; }
+  .partida .valor i { width: 6px; height: 6px; border-radius: 50%; background: var(--rojo); animation: late 1.2s ease-in-out infinite; display: none; }
+  .partida.on .valor i { display: block; }
+  .partida:not(.on) .valor { color: var(--tenue); }
+  @keyframes late { 50% { opacity: .2; } }
+
+  /* LP que sube o baja */
+  .pop { position: absolute; top: -22px; font-size: 15px; font-weight: 800; opacity: 0; pointer-events: none; }
+  .pop.go { animation: pop 1.8s ease-out forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; transform: translateY(0); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+
+  /* Ascenso (épico) y descenso (duro): cubren la tarjeta unos segundos */
+  .banner {
+    position: absolute; inset: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 14px;
+    opacity: 0; pointer-events: none; z-index: 5;
+  }
+  .bn-label { font-size: 11px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase; color: var(--tenue); }
+  .bn-liga { font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .banner.subida {
+    background: linear-gradient(90deg, #10131c, color-mix(in srgb, var(--tier) 28%, #10131c), #10131c);
+    animation: subida 4.6s cubic-bezier(.2,.8,.2,1) .35s both;
+  }
+  .banner.subida .bn-label { color: var(--tier); }
+  .banner.subida .bn-liga {
+    background: linear-gradient(100deg, var(--tier) 0%, var(--tier) 40%, #fff 50%, var(--tier) 60%, var(--tier) 100%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: brillo 1.8s linear infinite; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tier) 60%, transparent));
+  }
+  @keyframes subida {
+    0% { opacity: 0; clip-path: inset(100% 0 0 0 round 10px); }
+    12% { opacity: 1; clip-path: inset(0 0 0 0 round 10px); }
+    88% { opacity: 1; clip-path: inset(0 0 0 0 round 10px); }
+    100% { opacity: 0; clip-path: inset(0 0 0 0 round 10px); }
+  }
+  .banner.bajada {
+    background: linear-gradient(180deg, #2a0a10, #12070a);
+    animation: bajada 3.8s cubic-bezier(.6,0,.4,1) .15s both;
+  }
+  .banner.bajada .bn-label { color: var(--rojo); }
+  .banner.bajada .bn-liga { color: #c9ced8; }
+  @keyframes bajada {
+    0% { opacity: 1; clip-path: inset(0 0 100% 0 round 10px); }
+    14% { clip-path: inset(0 0 0 0 round 10px); }
+    86% { opacity: 1; clip-path: inset(0 0 0 0 round 10px); }
+    100% { opacity: 0; clip-path: inset(0 0 0 0 round 10px); }
+  }
+  /* la tarjeta se eleva al ascender y cae con peso al descender */
+  .card.eleva { animation: eleva .8s cubic-bezier(.2,.8,.2,1); }
+  @keyframes eleva { 0% { transform: none; } 35% { transform: translateY(-3px) scale(1.03); } 100% { transform: none; } }
+  .card.caeDuro { animation: caeDuro .6s cubic-bezier(.5,0,.5,1); }
+  @keyframes caeDuro { 0% { transform: none; } 25% { transform: translateY(6px); } 45% { transform: translateY(-1px); } 65% { transform: translateY(2px); } 100% { transform: none; } }
+  .haz {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+    background: linear-gradient(to top, transparent, color-mix(in srgb, var(--tier) 45%, transparent) 40%, rgba(255,255,255,.55) 50%, color-mix(in srgb, var(--tier) 45%, transparent) 60%, transparent);
+    animation: haz .75s cubic-bezier(.3,.6,.3,1) forwards;
+  }
+  @keyframes haz { 0% { transform: translateY(100%); } 100% { transform: translateY(-100%); } }
+  .grieta { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .grieta polyline {
+    fill: none; stroke: var(--rojo); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round;
+    stroke-dasharray: 100; stroke-dashoffset: 100; filter: drop-shadow(0 0 3px rgba(255, 77, 94, .8));
+    animation: grieta .35s ease-out .05s forwards, desvanece .8s ease 2.4s forwards;
+  }
+  @keyframes grieta { to { stroke-dashoffset: 0; } }
+
+  /* Íconos de racha (desde 3): llama que parpadea y calavera que flota, ambos leves */
+  .ico { display: inline-block; margin-right: 5px; }
+  .ico.llamita { transform-origin: 50% 90%; animation: llamita 1.6s ease-in-out infinite; }
+  @keyframes llamita {
+    0%, 100% { transform: scale(1, 1) rotate(-2deg); filter: drop-shadow(0 0 3px rgba(255, 140, 0, .45)); }
+    25% { transform: scale(1.05, 1.1) translateY(-.5px) rotate(1.5deg); filter: drop-shadow(0 0 6px rgba(255, 170, 0, .8)); }
+    50% { transform: scale(.98, 1.03) rotate(-1deg); filter: drop-shadow(0 0 4px rgba(255, 140, 0, .55)); }
+    75% { transform: scale(1.03, 1.07) translateY(-.5px) rotate(2deg); filter: drop-shadow(0 0 6px rgba(255, 170, 0, .75)); }
+  }
+  .ico.calavera { animation: calavera 3.2s ease-in-out infinite; }
+  @keyframes calavera {
+    0%, 100% { transform: translateY(0) rotate(0); filter: drop-shadow(0 0 0 rgba(255, 77, 94, 0)); }
+    50% { transform: translateY(-1.5px) rotate(-5deg); filter: drop-shadow(0 0 5px rgba(255, 77, 94, .55)); }
+  }
+
+  /* Eventos de la partida (kill, multikill, muerte...): los datos se desvanecen y el evento ocupa
+     su lugar, sin tapar el fondo ni el borde de la tarjeta (todo es una sola pieza). */
+  .col:not(.jugador) > * { transition: opacity .28s ease, transform .35s cubic-bezier(.2,.8,.2,1); }
+  .col.racha, .col.partida { transition: border-color .28s ease, filter 1.4s ease; }
+  .emblema, .col.jugador, .col.hoy { transition: filter 1.4s ease; }
+  .card.ev-on .col:not(.jugador) > * { opacity: 0; transform: translateY(-8px); }
+  .card.ev-on .col.racha, .card.ev-on .col.partida { border-left-color: transparent; }
+  .evpanel {
+    position: absolute; top: 0; bottom: 0; right: 0; left: 0; z-index: 3;
+    display: flex; flex-direction: column; justify-content: center; padding-left: 16px;
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity .28s ease, transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .card.ev-on .evpanel { opacity: 1; transform: translateY(0); transition-delay: .12s; }
+  .evtitulo { font-size: 20px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ev); white-space: nowrap; line-height: 1.2; }
+  .evsub { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); margin-top: 3px; white-space: nowrap; }
+  .evpanel.sangre .evtitulo { color: #fff; text-shadow: 0 0 10px rgba(224, 16, 46, .95), 0 0 2px rgba(120, 0, 15, .9); }
+  @keyframes brillo { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+  /* ===== Capa de efectos de las multikills (dentro de la tarjeta) ===== */
+  .fx { position: absolute; inset: 0; border-radius: 9px; overflow: hidden; pointer-events: none; z-index: 2; }
+
+  /* Doble kill: dos cortes de luz */
+  .corte {
+    position: absolute; left: -40%; width: 75%; height: 3px; opacity: 0; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #fff6d6 45%, var(--dorado) 70%, transparent);
+    box-shadow: 0 0 10px 1px rgba(232, 184, 74, .7);
+    animation: corte .4s cubic-bezier(.3,.6,.2,1) forwards;
+  }
+  @keyframes corte {
+    0% { opacity: 1; transform: translateX(-30%) rotate(var(--a)); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(200%) rotate(var(--a)); }
+  }
+  .fx.destello { animation: destello .35s ease-out; }
+  @keyframes destello { 0% { box-shadow: inset 0 0 24px rgba(255, 210, 120, .35); } 100% { box-shadow: inset 0 0 0 transparent; } }
+
+  /* Triple kill: tres golpes */
+  .card.golpe { animation: golpe .17s ease-out; }
+  @keyframes golpe {
+    0% { transform: translate(0, 0); } 25% { transform: translate(-3px, 1px); }
+    50% { transform: translate(3px, -1px); } 75% { transform: translate(-1px, 0); } 100% { transform: translate(0, 0); }
+  }
+  .fx.impacto { animation: impacto .32s ease-out; }
+  @keyframes impacto {
+    0% { box-shadow: inset 0 0 0 2px var(--dorado), inset 0 0 22px rgba(232, 184, 74, .55); }
+    100% { box-shadow: inset 0 0 0 0 transparent; }
+  }
+
+  /* Cuádruple kill: una luz da la vuelta al contorno */
+  .vuelta { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); overflow: visible; pointer-events: none; z-index: 4; opacity: 0; }
+  .vuelta rect { fill: none; stroke: var(--vstroke, #fff2c4); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 16 84; filter: drop-shadow(0 0 4px var(--vcolor, var(--dorado))) drop-shadow(0 0 8px var(--vcolor, var(--dorado))); }
+  .vuelta.go { opacity: 1; }
+  /* 1 vuelta en 0,9 s y luego sigue avanzando un cuarto de vuelta más mientras se desvanece */
+  .vuelta.go rect { animation: vueltaDash 1.35s linear forwards; }
+  @keyframes vueltaDash {
+    0% { stroke-dashoffset: 0; opacity: 1; }
+    66% { stroke-dashoffset: -100; opacity: 1; }
+    100% { stroke-dashoffset: -125; opacity: 0; }
+  }
+
+  /* Pentakill: la tarjeta se quema y aparece PENTAKILL desde las cenizas */
+  .quemado {
+    position: absolute; inset: 0; clip-path: inset(0 100% 0 0);
+    background:
+      radial-gradient(ellipse 35% 80% at 22% 70%, rgba(140, 40, 0, .45), transparent 70%),
+      radial-gradient(ellipse 30% 70% at 70% 30%, rgba(110, 28, 0, .4), transparent 70%),
+      radial-gradient(ellipse 25% 60% at 88% 80%, rgba(160, 60, 0, .3), transparent 70%),
+      linear-gradient(90deg, #0b0705, #160c07 50%, #0b0705);
+    box-shadow: inset 0 0 22px rgba(255, 90, 0, .35);
+    animation: quemar 7.2s linear forwards;
+  }
+  @keyframes quemar {
+    0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+    21% { clip-path: inset(0 0 0 0); opacity: 1; }
+    86% { clip-path: inset(0 0 0 0); opacity: 1; }
+    100% { clip-path: inset(0 0 0 0); opacity: 0; }
+  }
+  .llama {
+    position: absolute; top: -4px; bottom: -4px; width: 26px; margin-left: -13px; left: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 90, 0, .55) 30%, #ffb43b 55%, #fff3c4 68%, transparent);
+    filter: blur(2px); box-shadow: 0 0 18px 6px rgba(255, 110, 20, .45);
+    animation: llama 7.2s linear forwards;
+  }
+  @keyframes llama { 0% { left: 0; opacity: 1; } 21% { left: 100%; opacity: 1; } 23% { left: 100%; opacity: 0; } 100% { left: 100%; opacity: 0; } }
+  .pentatexto {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; animation: renace 7.2s ease-out forwards;
+  }
+  @keyframes renace {
+    0%, 20% { opacity: 0; transform: translateY(8px) scale(.96); filter: blur(6px); }
+    30% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    84% { opacity: 1; transform: translateY(0); filter: blur(0); }
+    96%, 100% { opacity: 0; transform: translateY(-4px); filter: blur(2px); }
+  }
+  .pentatexto .pt {
+    font-size: 28px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; line-height: 1.1;
+    background: linear-gradient(100deg, var(--dorado) 0%, var(--dorado) 40%, #fff6d6 50%, var(--dorado) 60%, var(--dorado) 100%);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: brillo 1.6s linear infinite; filter: drop-shadow(0 0 10px rgba(255, 120, 20, .55));
+  }
+  .pentatexto .ps { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #ffb27a; margin-top: 4px; }
+
+  /* Kill: golpe chico, línea verde que recorre la base y el contador de kills que sube */
+  .card.golpeS { animation: golpeS .15s ease-out; }
+  @keyframes golpeS { 0% { transform: translate(0, 0); } 30% { transform: translate(-1.5px, .5px); } 65% { transform: translate(1.5px, -.5px); } 100% { transform: translate(0, 0); } }
+  .linea {
+    position: absolute; left: 0; bottom: 0; height: 2px; width: 40%; opacity: 0;
+    background: linear-gradient(90deg, transparent, var(--lc), transparent); box-shadow: 0 0 8px var(--lc);
+    animation: linea .75s ease-out forwards;
+  }
+  @keyframes linea { 0% { transform: translateX(-100%); opacity: 1; } 100% { transform: translateX(260%); opacity: 0; } }
+  .num { display: inline-block; }
+  .num.sube { animation: sube .6s cubic-bezier(.2,.8,.2,1); }
+  @keyframes sube { 0% { transform: translateY(80%); opacity: 0; color: var(--cnum); } 35% { opacity: 1; color: var(--cnum); } 75% { color: var(--cnum); } 100% { transform: none; opacity: 1; } }
+  .popk { position: absolute; top: -20px; font-size: 13px; font-weight: 800; opacity: 0; pointer-events: none; white-space: nowrap; }
+  .popk.go { animation: pop 1.4s ease-out forwards; }
+
+  /* Primera sangre: una gota roja cae, se expande como tinta y chorrea por el borde */
+  .corteRojo {
+    position: absolute; left: -30%; top: 50%; width: 80%; height: 3px; opacity: 0; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #ffd0d6 40%, #e0102e 70%, transparent);
+    box-shadow: 0 0 10px 1px rgba(224, 16, 46, .8);
+    animation: corteRojo .32s cubic-bezier(.3,.6,.2,1) forwards;
+  }
+  @keyframes corteRojo {
+    0% { opacity: 1; transform: translateX(-30%) rotate(-9deg); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(190%) rotate(-9deg); }
+  }
+  .mancha {
+    position: absolute; width: var(--w, 150px); height: var(--h, 70px); border-radius: 50%; filter: blur(4px);
+    background: radial-gradient(closest-side, rgba(190, 10, 35, .55), rgba(160, 8, 30, .25) 60%, transparent);
+    transform: translate(-50%, -50%) scale(0);
+    animation: mancha .7s cubic-bezier(.2,.8,.2,1) var(--d, 0s) forwards, desvanece .8s ease 1.8s forwards;
+  }
+  @keyframes mancha { to { transform: translate(-50%, -50%) scale(1.5); } }
+  @keyframes desvanece { to { opacity: 0; } }
+  .goteo {
+    position: absolute; bottom: -1px; width: 4px; height: 0; margin-left: -2px; z-index: 5;
+    background: #d0122b; border-radius: 0 0 3px 3px; pointer-events: none;
+    animation: gotea 1.9s ease-in var(--d, 0s) forwards;
+  }
+  @keyframes gotea { 0% { height: 0; opacity: 1; } 45% { height: calc(var(--largo, 10px) * .7); } 80% { height: var(--largo, 10px); opacity: 1; transform: translateY(0); } 100% { height: var(--largo, 10px); opacity: 0; transform: translateY(10px); } }
+
+  /* Muerte: la tarjeta pierde el color (como la pantalla de muerte del LoL) y lo recupera de a poco */
+  .card.gris .emblema, .card.gris .col.jugador, .card.gris .col.hoy, .card.gris .col.racha {
+    filter: grayscale(1) brightness(.7); transition-duration: .15s;
+  }
+
+  /* Brasas y chispas: pueden salir un poco por fuera de la tarjeta */
+  .chispas { position: absolute; left: -30px; top: -30px; width: calc(100% + 60px); height: calc(100% + 60px); pointer-events: none; z-index: 6; }
+
+  .offline { position: absolute; bottom: -16px; left: 14px; font-size: 10px; font-weight: 600; color: var(--rojo); letter-spacing: .1em; display: none; }
+  .offline.on { display: block; }
+</style>
+</head>
+<body>
+  <div class="escala" id="escala">
+  <div class="card" id="card">
+    <div class="marco" id="marco"><i class="esq tl"></i><i class="esq tr"></i><i class="esq bl"></i><i class="esq br"></i><i class="tope"></i><i class="base"></i></div>
+    <div class="emblema" id="emblema"><img id="emblemaImg" alt="">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 4 L56 18 L56 46 L32 60 L8 46 L8 18 Z" style="fill: color-mix(in srgb, var(--tier) 18%, #12151f); stroke: var(--tier)" stroke-width="3"/>
+      <path d="M32 12 L49 22 L49 42 L32 52 L15 42 L15 22 Z" fill="none" style="stroke: var(--tier)" stroke-opacity=".35" stroke-width="1.5"/>
+      <text id="divtxt" x="32" y="39" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-weight="800" font-size="17" style="fill: var(--tier)">?</text>
+    </svg></div>
+
+    <div class="col jugador">
+      <div class="label marca" id="tabla">SoloBoom 6</div>
+      <div class="nombre" id="jugador">Jugador</div>
+      <div class="rango"><span><b id="tier">Esmeralda IV</b><span id="lpWrap"> · <span id="lp">0 LP</span></span></span><span class="barra" id="barraWrap"><i id="barra"></i></span></div>
+    </div>
+
+    <div class="col hoy" id="hoyCol">
+      <div class="label">Hoy</div>
+      <div class="valor" id="lphoy">0 LP</div>
+      <div class="vd"><span class="v" id="v">0V</span><span class="p">•</span><span class="d" id="d">0D</span></div>
+    </div>
+
+    <div class="col racha">
+      <div class="label">Racha</div>
+      <div class="valor" id="rachaval">—</div>
+      <div class="vd" id="rachatxt">sin partidas</div>
+    </div>
+
+    <div class="col partida" id="partidaCol">
+      <div class="label">Partida</div>
+      <div class="valor"><i></i><span id="kdaVacio">—</span><span id="kdaNums"><span class="num" id="kK">0</span>/<span class="num" id="kD">0</span>/<span class="num" id="kA">0</span></span></div>
+      <div class="vd" id="kdaTxt">esperando</div>
+    </div>
+
+    <div class="fx" id="fx"></div>
+    <svg class="vuelta" id="vuelta" aria-hidden="true"><rect x="1" y="1" rx="10" ry="10" pathLength="100" style="width: calc(100% - 2px); height: calc(100% - 2px)"/></svg>
+    <div class="evpanel" id="evpanel"><div class="evtitulo" id="evtitulo"></div><div class="evsub" id="evsub"></div></div>
+    <canvas class="chispas" id="chispas"></canvas>
+    <div class="pop" id="pop"></div>
+    <div class="popk" id="popk"></div>
+    <div class="banner" id="banner"></div>
+    <div class="offline" id="offline">SIN CONEXIÓN CON EL SERVIDOR</div>
+  </div>
+  </div>
+
+<script>
+  const TIER_COLORS = {
+    'HIERRO': '#9aa0a8', 'BRONCE': '#c8875a', 'PLATA': '#b8c7d4', 'ORO': '#e8b84a', 'PLATINO': '#4fd1c1',
+    'ESMERALDA': '#3ddc84', 'DIAMANTE': '#7d9cff', 'MAESTRO': '#c071ff', 'GRAN MAESTRO': '#ff5a4e', 'RETADOR': '#ffd86b'
+  };
+  const EMBLEMAS = {
+    'HIERRO': 'iron.png', 'BRONCE': 'bronze.png', 'PLATA': 'silver.png', 'ORO': 'gold.png', 'PLATINO': 'platinum.png',
+    'ESMERALDA': 'emerald.png', 'DIAMANTE': 'diamond.png', 'MAESTRO': 'master.png', 'GRAN MAESTRO': 'grandmaster.png', 'RETADOR': 'challenger.png'
+  };
+  // Borde según liga y división: escalón 0 (Hierro IV) ... 27 (Diamante I), 28 Maestro, 29 Gran Maestro, 30 Retador
+  const ORDEN_LIGAS = ['HIERRO', 'BRONCE', 'PLATA', 'ORO', 'PLATINO', 'ESMERALDA', 'DIAMANTE', 'MAESTRO', 'GRAN MAESTRO', 'RETADOR'];
+  const ORDEN_DIV = ['IV', 'III', 'II', 'I'];
+  function hexRgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; }
+  function pintarMarco(s) {
+    const m = $('marco'), t = ORDEN_LIGAS.indexOf(s.tier), d = Math.max(0, ORDEN_DIV.indexOf(s.division));
+    if (s.sinRango || t < 0) { m.className = 'marco'; m.style.setProperty('--mborde', 'transparent'); m.style.setProperty('--mhalo', 'none'); $('emblemaImg').style.setProperty('--eg-r', '0px'); return; }
+    const escalon = t <= 6 ? t * 4 + d : 21 + t;      // Maestro = 28, GM = 29, Retador = 30
+    const p = escalon / 30;                            // 0 ... 1
+    const color = TIER_COLORS[s.tier] || '#3ddc84';
+    const clases = ['c-esq', 'c-tope'];
+    if (escalon >= 8) clases.push('c-brillo');          // desde Plata IV
+    if (escalon >= 24) clases.push('c-doble');          // Diamante
+    if (escalon >= 28) clases.push('c-base');           // Maestro+
+    if (escalon >= 30) clases.push('c-brillo2');        // Retador
+    m.className = 'marco ' + clases.join(' ');
+    m.style.setProperty('--mborde', hexRgba(color, .22 + .58 * p));
+    m.style.setProperty('--esq', (7 + 11 * p).toFixed(1) + 'px');
+    m.style.setProperty('--esqg', (1.5 + 1.2 * p).toFixed(2) + 'px');
+    m.style.setProperty('--linea-m', (44 - 30 * p).toFixed(1) + '%');
+    m.style.setProperty('--linea-o', (.45 + .55 * p).toFixed(2));
+    m.style.setProperty('--brillo-t', (11 - 7 * p).toFixed(1) + 's');
+    m.style.setProperty('--mhalo', escalon >= 16 ? `0 0 ${(4 + 14 * p).toFixed(0)}px ${hexRgba(color, (.06 + .22 * p).toFixed(2))}` : 'none');
+    // brillo del emblema según la división (Maestro+ siempre al máximo)
+    const nivelDiv = t <= 6 ? d : 3;
+    const img = $('emblemaImg');
+    img.style.setProperty('--eg-r', [0, 5, 9, 13][nivelDiv] + 'px');
+    img.style.setProperty('--eg-c', hexRgba(color, [0, .4, .6, .8][nivelDiv]));
+  }
+  const params = new URLSearchParams(location.search);
+  const escalaUrl = parseFloat(params.get('escala'));
+  const $ = (id) => document.getElementById(id);
+
+  const capital = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  const signed = (n) => (n > 0 ? '+' : '') + n;
+  let prev = null;
+  const shown = { lp: 0, lphoy: 0 };
+
+  function animateNumber(key, el, to, fmt) {
+    const from = shown[key];
+    if (from === to) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 800;
+    (function step(t) {
+      const k = Math.min(1, Math.max(0, (t - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(step); else shown[key] = to;
+    })(t0);
+  }
+  function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+  // ================= Partículas (brasas del pentakill y chispas) =================
+  const cv = $('chispas'), ctx = cv.getContext('2d');
+  const OFF = 30; // el canvas empieza 30px antes de la tarjeta (arriba y a la izquierda)
+  let parts = [], emisores = [], animando = false;
+
+  function ajustarCanvas() {
+    const r = cv.getBoundingClientRect();
+    const w = Math.round(r.width * (window.devicePixelRatio || 1)), h = Math.round(r.height * (window.devicePixelRatio || 1));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const k = cv.width / cv.offsetWidth; // incluye el tamaño elegido en el panel y la densidad de pantalla
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+  }
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function brasa(x, y, fuerte) {
+    parts.push({ tipo: 'brasa', x: x + OFF, y: y + OFF, vx: rnd(-.35, .35), vy: rnd(-1.3, -.4) * (fuerte ? 1.3 : 1), vida: 0, max: rnd(40, 85), tam: rnd(.6, 1.5) * (fuerte ? 1.15 : 1), fase: rnd(0, 6.28) });
+  }
+  function chispa(x, y, ang, vel) {
+    parts.push({ tipo: 'chispa', x: x + OFF, y: y + OFF, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida: 0, max: rnd(14, 26), tam: rnd(.8, 1.5) });
+  }
+  function sangre(x, y, vy, vel) {
+    parts.push({ tipo: 'sangre', x: x + OFF, y: y + OFF, vx: rnd(-1, 1) * vel * .6, vy: vy * vel * .6, vida: 0, max: rnd(30, 50), tam: rnd(1, 2.4) });
+  }
+  function hexArr(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  function destellito(x, y, color) {
+    parts.push({ tipo: 'destellito', x: x + OFF, y: y + OFF, vx: rnd(-.2, .2), vy: rnd(-1.2, -.4), vida: 0, max: rnd(40, 80), tam: rnd(1.5, 3), rgb: hexArr(color) });
+  }
+  function escombro(x, y) {
+    parts.push({ tipo: 'escombro', x: x + OFF, y: y + OFF, vx: rnd(-.6, .6), vy: rnd(0, 1), vida: 0, max: rnd(35, 60), tam: rnd(1.5, 3.2), rot: rnd(0, 6.28), vr: rnd(-.2, .2) });
+  }
+  function colorBrasa(f) { // f = 0 (nace) .. 1 (muere)
+    if (f < .25) return [255, 243, 196];
+    if (f < .55) return [255, 180, 59];
+    return [255, 90, 26];
+  }
+  function frame() {
+    ajustarCanvas();
+    ctx.clearRect(0, 0, cv.offsetWidth, cv.offsetHeight);
+    const ahora = performance.now();
+    emisores = emisores.filter((e) => { if (ahora > e.hasta) return false; e.fn(ahora); return true; });
+    ctx.globalCompositeOperation = 'lighter';
+    parts = parts.filter((p) => {
+      p.vida++;
+      if (p.vida > p.max) return false;
+      const f = p.vida / p.max;
+      if (p.tipo === 'brasa') {
+        p.fase += .12; p.vx += Math.sin(p.fase) * .03; p.vy -= .006;
+        p.x += p.vx; p.y += p.vy;
+        const [r, g, b] = colorBrasa(f), a = f < .1 ? f * 10 : 1 - f;
+        ctx.fillStyle = `rgba(${r},${g},${b},${a * .07})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.tam * 2.4, 0, 6.28); ctx.fill();
+        ctx.fillStyle = `rgba(${r},${g},${b},${a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.tam, 0, 6.28); ctx.fill();
+      } else if (p.tipo === 'destellito') {
+        p.x += p.vx; p.y += p.vy; p.vy *= .99;
+        const [r, g, b] = p.rgb, a = (1 - f) * (.55 + .45 * Math.sin(p.vida * .45));
+        ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+        ctx.fillRect(p.x - p.tam, p.y - .5, p.tam * 2, 1); ctx.fillRect(p.x - .5, p.y - p.tam, 1, p.tam * 2);
+        ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(p.x - .6, p.y - .6, 1.2, 1.2);
+      } else if (p.tipo === 'escombro') {
+        p.vy += .15; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = `rgba(110, 28, 38, ${1 - f})`; ctx.fillRect(-p.tam / 2, -p.tam / 2, p.tam, p.tam * .7);
+        ctx.restore();
+        ctx.globalCompositeOperation = 'lighter';
+      } else if (p.tipo === 'sangre') {
+        p.vy += .14; p.vx *= .97; p.x += p.vx; p.y += p.vy;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = `rgba(200, 14, 40, ${1 - f * f})`;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.tam, p.tam * (1 + Math.min(1.2, Math.abs(p.vy) * .25)), 0, 0, 6.28); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+      } else {
+        p.vy += .09; p.vx *= .96;
+        const x0 = p.x, y0 = p.y; p.x += p.vx; p.y += p.vy;
+        ctx.strokeStyle = `rgba(255, 230, 150, ${1 - f})`; ctx.lineWidth = p.tam;
+        ctx.beginPath(); ctx.moveTo(x0 - p.vx * 1.5, y0 - p.vy * 1.5); ctx.lineTo(p.x, p.y); ctx.stroke();
+      }
+      return true;
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    if (parts.length || emisores.length) requestAnimationFrame(frame);
+    else { animando = false; ctx.clearRect(0, 0, cv.offsetWidth, cv.offsetHeight); }
+  }
+  function arrancarParticulas() { if (!animando) { animando = true; requestAnimationFrame(frame); } }
+  function emitir(ms, fn) { emisores.push({ hasta: performance.now() + ms, fn }); arrancarParticulas(); }
+
+  // ================= Eventos de la partida =================
+  // Parámetros de la URL: ?kills=0 oculta kills sueltas · ?muertes=0 oculta muertes · ?volumen=0.5
+  const mostrarKills = params.get('kills') !== '0';
+  const mostrarMuertes = params.get('muertes') !== '0';
+  const volumen = Math.max(0, Math.min(1, parseFloat(params.get('volumen') || '0.8')));
+  const EVENTOS = {
+    kill:          { titulo: 'Kill',           color: 'var(--verde)',  dur: 1200, sonido: 'kill' },
+    primeraSangre: { titulo: 'Primera sangre', color: 'var(--rojo)',   dur: 2800, sonido: 'primera-sangre' },
+    muerte:        { titulo: 'Muerte',         color: 'var(--tenue)',  dur: 1800, sonido: 'muerte' },
+    2:             { titulo: 'Doble kill',     color: 'var(--dorado)', dur: 2800, sonido: 'doble' },
+    3:             { titulo: 'Triple kill',    color: 'var(--dorado)', dur: 3200, sonido: 'triple' },
+    4:             { titulo: 'Cuádruple kill', color: 'var(--dorado)', dur: 3800, sonido: 'cuadruple' },
+    5:             { titulo: 'Pentakill',      color: 'var(--fuego)',  dur: 7200, sonido: 'pentakill' },
+  };
+  function sonar(nombre) {
+    const a = new Audio(`/sonidos/${nombre}.mp3`);
+    a.volume = volumen;
+    a.play().catch(() => {}); // si el archivo no existe, sale sin sonido
+  }
+
+  const fxTimers = [];
+  const despues = (ms, fn) => fxTimers.push(setTimeout(fn, ms));
+  function limpiarEfectos() {
+    fxTimers.splice(0).forEach(clearTimeout);
+    emisores = [];
+    $('fx').innerHTML = ''; $('fx').className = 'fx';
+    $('vuelta').classList.remove('go');
+    $('card').classList.remove('golpe', 'golpeS', 'ev-on', 'evento');
+    document.querySelectorAll('.goteo').forEach((g) => g.remove());
+  }
+  function mostrarTexto(ms) {
+    despues(ms, () => {
+      $('evpanel').style.left = ($('hoyCol').offsetLeft + 1) + 'px'; // ocupa el espacio de HOY / RACHA / PARTIDA
+      $('card').classList.add('ev-on');
+    });
+  }
+  const ancho = () => $('card').offsetWidth, alto = () => $('card').offsetHeight;
+
+  function subirNumero(id, color) { const el = $(id); el.style.setProperty('--cnum', color); restart(el, 'sube'); }
+  function popChico(texto, color) {
+    const pk = $('popk'); pk.textContent = texto; pk.style.color = color;
+    pk.style.left = ($('partidaCol').offsetLeft + 16) + 'px';
+    restart(pk, 'go');
+  }
+
+  // Kill: golpe chico, línea verde por la base, el contador de kills sube y aparece "+1 kill"
+  function animKill() {
+    restart($('card'), 'golpeS');
+    const l = document.createElement('i'); l.className = 'linea'; l.style.setProperty('--lc', 'var(--verde)');
+    $('fx').appendChild(l);
+    subirNumero('kK', 'var(--verde)');
+    popChico('+1 kill', 'var(--verde)');
+  }
+
+  // Primera sangre: un corte rojo, salpicadura de gotas, una mancha de sangre detrás del texto y goteo por el borde
+  function animSangre() {
+    const x0 = $('hoyCol').offsetLeft;
+    const corte = document.createElement('i'); corte.className = 'corteRojo';
+    $('fx').appendChild(corte);
+    despues(90, () => {
+      restart($('card'), 'golpe');
+      // salpicadura: gotas que saltan desde el corte y caen
+      const cx = x0 + 70, cy = alto() * .5;
+      for (let j = 0; j < 26; j++) sangre(cx + rnd(-40, 60), cy + rnd(-6, 6), rnd(-2.6, -.3), rnd(1.5, 3.8));
+      arrancarParticulas();
+      // mancha irregular (varias manchas superpuestas)
+      [[x0 + 70, .5, 170, 64, 0], [x0 + 140, .62, 120, 44, .06], [x0 + 30, .38, 90, 36, .1], [x0 + 210, .42, 80, 30, .14]].forEach(([x, y, w, h, d]) => {
+        const m = document.createElement('i'); m.className = 'mancha';
+        m.style.left = x + 'px'; m.style.top = (alto() * y) + 'px';
+        m.style.setProperty('--w', w + 'px'); m.style.setProperty('--h', h + 'px'); m.style.setProperty('--d', d + 's');
+        $('fx').appendChild(m);
+      });
+      // tres gotas que chorrean por el borde de abajo
+      [[x0 + 40, 12, 0], [x0 + 95, 18, .15], [x0 + 150, 9, .3]].forEach(([x, largo, d]) => {
+        const g = document.createElement('i'); g.className = 'goteo';
+        g.style.left = x + 'px'; g.style.setProperty('--largo', largo + 'px'); g.style.setProperty('--d', d + 's');
+        $('card').appendChild(g);
+        setTimeout(() => g.remove(), 2600);
+      });
+    });
+    mostrarTexto(160);
+  }
+
+  // Muerte: la tarjeta queda gris mientras dure el respawn (dato real del juego) y recupera el color al revivir.
+  // Si el juego no entrega el respawn, queda gris solo un momento.
+  let grisTemporal = false;
+  function animMuerte(s) {
+    const c = $('card');
+    if (!(s.partida || {}).muerto) {
+      grisTemporal = true; c.classList.add('gris');
+      setTimeout(() => { grisTemporal = false; if (!(prev && prev.partida && prev.partida.muerto)) c.classList.remove('gris'); }, 900);
+    }
+    subirNumero('kD', 'var(--rojo)');
+  }
+
+
+  // Doble kill: dos cortes de luz cruzan la tarjeta
+  function animDoble() {
+    [[0, -13, 62], [170, 11, 34]].forEach(([ms, ang, y]) => despues(ms, () => {
+      const c = document.createElement('i');
+      c.className = 'corte'; c.style.setProperty('--a', ang + 'deg'); c.style.top = y + '%';
+      $('fx').appendChild(c);
+      // cada corte golpea la tarjeta (mismo peso que la triple)
+      despues(70, () => {
+        restart($('card'), 'golpe');
+        restart($('fx'), 'impacto');
+        const x = ancho() * (ms ? .62 : .38);
+        for (let j = 0; j < 6; j++) chispa(x, alto() * (y / 100), rnd(-.6, .6) + (j % 2 ? 0 : Math.PI), rnd(1.4, 3));
+        arrancarParticulas();
+      });
+    }));
+    mostrarTexto(420);
+  }
+
+  // Triple kill: tres golpes con chispas
+  function animTriple() {
+    [0, 190, 380].forEach((ms, i) => despues(ms, () => {
+      restart($('card'), 'golpe');
+      restart($('fx'), 'impacto');
+      const x = [ancho() * .3, ancho() * .62, ancho() * .85][i];
+      for (let j = 0; j < 7; j++) chispa(x, j % 2 ? 0 : alto(), j % 2 ? rnd(-2.6, -.5) : rnd(.5, 2.6), rnd(1.5, 3.2));
+      arrancarParticulas();
+    }));
+    mostrarTexto(560);
+  }
+
+  // Cuádruple kill: una luz da la vuelta completa al contorno, soltando chispas
+  function puntoContorno(t) { // t de 0 a 1 recorre el borde en el mismo sentido que el SVG
+    const w = ancho(), h = alto(), per = 2 * (w + h); let d = t * per;
+    if (d < w) return [d, 0]; d -= w;
+    if (d < h) return [w, d]; d -= h;
+    if (d < w) return [w - d, h]; d -= w;
+    return [0, h - d];
+  }
+  function animCuadruple() {
+    restart($('vuelta'), 'go');
+    const t0 = performance.now(), dur = 900;
+    const cabeza = (k) => { const t = (k + .16) % 1; return puntoContorno(t); }; // la punta de la luz
+    emitir(dur, (ahora) => {
+      const [x, y] = cabeza(Math.min(1, (ahora - t0) / dur));
+      if (Math.random() < .7) chispa(x, y, rnd(0, 6.28), rnd(.6, 2));
+    });
+    // tres golpes chicos mientras da la vuelta (una kill cada uno)...
+    [.25, .5, .75].forEach((k) => despues(dur * k, () => {
+      restart($('card'), 'golpeS');
+      const [x, y] = cabeza(k);
+      for (let j = 0; j < 5; j++) chispa(x, y, rnd(0, 6.28), rnd(1.2, 2.6));
+      arrancarParticulas();
+    }));
+    // ...y el cuarto, fuerte, al cerrar la vuelta
+    despues(dur, () => {
+      restart($('card'), 'golpe');
+      restart($('fx'), 'impacto');
+      for (let j = 0; j < 16; j++) { const [x, y] = puntoContorno(Math.random()); chispa(x, y, rnd(0, 6.28), rnd(1.5, 3.2)); }
+      arrancarParticulas();
+    });
+    mostrarTexto(dur);
+  }
+
+  // Pentakill: la tarjeta se quema de izquierda a derecha, salen brasas y aparece PENTAKILL desde las cenizas
+  function animPenta(sub) {
+    const fx = $('fx');
+    fx.innerHTML = `<div class="quemado"></div><div class="llama"></div><div class="pentatexto"><div class="pt">Pentakill</div><div class="ps"></div></div>`;
+    fx.querySelector('.ps').textContent = sub;
+    const t0 = performance.now(), barrido = 7200 * .21;
+    // brasas que salen del borde del fuego mientras avanza
+    emitir(barrido, (ahora) => {
+      const x = ancho() * Math.min(1, (ahora - t0) / barrido);
+      if (Math.random() < .75) brasa(x + rnd(-5, 5), rnd(0, alto()), true);
+    });
+    // golpe y chispas cuando termina de quemarse
+    despues(barrido, () => {
+      restart($('card'), 'golpe');
+      for (let j = 0; j < 18; j++) chispa(rnd(ancho() * .3, ancho() * .7), alto() / 2, rnd(0, 6.28), rnd(1.5, 3.5));
+      arrancarParticulas();
+    });
+    // brasas suaves que siguen flotando mientras se ve PENTAKILL
+    despues(barrido, () => emitir(4600, () => { if (Math.random() < .2) brasa(rnd(0, ancho()), rnd(alto() * .4, alto()), false); }));
+  }
+
+  // Ascenso: haz de luz que sube, la tarjeta se eleva, una luz del color de la liga da la vuelta, suben destellos
+  function animAscenso(liga, color) {
+    limpiarEfectos();
+    const c = $('card'), fx = $('fx'), v = $('vuelta'), b = $('banner');
+    restart(c, 'eleva');
+    const haz = document.createElement('i'); haz.className = 'haz'; fx.appendChild(haz);
+    v.style.setProperty('--vcolor', color); v.style.setProperty('--vstroke', '#ffffff');
+    restart(v, 'go');
+    emitir(1800, () => { if (Math.random() < .65) destellito(rnd(0, ancho()), alto() * rnd(.2, 1), color); });
+    b.className = 'banner';
+    b.innerHTML = `<span class="bn-label">Ascenso</span><span class="bn-liga">${liga}</span>`;
+    void b.offsetWidth; b.classList.add('subida');
+    despues(5000, () => { fx.innerHTML = ''; v.classList.remove('go'); v.style.removeProperty('--vcolor'); v.style.removeProperty('--vstroke'); });
+    sonar('ascenso');
+  }
+
+  // Descenso: la tarjeta cae con peso, una grieta roja la cruza, caen escombros, se pone gris y baja una cortina oscura
+  function animDescenso(liga) {
+    limpiarEfectos();
+    const c = $('card'), fx = $('fx'), b = $('banner');
+    restart(c, 'caeDuro');
+    fx.insertAdjacentHTML('beforeend', '<svg class="grieta" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline pathLength="100" points="0,40 12,55 24,38 37,62 50,44 62,60 75,41 87,57 100,45"/></svg>');
+    for (let j = 0; j < 18; j++) escombro(rnd(0, ancho()), rnd(-2, alto() * .5));
+    arrancarParticulas();
+    if (!(prev && prev.partida && prev.partida.muerto)) {
+      grisTemporal = true; c.classList.add('gris');
+      setTimeout(() => { grisTemporal = false; if (!(prev && prev.partida && prev.partida.muerto)) c.classList.remove('gris'); }, 1800);
+    }
+    b.className = 'banner';
+    b.innerHTML = `<span class="bn-label">Descenso</span><span class="bn-liga">${liga}</span>`;
+    void b.offsetWidth; b.classList.add('bajada');
+    despues(4200, () => { fx.innerHTML = ''; });
+    sonar('descenso');
+  }
+
+  function reaccionar(ev, s) {
+    if (ev.tipo === 'kill' && !mostrarKills) return;
+    if (ev.tipo === 'muerte' && !mostrarMuertes) return;
+    const n = ev.tipo === 'multikill' ? Math.min(5, ev.n) : 0;
+    const e = n ? EVENTOS[n] : EVENTOS[ev.tipo];
+    if (!e) return;
+    const p = s.partida || {};
+    const kda = p.enCurso ? `${p.kills}/${p.muertes}/${p.asistencias}` : '';
+    let sub = kda ? `K/D/A ${kda}` : '';
+    if (n === 5) sub = (s.pentakillsTorneo ? `#${s.pentakillsTorneo} del torneo` : 'SoloBoom') + (kda ? ` · ${kda}` : '');
+
+    limpiarEfectos();
+    const c = $('card');
+    c.style.setProperty('--ev', e.color);
+    $('evtitulo').textContent = e.titulo;
+    $('evsub').textContent = sub;
+    $('evpanel').classList.toggle('sangre', ev.tipo === 'primeraSangre');
+    c.classList.remove('win', 'lose');
+    void c.offsetWidth;
+    c.classList.add('evento');
+
+    if (n === 2) animDoble();
+    else if (n === 3) animTriple();
+    else if (n === 4) animCuadruple();
+    else if (n === 5) animPenta(sub);
+    else if (ev.tipo === 'kill') animKill();
+    else if (ev.tipo === 'muerte') animMuerte(s);
+    else if (ev.tipo === 'primeraSangre') animSangre();
+    else mostrarTexto(0);
+
+    despues(e.dur, () => c.classList.remove('evento', 'ev-on'));
+    despues(e.dur + 400, () => { $('fx').innerHTML = ''; $('fx').className = 'fx'; });
+    sonar(e.sonido);
+  }
+
+  let flashTimer;
+  function flash(cls) {
+    const c = $('card'); c.classList.remove('win', 'lose'); c.classList.add(cls);
+    clearTimeout(flashTimer); flashTimer = setTimeout(() => c.classList.remove(cls), 1600);
+  }
+
+  function render(s) {
+    const k = escalaUrl || s.escala || 1;
+    $('escala').style.transform = `scale(${k})`;
+    document.body.style.padding = `${26 * k}px ${10 * k}px ${10 * k}px`; // el margen crece con la tarjeta para que nada se corte
+    document.documentElement.style.setProperty('--tier', s.sinRango ? '#8a90a0' : (TIER_COLORS[s.tier] || '#3ddc84'));
+    pintarMarco(s);
+    $('jugador').textContent = s.jugador;
+    $('tabla').textContent = s.tabla || 'SoloBoom 6';
+
+    const liga = s.division ? `${capital(s.tier)} ${s.division}` : capital(s.tier);
+    $('tier').textContent = s.sinRango ? 'En clasificación' : liga;
+    $('lpWrap').style.display = s.sinRango ? 'none' : '';
+    $('emblema').classList.toggle('sin', !!s.sinRango);
+    const archivo = EMBLEMAS[s.tier];
+    if (archivo && !$('emblemaImg').src.endsWith(archivo)) $('emblemaImg').src = '/emblemas/' + archivo;
+    $('barraWrap').style.display = s.division && !s.sinRango ? '' : 'none';
+    $('barra').style.width = Math.max(0, Math.min(100, s.lp)) + '%';
+    animateNumber('lp', $('lp'), s.lp, (v) => `${v} LP`);
+
+    const h = $('lphoy');
+    h.className = 'valor ' + (s.lpHoy > 0 ? 'pos' : s.lpHoy < 0 ? 'neg' : '');
+    animateNumber('lphoy', h, s.lpHoy, (v) => `${signed(v)} LP`);
+    $('v').textContent = `${s.victoriasHoy}V`; $('d').textContent = `${s.derrotasHoy}D`;
+
+    // Racha: 3+ victorias = fuego dorado · 3+ derrotas = calavera en rojo
+    const rv = $('rachaval'), rt = $('rachatxt'), r = s.racha;
+    rt.className = 'vd' + (r <= -3 ? ' tilt' : '');
+    if (r >= 3)       { rv.className = 'valor fuego'; rv.innerHTML = `<span class="ico llamita">🔥</span>${r}`; rt.textContent = 'victorias'; }
+    else if (r > 0)   { rv.className = 'valor verde'; rv.textContent = `${r}V`; rt.textContent = r === 1 ? 'victoria' : 'victorias'; }
+    else if (r <= -3) { rv.className = 'valor tilt'; rv.innerHTML = `<span class="ico calavera">💀</span>${-r}`; rt.textContent = 'derrotas'; }
+    else if (r < 0)   { rv.className = 'valor rojo'; rv.textContent = `${-r}D`; rt.textContent = r === -1 ? 'derrota' : 'derrotas'; }
+    else              { rv.className = 'valor'; rv.textContent = '—'; rt.textContent = 'sin partidas'; }
+
+    const p = s.partida || {};
+    $('partidaCol').classList.toggle('on', !!p.enCurso);
+    $('kdaVacio').style.display = p.enCurso ? 'none' : '';
+    $('kdaNums').style.display = p.enCurso ? '' : 'none';
+    $('kK').textContent = p.kills || 0; $('kD').textContent = p.muertes || 0; $('kA').textContent = p.asistencias || 0;
+    $('kdaTxt').textContent = p.enCurso ? 'K / D / A' : 'esperando';
+    // mientras está muerto (hasta que reaparece): tarjeta en gris
+    if (p.muerto) $('card').classList.add('gris');
+    else if (!grisTemporal) $('card').classList.remove('gris');
+
+    // Kills, muertes y multikills: se muestran dentro de la tarjeta
+    if (prev && s.evento && (!prev.evento || prev.evento.ts !== s.evento.ts)) reaccionar(s.evento, s);
+
+    // Efectos solo cuando llega un cambio nuevo (no al cargar la página)
+    const c = s.ultimoCambio;
+    if (prev && c && (!prev.ultimoCambio || prev.ultimoCambio.ts !== c.ts)) {
+      const pop = $('pop');
+      const malo = c.tipo === 'derrota' || c.tipo === 'descenso';
+      pop.style.color = malo ? 'var(--rojo)' : 'var(--verde)';
+      pop.textContent = `${malo ? '−' : '+'}${c.lp} LP`;
+      pop.style.left = h.parentElement.offsetLeft + 16 + 'px';
+      restart(pop, 'go');
+      flash(malo ? 'lose' : 'win');
+      if (c.tipo === 'ascenso') animAscenso(liga, TIER_COLORS[s.tier] || '#3ddc84');
+      if (c.tipo === 'descenso') animDescenso(liga);
+    }
+    prev = s;
+  }
+
+  const es = new EventSource('/eventos');
+  es.onopen = () => $('offline').classList.remove('on');
+  es.onmessage = (e) => { $('offline').classList.remove('on'); render(JSON.parse(e.data)); };
+  es.onerror = () => $('offline').classList.add('on');
+</script>
+</body>
+</html>

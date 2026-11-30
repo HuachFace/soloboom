@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel SoloBoom</title>
+<style>
+  :root { --navy: #0a1433; --card: #16254f; --rojo: #e4002b; --amarillo: #ffc906; --verde: #22c55e; --texto: #fff; --tenue: #9fb0dd; --borde: rgba(255,255,255,.1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--navy); color: var(--texto); font: 15px/1.4 system-ui, 'Segoe UI', sans-serif; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 10px; }
+  .box { background: var(--card); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .estado { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 2px 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #666; flex: none; }
+  .dot.on { background: var(--verde); box-shadow: 0 0 8px var(--verde); }
+  .dot.warn { background: var(--amarillo); }
+  .dot.err { background: #ff4d6a; }
+  .resumen { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; text-align: center; }
+  .resumen .k { font-size: 11px; color: var(--tenue); text-transform: uppercase; letter-spacing: .1em; }
+  .resumen .v { font-size: 20px; font-weight: 800; }
+  #rRango { font-size: 15px; line-height: 1.6; }
+  .pos { color: #4ade80; } .neg { color: #ff6b81; }
+  .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .accion { display: flex; flex-direction: column; gap: 6px; }
+  .stepper { display: grid; grid-template-columns: 38px 1fr 38px; gap: 4px; }
+  .stepper input { text-align: center; font-size: 18px; font-weight: 700; }
+  button { font: inherit; border: 0; border-radius: 10px; cursor: pointer; color: #fff; background: #2a3b73; padding: 9px 10px; font-weight: 700; }
+  button:hover { filter: brightness(1.15); } button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: default; }
+  .win { background: var(--verde); color: #04260f; font-size: 18px; padding: 14px 6px; }
+  .lose { background: var(--rojo); font-size: 18px; padding: 14px 6px; }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; }
+  .fila > * { flex: 1; }
+  input, select { font: inherit; width: 100%; background: #0d1838; color: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 8px; min-width: 0; }
+  input[type=checkbox] { width: auto; }
+  label { font-size: 12px; color: var(--tenue); display: block; margin-bottom: 3px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pruebas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .pruebas .penta { grid-column: span 2; background: var(--amarillo); color: var(--navy); }
+  .msg { min-height: 20px; font-size: 13px; color: var(--amarillo); margin-top: 6px; }
+  details summary { cursor: pointer; color: var(--tenue); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
+  details[open] summary { margin-bottom: 10px; }
+  .hint { font-size: 12px; color: var(--tenue); margin-top: 6px; }
+  .hint a { color: var(--amarillo); }
+  .sep { height: 8px; }
+  @media (max-width: 360px) { .grid4, .pruebas { grid-template-columns: 1fr 1fr; } .resumen .v { font-size: 17px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SoloBoom · Panel</h1>
+
+  <div class="box">
+    <div class="estado"><span class="dot" id="dServidor"></span><span id="tServidor">Conectando con el servidor…</span></div>
+    <div class="estado"><span class="dot" id="dRiot"></span><span id="tRiot">—</span></div>
+    <div class="estado"><span class="dot" id="dLive"></span><span id="tLive">Esperando una partida</span></div>
+  </div>
+
+  <div class="box resumen">
+    <div><div class="k">Rango</div><div class="v" id="rRango">—</div></div>
+    <div><div class="k">LP hoy</div><div class="v" id="rHoy">0</div></div>
+    <div><div class="k">Racha</div><div class="v" id="rRacha">—</div></div>
+  </div>
+
+  <div class="box">
+    <div class="fila">
+      <button id="btnUndo">↶ Deshacer</button>
+      <button id="btnDia">☀ Nuevo día</button>
+    </div>
+    <div class="hint">Aprieta <b>Nuevo día</b> al empezar cada stream: deja en 0 el LP, las V/D y la racha.</div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="box">
+    <label for="escala" style="display:flex;justify-content:space-between"><span>Tamaño de la tarjeta</span><b id="escalaTxt" style="color:#fff">100%</b></label>
+    <div class="fila" style="align-items:center">
+      <input id="escala" type="range" min="0.5" max="2" step="0.05" value="1" style="flex:4;padding:0;accent-color:var(--amarillo)">
+      <button id="escalaReset" style="flex:1">100%</button>
+    </div>
+    <div class="hint">En OBS deja la fuente de la tarjeta en <b style="color:#fff">1240 × 240</b> (una sola vez): así puedes usar este control hasta 200% sin que se corte. No la estires con las esquinas en OBS, porque se pone borrosa.</div>
+  </div>
+
+  <div class="box">
+    <label>Comunidad (se anuncia en el widget del torneo)</label>
+    <input id="socNombre" maxlength="25" placeholder="Nombre del seguidor o sub (opcional)">
+    <div class="fila" style="margin-top:6px">
+      <button id="socSeg" style="background:#7c5cd6">+ Seguidor</button>
+      <button id="socSub" style="background:var(--amarillo);color:var(--navy)">+ Sub</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grid2">
+      <div><label>Seguidores nuevos</label><input id="segN" type="number" min="0" style="text-align:center;font-weight:800"></div>
+      <div><label>Subs nuevas (Twitch + Kick)</label>
+        <div class="fila" style="align-items:center;gap:4px">
+          <button id="subMenos" style="flex:1;padding:8px 4px">−1</button>
+          <input id="subN" type="number" min="0" style="flex:2;text-align:center;font-weight:800">
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="subProx"></div>
+    <details style="margin-top:8px">
+      <summary>Editar metas</summary>
+      <label for="subMetas">Una meta por línea, solo el número de subs (ej: <b>20</b>). Déjalo vacío para mostrar solo el contador.</label>
+      <textarea id="subMetas" rows="7" style="width:100%;font:inherit;font-size:13px;background:#0d1838;color:#fff;border:1px solid var(--borde);border-radius:8px;padding:8px;box-sizing:border-box"></textarea>
+      <button id="subGuardar" style="width:100%;margin-top:6px">Guardar metas</button>
+    </details>
+  </div>
+
+  <details class="box" id="tablaBox">
+    <summary>Tabla del torneo (posición y rivales)</summary>
+    <div class="grid2">
+      <div><label>Nombre de tu amigo en la tabla</label><input id="taYo" maxlength="32" placeholder="Cuish"></div>
+      <div><label>Participantes en su tabla</label><input id="taTotal" type="number" min="0"></div>
+    </div>
+    <div class="sep"></div>
+    <label for="taFilasIn">Una fila por línea: <b>posición | nombre | LP</b> (basta con el de arriba, él y el de abajo)</label>
+    <textarea id="taFilasIn" rows="5" placeholder="3 | Rival A | 412&#10;4 | Cuish | 380&#10;5 | Rival B | 371" style="width:100%;font:inherit;font-size:13px;background:#0d1838;color:#fff;border:1px solid var(--borde);border-radius:8px;padding:8px;box-sizing:border-box"></textarea>
+    <button id="taGuardar" style="width:100%;margin-top:6px">Actualizar tabla</button>
+    <div class="hint">Por ahora se carga a mano. Cuando tengamos el link del widget oficial, se actualizará sola.</div>
+  </details>
+
+  <details class="box" id="manual">
+    <summary>Registrar partida a mano</summary>
+    <div class="acciones">
+      <div class="accion">
+        <button class="win" id="btnWin">VICTORIA</button>
+        <div class="stepper"><button data-step="win:-1">−</button><input id="lpWin" type="number" min="0" max="100" value="22" aria-label="LP ganados"><button data-step="win:1">+</button></div>
+      </div>
+      <div class="accion">
+        <button class="lose" id="btnLose">DERROTA</button>
+        <div class="stepper"><button data-step="lose:-1">−</button><input id="lpLose" type="number" min="0" max="100" value="18" aria-label="LP perdidos"><button data-step="lose:1">+</button></div>
+      </div>
+    </div>
+    <div class="hint" id="manualHint">Escribe los LP que dio la partida y aprieta el botón.</div>
+  </details>
+
+  <details class="box" id="riotBox">
+    <summary>Conexión con Riot (automático)</summary>
+    <div class="grid2">
+      <div><label>Riot ID (Nombre#TAG)</label><input id="cRiotId" placeholder="Nombre#LAS" maxlength="24"></div>
+      <div><label>Servidor</label><select id="cServidor"></select></div>
+    </div>
+    <div class="sep"></div>
+    <label>Clave de Riot (se renueva cada día)</label>
+    <input id="cClave" type="password" autocomplete="off" placeholder="RGAPI-...">
+    <div class="hint">Sácala en <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a> (inicia sesión → "Regenerate API Key" → copiar). Queda guardada solo en este PC.</div>
+    <div class="sep"></div>
+    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:14px"><input type="checkbox" id="cAuto"> Actualizar el LP solo con la API de Riot</label>
+    <div class="sep"></div>
+    <button id="btnRiot" style="width:100%">Guardar conexión</button>
+  </details>
+
+  <details class="box">
+    <summary>Probar alertas</summary>
+    <div class="pruebas">
+      <button data-prueba="kill">Kill</button>
+      <button data-prueba="primeraSangre">1ª sangre</button>
+      <button data-prueba="muerte">Muerte</button>
+      <button data-prueba="multikill:2">Doble</button>
+      <button data-prueba="multikill:3">Triple</button>
+      <button data-prueba="multikill:4">Cuádruple</button>
+      <button data-prueba="multikill:5" class="penta">¡PENTAKILL!</button>
+      <button data-social="seguidor" style="grid-column: span 2;background:#7c5cd6">Seguidor (widget)</button>
+      <button data-social="sub" style="grid-column: span 2;background:var(--amarillo);color:var(--navy)">Sub (widget)</button>
+    </div>
+    <div class="hint">Las pruebas se ven en la tarjeta y no cambian ningún contador. Para probar la tarjeta de LP, registra una partida a mano y después aprieta Deshacer.</div>
+  </details>
+
+  <details class="box" id="corregir">
+    <summary>Corregir datos</summary>
+    <div class="grid2">
+      <div><label>Nombre en el overlay</label><input id="fJugador" maxlength="32"></div>
+      <div><label>Texto de la tabla</label><input id="fTabla" maxlength="32" placeholder="SoloBoom 6"></div>
+    </div>
+    <div class="sep"></div>
+    <div class="grid2">
+      <div><label>Liga</label><select id="fTier"></select></div>
+      <div><label>División</label><select id="fDiv"><option>IV</option><option>III</option><option>II</option><option>I</option></select></div>
+    </div>
+    <div class="sep"></div>
+    <div class="grid4">
+      <div><label>LP actual</label><input id="fLp" type="number"></div>
+      <div><label>LP hoy</label><input id="fHoy" type="number"></div>
+      <div><label>V hoy</label><input id="fV" type="number" min="0"></div>
+      <div><label>D hoy</label><input id="fD" type="number" min="0"></div>
+    </div>
+    <div class="sep"></div>
+    <div class="grid2">
+      <div><label>Racha (+ victorias, − derrotas)</label><input id="fRacha" type="number"></div>
+      <div style="display:flex;align-items:flex-end"><button id="btnGuardar" style="width:100%">Guardar cambios</button></div>
+    </div>
+    <div class="sep"></div>
+    <button id="btnHistorial" style="width:100%">Empezar el gráfico del torneo desde ahora</button>
+    <div class="hint">Úsalo una vez al inicio del torneo (después de las pruebas): el gráfico y el resumen parten desde el rango actual.</div>
+    <div class="hint">Con la conexión a Riot activa, el rango y el LP se corrigen solos en la próxima partida.</div>
+  </details>
+</div>
+
+<script>
+  const TIERS = ['HIERRO','BRONCE','PLATA','ORO','PLATINO','ESMERALDA','DIAMANTE','MAESTRO','GRAN MAESTRO','RETADOR'];
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  let estado = null;
+
+  TIERS.forEach(t => { const o = document.createElement('option'); o.textContent = t; $('fTier').appendChild(o); });
+  ['lpWin','lpLose'].forEach(id => { const v = store.get('soloboom-' + id); if (v) $(id).value = v; });
+
+  function aviso(t) { $('msg').textContent = t; clearTimeout(aviso.t); aviso.t = setTimeout(() => $('msg').textContent = '', 4000); }
+  function dot(id, cls) { $(id).className = 'dot ' + (cls || ''); }
+
+  let ocupado = false;
+  async function accion(a) {
+    if (ocupado) return; ocupado = true;
+    document.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      const r = await fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) aviso(j.error || 'Error'); else { render(j.estado); return j; }
+    } catch { aviso('No se pudo conectar con el servidor. ¿Está abierta la ventana de iniciar.bat?'); }
+    finally { ocupado = false; document.querySelectorAll('button').forEach(b => b.disabled = false); }
+  }
+
+  // ----- Configuración de Riot -----
+  async function cargarConfig() {
+    try {
+      const c = await (await fetch('/api/config')).json();
+      $('cServidor').innerHTML = '';
+      c.servidores.forEach(sv => { const o = document.createElement('option'); o.textContent = sv; $('cServidor').appendChild(o); });
+      $('cRiotId').value = c.riotId; $('cServidor').value = c.servidor; $('cAuto').checked = c.auto;
+      $('cClave').placeholder = c.tieneClave ? 'Clave guardada ✓ (pega otra para cambiarla)' : 'RGAPI-...';
+      if (!c.riotId || !c.tieneClave) $('riotBox').open = true;
+    } catch {}
+  }
+  $('btnRiot').onclick = async () => {
+    const j = await accion({ tipo: 'configRiot', riotId: $('cRiotId').value, servidor: $('cServidor').value, apiKey: $('cClave').value, auto: $('cAuto').checked });
+    if (j) { $('cClave').value = ''; aviso('Conexión guardada.'); cargarConfig(); }
+  };
+
+  // ----- Botones -----
+  document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+    const [k, d] = b.dataset.step.split(':'); const inp = k === 'win' ? $('lpWin') : $('lpLose');
+    inp.value = Math.max(0, Math.min(100, (+inp.value || 0) + (+d)));
+  });
+  $('btnWin').onclick = async () => {
+    store.set('soloboom-lpWin', $('lpWin').value);
+    const j = await accion({ tipo: 'victoria', lp: +$('lpWin').value });
+    if (j) aviso(j.estado.ultimoCambio?.tipo === 'ascenso' ? '¡Ascenso! 🎉' : `Victoria registrada (+${$('lpWin').value} LP)`);
+  };
+  $('btnLose').onclick = async () => {
+    store.set('soloboom-lpLose', $('lpLose').value);
+    const j = await accion({ tipo: 'derrota', lp: +$('lpLose').value });
+    if (j) aviso(j.estado.ultimoCambio?.tipo === 'descenso' ? `Bajó a ${j.estado.tier} ${j.estado.division}` : `Derrota registrada (−${j.estado.ultimoCambio.lp} LP)`);
+  };
+  $('btnUndo').onclick = async () => { if (await accion({ tipo: 'deshacer' })) aviso('Última acción deshecha.'); };
+  $('btnDia').onclick = async () => {
+    if (!confirm('¿Empezar un nuevo día? Se ponen en 0 el LP, las V/D y la racha (el rango se mantiene).')) return;
+    if (await accion({ tipo: 'nuevoDia' })) aviso('Nuevo día listo.');
+  };
+  document.querySelectorAll('[data-social]').forEach(b => b.onclick = () => accion({ tipo: 'probarSocial', tipoSocial: b.dataset.social }));
+  document.querySelectorAll('[data-prueba]').forEach(b => b.onclick = () => {
+    const [evento, n] = b.dataset.prueba.split(':');
+    accion({ tipo: 'probar', evento, n: +(n || 1) });
+  });
+  $('btnGuardar').onclick = async () => {
+    const j = await accion({
+      tipo: 'corregir', jugador: $('fJugador').value, tabla: $('fTabla').value, tier: $('fTier').value, division: $('fDiv').value,
+      lp: +$('fLp').value, lpHoy: +$('fHoy').value, victoriasHoy: +$('fV').value, derrotasHoy: +$('fD').value, racha: +$('fRacha').value,
+    });
+    if (j) aviso('Datos guardados.');
+  };
+  $('fTier').onchange = () => { $('fDiv').disabled = TIERS.indexOf($('fTier').value) > TIERS.indexOf('DIAMANTE'); };
+
+  // ----- Tamaño de la tarjeta -----
+  let escalaTimer;
+  function enviarEscala(v) {
+    $('escalaTxt').textContent = Math.round(v * 100) + '%';
+    clearTimeout(escalaTimer);
+    escalaTimer = setTimeout(() => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'escala', valor: v }) }), 60);
+  }
+  $('escala').oninput = () => enviarEscala(+$('escala').value);
+  $('escalaReset').onclick = () => { $('escala').value = 1; enviarEscala(1); };
+
+  // ----- Metas de subs -----
+  const enviarSubs = (a) => accion({ tipo: 'subs', ...a });
+  const social = async (tipo) => {
+    const nombre = $('socNombre').value.trim();
+    if (await accion({ tipo, nombre })) { $('socNombre').value = ''; aviso(tipo === 'sub' ? 'Sub anunciada.' : 'Seguidor anunciado.'); }
+  };
+  $('socSeg').onclick = () => social('seguidor');
+  $('socSub').onclick = () => social('sub');
+  $('segN').onchange = () => accion({ tipo: 'seguidoresFijar', nuevos: +$('segN').value });
+  $('subMenos').onclick = () => enviarSubs({ delta: -1 });
+  $('subN').onchange = () => enviarSubs({ actuales: +$('subN').value });
+  $('subGuardar').onclick = async () => {
+    const metas = $('subMetas').value.split('\n').map((l) => l.split('|')).filter((p) => p[0].trim())
+      .map(([n, ...t]) => ({ n: parseInt(n, 10), texto: t.join('|').trim() }));
+    if (await enviarSubs({ metas })) aviso('Metas guardadas.');
+  };
+  $('btnHistorial').onclick = async () => {
+    if (!confirm('¿Empezar el gráfico del torneo desde el rango actual? Se borra el historial anterior.')) return;
+    if (await accion({ tipo: 'reiniciarHistorial' })) aviso('El gráfico del torneo parte desde ahora.');
+  };
+
+  // ----- Tabla del torneo -----
+  $('taGuardar').onclick = async () => {
+    const filas = $('taFilasIn').value.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 3)
+      .map(([pos, nombre, lp]) => ({ pos: parseInt(pos.replace('#', ''), 10), nombre, lp: parseInt(lp, 10) }));
+    if (await accion({ tipo: 'ranking', yo: $('taYo').value, total: +$('taTotal').value || 0, filas })) aviso('Tabla actualizada.');
+  };
+
+  // ----- Pintar estado -----
+  function hace(ts) {
+    if (!ts) return '';
+    const s = Math.round((Date.now() - ts) / 1000);
+    return s < 60 ? `hace ${s}s` : `hace ${Math.round(s / 60)} min`;
+  }
+  function render(s) {
+    estado = s;
+    $('rRango').textContent = s.sinRango ? 'Clasificación' : (s.division ? `${s.tier} ${s.division}` : s.tier) + ` · ${s.lp}`;
+    $('rHoy').textContent = (s.lpHoy > 0 ? '+' : '') + s.lpHoy;
+    $('rHoy').className = 'v ' + (s.lpHoy > 0 ? 'pos' : s.lpHoy < 0 ? 'neg' : '');
+    $('rRacha').textContent = s.racha > 0 ? `🔥 ${s.racha}V` : s.racha <= -3 ? `💀 ${-s.racha}D` : s.racha < 0 ? `🧊 ${-s.racha}D` : '—';
+
+    const sub = s.subs || { actuales: 0, metas: [] };
+    if (document.activeElement !== $('subN')) $('subN').value = sub.actuales || 0;
+    if (document.activeElement !== $('segN')) $('segN').value = (s.seguidores || {}).nuevos || 0;
+    const prox = (sub.metas || []).find((m) => m.n > (sub.actuales || 0));
+    $('subProx').textContent = !(sub.metas || []).length ? 'Sin metas: el widget muestra solo el contador de subs.' : prox ? `Próxima meta: ${prox.n} subs (faltan ${prox.n - (sub.actuales || 0)})` : 'Todas las metas cumplidas 🎉';
+    if (!$('subMetas').matches(':focus')) $('subMetas').value = (sub.metas || []).map((m) => m.texto ? `${m.n} | ${m.texto}` : `${m.n}`).join('\n');
+
+    const ta = s.ranking || {};
+    if (!$('tablaBox').contains(document.activeElement)) {
+      $('taYo').value = ta.yo || ''; $('taTotal').value = ta.total || '';
+      $('taFilasIn').value = (ta.filas || []).map((f) => `${f.pos} | ${f.nombre} | ${f.lp}`).join('\n');
+    }
+
+    const r = s.riot || {};
+    if (!r.auto) { dot('dRiot', ''); $('tRiot').textContent = 'Riot: modo manual (LP a mano)'; }
+    else { dot('dRiot', r.ok ? 'on' : 'err'); $('tRiot').textContent = `Riot: ${r.mensaje}${r.ultimaConsulta ? ' · ' + hace(r.ultimaConsulta) : ''}`; }
+    $('manualHint').textContent = r.auto && r.ok
+      ? 'La conexión con Riot está activa y registra las partidas sola. Usa esto solo si la API falla (si no, se cuenta doble).'
+      : 'Escribe los LP que dio la partida y aprieta el botón.';
+
+    const p = s.partida || {};
+    dot('dLive', p.enCurso ? 'on' : '');
+    $('tLive').textContent = p.enCurso ? `En partida: ${p.kills}/${p.muertes}/${p.asistencias} · kills en vivo activas` : 'Kills en vivo: esperando una partida';
+
+    if (document.activeElement !== $('escala')) { $('escala').value = s.escala || 1; $('escalaTxt').textContent = Math.round((s.escala || 1) * 100) + '%'; }
+    if (!$('corregir').contains(document.activeElement)) {
+      $('fJugador').value = s.jugador; $('fTabla').value = s.tabla; $('fTier').value = s.tier; $('fDiv').value = s.division || 'IV';
+      $('fDiv').disabled = !s.division; $('fLp').value = s.lp; $('fHoy').value = s.lpHoy; $('fV').value = s.victoriasHoy; $('fD').value = s.derrotasHoy; $('fRacha').value = s.racha;
+    }
+  }
+  setInterval(() => { if (estado) render(estado); }, 5000); // refresca el "hace Xs"
+
+  const es = new EventSource('/eventos');
+  es.onopen = () => { dot('dServidor', 'on'); $('tServidor').textContent = 'Servidor conectado'; };
+  es.onmessage = (e) => { dot('dServidor', 'on'); $('tServidor').textContent = 'Servidor conectado'; render(JSON.parse(e.data)); };
+  es.onerror = () => { dot('dServidor', 'err'); $('tServidor').textContent = 'Sin conexión: abre iniciar.bat'; };
+  cargarConfig();
+</script>
+</body>
+</html>

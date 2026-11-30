@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Widget del torneo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Widget con carrusel para el espacio del medio del widget oficial del torneo.
+     Diseño base 340 × 200: se escala solo al ancho/alto de la fuente de OBS (sin perder nitidez). */
+  :root {
+    --fondo-1: #0e1018; --fondo-2: #1a1e2a; --linea: rgba(255,255,255,.07);
+    --texto: #f2f4f8; --tenue: #8a90a0; --dorado: #e8b84a; --verde: #3ddc84; --rojo: #ff4d5e; --tier: #3ddc84;
+  }
+  html { overflow: hidden; }
+  html, body { margin: 0; background: transparent; }
+  body { min-height: 100vh; overflow: visible !important; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; color: var(--texto); -webkit-font-smoothing: antialiased; }
+
+  .w {
+    position: relative; width: 340px; height: 200px; transform-origin: top left; overflow: hidden; border-radius: 8px;
+    background: linear-gradient(160deg, var(--fondo-1), var(--fondo-2)); border: 1px solid var(--linea);
+    transition: box-shadow .6s, border-color .6s;
+  }
+  .w.celebra { border-color: color-mix(in srgb, var(--dorado) 70%, transparent); box-shadow: inset 0 0 24px rgba(232,184,74,.25); }
+
+  .cab { position: absolute; top: 10px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+  .titulo { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); transition: opacity .3s; }
+  .puntos { display: flex; gap: 4px; }
+  .puntos i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.15); transition: background .3s, width .3s; }
+  .puntos i.on { background: var(--tier); width: 12px; border-radius: 3px; }
+  .timer { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: color-mix(in srgb, var(--tier) 70%, transparent); z-index: 2; }
+  .timer.go { animation: timer var(--dur, 12s) linear forwards; }
+  @keyframes timer { to { width: 100%; } }
+
+  .slide {
+    position: absolute; inset: 30px 14px 12px; opacity: 0; transform: translateX(14px); pointer-events: none;
+    transition: opacity .9s ease, transform 1s cubic-bezier(.2,.8,.2,1);
+  }
+  .slide.on { opacity: 1; transform: none; }
+  .slide.sale { opacity: 0; transform: translateX(-14px); }
+
+  .label { font-size: 10px; line-height: 1.2; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* ----- Avance ----- */
+  .av-top { display: flex; align-items: flex-end; justify-content: space-between; }
+  .av-total { font-size: 26px; font-weight: 800; line-height: 1; }
+  .av-total small { font-size: 12px; font-weight: 700; color: var(--tenue); margin-left: 3px; }
+  .av-liga { text-align: right; font-size: 12px; font-weight: 700; color: var(--tier); line-height: 1.25; }
+  .av-liga span { color: var(--tenue); font-weight: 600; }
+  .grafico { display: block; margin-top: 8px; width: 312px; height: 104px; overflow: visible; }
+  .av-pie { margin-top: 4px; font-size: 10px; color: var(--tenue); font-weight: 600; display: flex; justify-content: space-between; }
+  .vacio { height: 104px; margin-top: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--tenue); border: 1px dashed rgba(255,255,255,.08); border-radius: 6px; }
+  .pulso { animation: pulso 1.8s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+  @keyframes pulso { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(3); } }
+
+  /* ----- Metas de subs ----- */
+  .su-top { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+  .su-n { font-size: 40px; font-weight: 800; line-height: 1; }
+  .su-de { font-size: 14px; font-weight: 700; color: var(--tenue); }
+  .su-barra { margin-top: 10px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .su-barra i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--dorado) 60%, #b07a10), var(--dorado)); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .su-prox { margin-top: 10px; font-size: 13px; font-weight: 700; line-height: 1.3; }
+  .su-prox b { color: var(--dorado); }
+  .su-sig { margin-top: 6px; font-size: 11px; color: var(--tenue); font-weight: 600; line-height: 1.45; }
+  .su-cumplida { color: var(--dorado); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; height: 14px; }
+  .su-cumplida.go { animation: brilla 1s ease-in-out 3; }
+  @keyframes brilla { 50% { color: #fff6d6; text-shadow: 0 0 10px rgba(232,184,74,.9); } }
+
+  /* ----- Subs: contador (cuando no hay metas) ----- */
+  .su-cta { display: none; text-align: center; margin-top: 18px; }
+  .su-cta-n { font-size: 52px; font-weight: 800; line-height: 1; color: var(--dorado); text-shadow: 0 0 18px rgba(232,184,74,.35); }
+  .su-cta-t { font-size: 13px; font-weight: 700; margin-top: 6px; }
+  .su-cta-s { font-size: 11px; font-weight: 600; color: var(--tenue); margin-top: 8px; }
+  #sSubs.contador .su-top, #sSubs.contador .su-barra, #sSubs.contador .su-prox, #sSubs.contador .su-sig { display: none; }
+  #sSubs.contador .su-cta { display: block; }
+  .su-cta-n.sube { animation: suSube .9s cubic-bezier(.2,.8,.2,1); }
+  @keyframes suSube { 0% { transform: scale(1); } 35% { transform: scale(1.18); color: #fff6d6; } 100% { transform: scale(1); } }
+
+  /* ----- Posición y rivales ----- */
+  .ta { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+  .ta-pos { width: 76px; flex: none; text-align: center; }
+  .ta-n { font-size: 34px; font-weight: 800; line-height: 1; color: var(--tier); }
+  .ta-de { font-size: 11px; font-weight: 600; color: var(--tenue); margin-top: 4px; }
+  .ta-mov { font-size: 11px; font-weight: 800; margin-top: 6px; height: 14px; }
+  .ta-mov.sube { color: var(--verde); } .ta-mov.baja { color: var(--rojo); }
+  .ta-mov.go { animation: taMov 1.2s ease-in-out 3; }
+  @keyframes taMov { 50% { opacity: .35; } }
+  .ta-filas { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .ta-f { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,.03); border: 1px solid var(--linea); font-size: 12px; font-weight: 700; }
+  .ta-f .p { width: 26px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .ta-f .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ta-f .l { color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .ta-f.yo { background: color-mix(in srgb, var(--tier) 14%, transparent); border-color: color-mix(in srgb, var(--tier) 55%, transparent); }
+  .ta-f.yo .p, .ta-f.yo .l { color: var(--tier); }
+  .ta-pie { margin-top: 10px; font-size: 11px; font-weight: 600; color: var(--tenue); text-align: center; }
+  .ta-pie b { color: var(--texto); }
+
+  /* ----- Seguidores nuevos ----- */
+  :root { --morado: #b493ff; }
+  .se-top { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+  .se-n { font-size: 40px; font-weight: 800; line-height: 1; color: var(--morado); text-shadow: 0 0 16px rgba(180,147,255,.3); }
+  .se-de { font-size: 13px; font-weight: 700; color: var(--tenue); }
+  .se-n.sube { animation: suSube .9s cubic-bezier(.2,.8,.2,1); }
+  .se-lista { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .se-lista div { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .se-lista div::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--morado); flex: none; }
+  .se-lista div:nth-child(1) { color: var(--texto); } .se-lista div:nth-child(1)::before { box-shadow: 0 0 6px var(--morado); }
+  .se-lista div:nth-child(2) { opacity: .8; } .se-lista div:nth-child(3) { opacity: .65; } .se-lista div:nth-child(4) { opacity: .5; } .se-lista div:nth-child(5) { opacity: .38; }
+  .se-vacio { margin-top: 14px; font-size: 12px; font-weight: 600; color: var(--tenue); }
+  .su-cta-u { margin-top: 10px; font-size: 10px; font-weight: 600; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .su-cta-u b { color: var(--dorado); font-weight: 700; }
+
+  /* ----- Alerta de seguidor / sub: estilo transmisión deportiva ----- */
+  .toma { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .35s ease; background: rgba(10, 12, 18, .82); }
+  .toma.on { opacity: 1; }
+  .w.alerta { border-color: color-mix(in srgb, var(--ac) 60%, transparent); }
+  /* franja inclinada que entra barriendo de izquierda a derecha */
+  .banda {
+    position: absolute; left: -12%; right: -12%; top: 56px; height: 88px; transform: skewX(-14deg);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 22%, #12151f), color-mix(in srgb, var(--ac) 8%, #12151f) 70%);
+    clip-path: inset(0 100% 0 0);
+  }
+  .toma.on .banda { animation: bandaEntra .5s cubic-bezier(.7,0,.2,1) forwards; }
+  .toma.fuera .banda { animation: bandaSale .45s cubic-bezier(.7,0,.3,1) forwards; }
+  @keyframes bandaEntra { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes bandaSale { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+  .acento { position: absolute; left: 0; right: 0; height: 2px; background: var(--ac); box-shadow: 0 0 8px var(--ac); transform: scaleX(0); transform-origin: left; }
+  .acento.a1 { top: 0; } .acento.a2 { bottom: 0; display: none; }
+  .toma.sub .acento.a2 { display: block; }
+  .toma.on .acento.a1 { animation: acento .5s cubic-bezier(.7,0,.2,1) .12s forwards; }
+  .toma.on .acento.a2 { animation: acento .5s cubic-bezier(.7,0,.2,1) .28s forwards; }
+  @keyframes acento { to { transform: scaleX(1); } }
+  /* destello que recorre la franja una vez (solo sub) */
+  .barrido { position: absolute; top: 0; bottom: 0; width: 60px; left: -80px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); display: none; }
+  .toma.sub .barrido { display: block; }
+  .toma.on .barrido { animation: barrido .9s ease-in-out .55s forwards; }
+  @keyframes barrido { to { left: 110%; } }
+  .toma-txt { position: absolute; left: 0; right: 0; top: 56px; height: 88px; display: flex; flex-direction: column; justify-content: center; padding: 0 28px; }
+  .toma-tit { font-size: 10px; font-weight: 800; letter-spacing: .28em; text-transform: uppercase; color: var(--ac); opacity: 0; }
+  .toma-nom { margin-top: 4px; font-size: 26px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+  .toma-sub { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+  .toma.on .toma-tit { animation: txtEntra .45s cubic-bezier(.2,.8,.2,1) .3s forwards; }
+  .toma.on .toma-nom { animation: txtEntra .5s cubic-bezier(.2,.8,.2,1) .38s forwards; }
+  .toma.on .toma-sub { animation: txtEntra .5s cubic-bezier(.2,.8,.2,1) .46s forwards; }
+  .toma.fuera .toma-tit, .toma.fuera .toma-nom, .toma.fuera .toma-sub { animation: txtSale .3s ease forwards; }
+  @keyframes txtEntra { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+  @keyframes txtSale { from { opacity: 1; } to { opacity: 0; transform: translateX(14px); } }
+  .toma.sub .toma-nom { color: var(--dorado); }
+
+  /* ----- Resumen ----- */
+  .re-grid { margin-top: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .re-c { background: rgba(255,255,255,.03); border: 1px solid var(--linea); border-radius: 6px; padding: 6px 10px; height: 66px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+  .re-v { font-size: 18px; line-height: 1.2; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .re-s { font-size: 10px; line-height: 1.3; font-weight: 600; color: var(--tenue); margin-top: 1px; white-space: nowrap; }
+  .re-v .v { color: var(--verde); } .re-v .d { color: var(--rojo); }
+</style>
+</head>
+<body>
+  <div class="w" id="w">
+    <div class="cab"><div class="titulo" id="titulo"></div><div class="puntos" id="puntos"></div></div>
+
+    <!-- 1. Avance en el torneo -->
+    <section class="slide" data-titulo="Avance en el torneo" id="sAvance">
+      <div class="av-top">
+        <div><div class="av-total num" id="avTotal">+0<small>LP</small></div></div>
+        <div class="av-liga" id="avLiga"></div>
+      </div>
+      <svg class="grafico" id="grafico" viewBox="0 0 312 104"></svg>
+      <div class="vacio" id="avVacio" style="display:none">El gráfico aparece después<br>de la primera partida del torneo</div>
+      <div class="av-pie"><span id="avInicio"></span><span id="avPartidas"></span></div>
+    </section>
+
+    <!-- 2. Metas de subs -->
+    <section class="slide" data-titulo="Subs" id="sSubs">
+      <div class="su-cumplida" id="suCumplida"></div>
+      <div class="su-top"><div class="su-n num" id="suN">0</div><div class="su-de num" id="suDe">/ 0 subs</div></div>
+      <div class="su-barra"><i id="suBarra"></i></div>
+      <div class="su-prox" id="suProx"></div>
+      <div class="su-sig" id="suSig"></div>
+      <div class="su-cta" id="suCta">
+        <div class="su-cta-n num" id="suCtaN">0</div>
+        <div class="su-cta-t">subs nuevas en el torneo</div>
+        <div class="su-cta-u" id="suCtaU"></div>
+      </div>
+    </section>
+
+    <!-- 0. Posición en la tabla y rivales -->
+    <section class="slide" data-titulo="Posición en la tabla" id="sTabla">
+      <div class="ta">
+        <div class="ta-pos">
+          <div class="ta-n num" id="taPos">#—</div>
+          <div class="ta-de num" id="taDe"></div>
+          <div class="ta-mov" id="taMov"></div>
+        </div>
+        <div class="ta-filas" id="taFilas"></div>
+      </div>
+      <div class="ta-pie" id="taPie"></div>
+    </section>
+
+    <!-- 2b. Seguidores nuevos -->
+    <section class="slide" data-titulo="Seguidores nuevos" id="sSeg">
+      <div class="se-top"><div class="se-n num" id="seN">0</div><div class="se-de">en el torneo</div></div>
+      <div class="se-lista" id="seLista"></div>
+      <div class="se-vacio" id="seVacio">Sin seguidores nuevos todavía</div>
+    </section>
+
+    <!-- 3. Resumen del torneo -->
+    <section class="slide" data-titulo="Resumen del torneo" id="sResumen">
+      <div class="re-grid">
+        <div class="re-c"><div class="label">Partidas</div><div class="re-v num" id="rePartidas">0</div><div class="re-s" id="reVD"></div></div>
+        <div class="re-c"><div class="label">Winrate</div><div class="re-v num" id="reWR">—</div><div class="re-s">en el torneo</div></div>
+        <div class="re-c"><div class="label">Mejor campeón</div><div class="re-v" id="reCamp">—</div><div class="re-s" id="reCampS"></div></div>
+        <div class="re-c"><div class="label" id="rePentaL">Pentakills</div><div class="re-v num" id="rePenta">0</div><div class="re-s" id="rePentaS">en el torneo</div></div>
+      </div>
+    </section>
+
+    <div class="toma" id="toma">
+      <div class="banda"><i class="acento a1"></i><i class="acento a2"></i><i class="barrido"></i></div>
+      <div class="toma-txt">
+        <div class="toma-tit" id="tomaTit"></div>
+        <div class="toma-nom" id="tomaNom"></div>
+        <div class="toma-sub" id="tomaSub"></div>
+      </div>
+    </div>
+    <div class="timer" id="timer"></div>
+  </div>
+
+<script>
+  const TIER_COLORS = {
+    'HIERRO': '#9aa0a8', 'BRONCE': '#c8875a', 'PLATA': '#b8c7d4', 'ORO': '#e8b84a', 'PLATINO': '#4fd1c1',
+    'ESMERALDA': '#3ddc84', 'DIAMANTE': '#7d9cff', 'MAESTRO': '#c071ff', 'GRAN MAESTRO': '#ff5a4e', 'RETADOR': '#ffd86b'
+  };
+  const TIERS = Object.keys(TIER_COLORS);
+  const DIVS = ['IV', 'III', 'II', 'I'];
+  const $ = (id) => document.getElementById(id);
+  const capital = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  const params = new URLSearchParams(location.search);
+  const DUR = (parseFloat(params.get('segundos')) || 25) * 1000; // ?segundos=40 cambia cuánto dura cada pantalla
+
+  // ---------- Escala automática al tamaño de la fuente ----------
+  function ajustar() {
+    const k = Math.min(innerWidth / 340, innerHeight / 200) || 1;
+    $('w').style.transform = `scale(${k})`;
+  }
+  addEventListener('resize', ajustar); ajustar();
+
+  // ---------- Utilidades de liga ----------
+  function nombreDeValor(v) { // valor de la escalera -> "Oro IV"
+    if (v >= 2800) return 'Maestro+';
+    const t = Math.max(0, Math.floor(v / 400)), d = Math.floor((v % 400) / 100);
+    return `${capital(TIERS[t])} ${DIVS[d]}`;
+  }
+  function colorDeValor(v) { return v >= 2800 ? TIER_COLORS['MAESTRO'] : TIER_COLORS[TIERS[Math.max(0, Math.floor(v / 400))]]; }
+  const ligaTexto = (p) => p.division ? `${capital(p.tier)} ${p.division}` : capital(p.tier || '');
+
+  // ---------- 1. Gráfico de avance ----------
+  function pintarAvance(s) {
+    const h = (s.historial || []).filter((p) => typeof p.valor === 'number');
+    const juegos = h.filter((p) => p.tipo === 'victoria' || p.tipo === 'derrota');
+    const ini = h[0], fin = h[h.length - 1];
+    const total = ini && fin ? fin.valor - ini.valor : 0;
+    $('avTotal').innerHTML = `${total > 0 ? '+' : ''}${total}<small>LP</small>`;
+    $('avTotal').style.color = total > 0 ? 'var(--verde)' : total < 0 ? 'var(--rojo)' : 'var(--texto)';
+    $('avLiga').innerHTML = s.sinRango ? 'En clasificación' : `${ligaTexto(s)}<br><span>${s.lp} LP</span>`;
+    $('avInicio').textContent = ini ? `Inicio: ${ligaTexto(ini)}` : '';
+    $('avPartidas').textContent = `${juegos.length} ${juegos.length === 1 ? 'partida' : 'partidas'}`;
+
+    const g = $('grafico');
+    if (h.length < 2) { g.style.display = 'none'; $('avVacio').style.display = ''; return; }
+    g.style.display = ''; $('avVacio').style.display = 'none';
+
+    const W = 312, H = 104, padL = 2, padR = 8, padT = 6, padB = 6;
+    let min = Math.min(...h.map((p) => p.valor)), max = Math.max(...h.map((p) => p.valor));
+    if (max - min < 120) { const c = (max + min) / 2; min = c - 60; max = c + 60; } // al menos ~1 división de alto
+    min -= 10; max += 10;
+    const x = (i) => padL + (i / (h.length - 1)) * (W - padL - padR);
+    const y = (v) => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
+
+    let svg = '<defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1">' +
+      `<stop offset="0" stop-color="${TIER_COLORS[s.tier] || '#3ddc84'}" stop-opacity=".35"/><stop offset="1" stop-color="${TIER_COLORS[s.tier] || '#3ddc84'}" stop-opacity="0"/></linearGradient></defs>`;
+    // franjas por división (cada 100 LP), con el color de su liga y su nombre
+    for (let b = Math.floor(min / 100) * 100; b < max; b += 100) {
+      const y1 = y(Math.min(b + 100, max)), y0 = y(Math.max(b, min));
+      svg += `<rect x="0" y="${y1}" width="${W}" height="${Math.max(0, y0 - y1)}" fill="${colorDeValor(b)}" fill-opacity="${(b / 100) % 2 ? .05 : .09}"/>`;
+      if (b >= min) {
+        svg += `<line x1="0" x2="${W}" y1="${y(b)}" y2="${y(b)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 3"/>`;
+        if (y(b) - padT > 12) svg += `<text x="4" y="${y(b) - 3}" font-size="8" font-weight="700" fill="${colorDeValor(b)}" fill-opacity=".8" font-family="Inter, Segoe UI, sans-serif">${nombreDeValor(b).toUpperCase()}</text>`;
+      }
+    }
+    const pts = h.map((p, i) => `${x(i).toFixed(1)},${y(p.valor).toFixed(1)}`);
+    svg += `<path d="M${pts[0]} L${pts.join(' L')} L${x(h.length - 1).toFixed(1)},${H} L${x(0).toFixed(1)},${H} Z" fill="url(#area)"/>`;
+    svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${TIER_COLORS[s.tier] || '#3ddc84'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (h.length <= 40) h.forEach((p, i) => { // puntito por partida: verde = victoria, rojo = derrota
+      if (p.tipo === 'victoria' || p.tipo === 'derrota') svg += `<circle cx="${x(i)}" cy="${y(p.valor)}" r="1.8" fill="${p.tipo === 'victoria' ? '#3ddc84' : '#ff4d5e'}"/>`;
+    });
+    const ux = x(h.length - 1), uy = y(fin.valor);
+    svg += `<circle class="pulso" cx="${ux}" cy="${uy}" r="3" fill="${TIER_COLORS[s.tier] || '#3ddc84'}"/><circle cx="${ux}" cy="${uy}" r="3" fill="#fff"/>`;
+    g.innerHTML = svg;
+  }
+
+  // ---------- 2. Metas de subs ----------
+  let subsPrevias = null;
+  function pintarSubs(s) {
+    const sub = s.subs || { actuales: 0, metas: [] }, n = sub.actuales || 0, metas = sub.metas || [];
+    const prox = metas.find((m) => m.n > n);
+    const anterior = [...metas].reverse().find((m) => m.n <= n);
+    $('suN').textContent = n;
+    $('sSubs').classList.toggle('contador', !metas.length);
+    $('suCtaN').textContent = n;
+    if (prox) {
+      const base = anterior ? anterior.n : 0;
+      $('suDe').textContent = `/ ${prox.n} subs`;
+      $('suBarra').style.width = Math.max(0, Math.min(100, ((n - base) / (prox.n - base)) * 100)) + '%';
+      $('suProx').innerHTML = `Faltan <b>${prox.n - n}</b> para la meta de ${prox.n} subs`;
+      const sig = metas.filter((m) => m.n > prox.n).slice(0, 3);
+      $('suSig').textContent = sig.length ? 'Próximas metas: ' + sig.map((m) => m.n).join(' · ') : '';
+    } else {
+      $('suDe').textContent = 'subs';
+      $('suBarra').style.width = '100%';
+      $('suProx').innerHTML = metas.length ? '<b>¡Todas las metas cumplidas!</b>' : '';
+      $('suSig').textContent = '';
+    }
+    // ¿se cumplió una meta recién?
+    if (subsPrevias !== null && n > subsPrevias) {
+      const cumplida = metas.filter((m) => m.n > subsPrevias && m.n <= n).pop();
+      if (!mostrando && !cola.length) ir('sSubs');
+      $('suCtaN').classList.remove('sube'); void $('suCtaN').offsetWidth; $('suCtaN').classList.add('sube');
+      if (cumplida) {
+        $('suCumplida').textContent = `¡Meta cumplida! · ${cumplida.n} subs`;
+        $('suCumplida').classList.remove('go'); void $('suCumplida').offsetWidth; $('suCumplida').classList.add('go');
+        $('w').classList.add('celebra'); setTimeout(() => $('w').classList.remove('celebra'), 4000);
+        setTimeout(() => { $('suCumplida').textContent = ''; }, 9000);
+      }
+    }
+    subsPrevias = n;
+    return n > 0; // sin subs todavía, la pantalla no aparece
+  }
+
+  // ---------- 0. Posición y rivales ----------
+  let posPrevia = null;
+  const norm = (t) => String(t || '').trim().toLowerCase();
+  function pintarTabla(s) {
+    const t = s.ranking || {}, filas = t.filas || [];
+    const i = filas.findIndex((r) => norm(r.nombre) === norm(t.yo));
+    if (i < 0) return false;
+    const yo = filas[i], arriba = filas[i - 1], abajo = filas[i + 1];
+    $('taPos').textContent = '#' + yo.pos;
+    $('taDe').textContent = t.total ? `de ${t.total}` : '';
+    const fila = (r, esYo) => r ? `<div class="ta-f${esYo ? ' yo' : ''}"><span class="p">#${r.pos}</span><span class="n"></span><span class="l">${r.lp} LP</span></div>` : '';
+    $('taFilas').innerHTML = [fila(arriba), fila(yo, true), fila(abajo)].join('');
+    [arriba, yo, abajo].filter(Boolean).forEach((r, k) => { $('taFilas').children[k].querySelector('.n').textContent = r.nombre; });
+    const partes = [];
+    if (arriba) partes.push(`a <b>${arriba.lp - yo.lp} LP</b> del #${arriba.pos}`);
+    if (abajo) partes.push(`el #${abajo.pos} a <b>${yo.lp - abajo.lp} LP</b>`);
+    $('taPie').innerHTML = partes.join(' · ');
+    // ¿subió o bajó en la tabla?
+    if (posPrevia !== null && yo.pos !== posPrevia) {
+      const m = $('taMov'), subio = yo.pos < posPrevia;
+      m.className = 'ta-mov ' + (subio ? 'sube' : 'baja');
+      m.textContent = subio ? `▲ subió ${posPrevia - yo.pos}` : `▼ bajó ${yo.pos - posPrevia}`;
+      void m.offsetWidth; m.classList.add('go');
+      setTimeout(() => ir('sTabla'), 50);
+    }
+    posPrevia = yo.pos;
+    return true;
+  }
+
+  // ---------- 2b. Seguidores ----------
+  let segPrevios = null;
+  function pintarSeguidores(s) {
+    const g = s.seguidores || { nuevos: 0, ultimos: [] };
+    $('seN').textContent = g.nuevos || 0;
+    const lista = $('seLista'); lista.innerHTML = '';
+    (g.ultimos || []).forEach((n) => { const d = document.createElement('div'); d.textContent = n; lista.appendChild(d); });
+    $('seVacio').style.display = (g.ultimos || []).length ? 'none' : '';
+    if (segPrevios !== null && (g.nuevos || 0) > segPrevios) { $('seN').classList.remove('sube'); void $('seN').offsetWidth; $('seN').classList.add('sube'); }
+    segPrevios = g.nuevos || 0;
+    // últimas subs bajo el contador
+    const us = ((s.subs || {}).ultimos || []).slice(0, 3);
+    const u = $('suCtaU'); u.innerHTML = '';
+    if (us.length) { u.append('Últimas: '); us.forEach((n, i) => { const b = document.createElement('b'); b.textContent = n; u.appendChild(b); if (i < us.length - 1) u.append(' · '); }); }
+    return (g.nuevos || 0) > 0; // sin seguidores nuevos todavía, la pantalla no aparece
+  }
+
+  // ---------- Alerta de seguidor / sub (toma el recuadro) ----------
+  const cola = [];
+  let mostrando = false;
+  function encolar(a) {
+    cola.push(a);
+    // si llegan muchos seguidores juntos, se agrupan en un solo aviso
+    const segs = cola.filter((x) => x.tipo === 'seguidor');
+    if (segs.length > 3) {
+      const nombres = segs.map((x) => x.nombre).filter(Boolean);
+      for (let i = cola.length - 1; i >= 0; i--) if (cola[i].tipo === 'seguidor') cola.splice(i, 1);
+      cola.push({ tipo: 'grupo', n: segs.length, nombres });
+    }
+    if (!mostrando) mostrarSiguiente();
+  }
+  function mostrarSiguiente() {
+    const a = cola.shift();
+    if (!a) { mostrando = false; return; }
+    mostrando = true;
+    clearTimeout(timerRot); $('timer').style.animationPlayState = 'paused';
+    const t = $('toma'), w = $('w');
+    const esSub = a.tipo === 'sub';
+    const color = esSub ? '#e8b84a' : '#d7dce6'; // sub = dorado · seguidor = plateado
+    w.style.setProperty('--ac', color);
+    t.classList.toggle('sub', esSub);
+    const total = a.total;
+    if (a.tipo === 'grupo') {
+      $('tomaTit').textContent = 'Nuevos seguidores';
+      $('tomaNom').textContent = `+${a.n}`;
+      $('tomaSub').textContent = a.nombres.slice(0, 3).join(' · ') + (a.nombres.length > 3 ? ' y más' : '');
+    } else {
+      $('tomaTit').textContent = esSub ? 'Nueva suscripción' : 'Nuevo seguidor';
+      $('tomaNom').textContent = a.nombre || (esSub ? 'Suscripción' : 'Seguidor');
+      $('tomaSub').textContent = total ? `${esSub ? 'Sub' : 'Seguidor'} #${total} del torneo` : '';
+    }
+    t.classList.remove('on', 'fuera'); void t.offsetWidth; t.classList.add('on');
+    w.classList.add('alerta');
+    const dur = esSub ? 6000 : a.tipo === 'grupo' ? 5000 : 4200;
+    setTimeout(() => {
+      t.classList.add('fuera');
+      setTimeout(() => { t.classList.remove('on', 'fuera'); w.classList.remove('alerta'); }, 450);
+      setTimeout(() => {
+        $('timer').style.animationPlayState = '';
+        if (cola.length) mostrarSiguiente();
+        else { mostrando = false; ir(esSub ? 'sSubs' : 'sSeg'); /* ir() ignora pantallas que no están */ } // después muestra la pantalla que se actualizó
+      }, 600);
+    }, dur);
+  }
+
+  // ---------- 3. Resumen ----------
+  function pintarResumen(s) {
+    const juegos = (s.historial || []).filter((p) => p.tipo === 'victoria' || p.tipo === 'derrota');
+    const v = juegos.filter((p) => p.tipo === 'victoria').length, d = juegos.length - v;
+    $('rePartidas').textContent = juegos.length;
+    $('reVD').innerHTML = `${v}V · ${d}D`;
+    $('reWR').textContent = juegos.length ? Math.round((v / juegos.length) * 100) + '%' : '—';
+    $('reWR').style.color = !juegos.length ? '' : v / juegos.length >= .5 ? 'var(--verde)' : 'var(--rojo)';
+    const porCamp = {};
+    juegos.forEach((p) => { if (!p.campeon) return; const c = porCamp[p.campeon] || (porCamp[p.campeon] = { v: 0, d: 0 }); p.tipo === 'victoria' ? c.v++ : c.d++; });
+    const mejor = Object.entries(porCamp).sort((a, b) => (b[1].v - a[1].v) || ((b[1].v / (b[1].v + b[1].d)) - (a[1].v / (a[1].v + a[1].d))))[0];
+    $('reCamp').textContent = mejor ? mejor[0] : '—';
+    $('reCampS').innerHTML = mejor ? `${mejor[1].v}V · ${mejor[1].d}D` : 'se calcula con las partidas';
+    if (s.pentakillsTorneo) {
+      $('rePentaL').textContent = 'Pentakills'; $('rePenta').textContent = s.pentakillsTorneo; $('rePentaS').textContent = 'en el torneo';
+      $('rePenta').style.color = 'var(--dorado)';
+    } else { // sin pentakills: mejor racha de victorias del torneo
+      let mejor = 0, actualR = 0;
+      juegos.forEach((p) => { actualR = p.tipo === 'victoria' ? actualR + 1 : 0; mejor = Math.max(mejor, actualR); });
+      $('rePentaL').textContent = 'Mejor racha'; $('rePenta').textContent = mejor ? `${mejor}V` : '—'; $('rePentaS').textContent = 'victorias seguidas';
+      $('rePenta').style.color = mejor >= 3 ? 'var(--dorado)' : '';
+    }
+    return juegos.length > 0;
+  }
+
+  // ---------- Carrusel ----------
+  let activas = ['sAvance'], actual = null, timerRot = null;
+  function pintarPuntos() {
+    $('puntos').innerHTML = activas.map((id) => `<i class="${id === actual ? 'on' : ''}"></i>`).join('');
+  }
+  function ir(id) {
+    if (!activas.includes(id)) return;
+    document.querySelectorAll('.slide').forEach((el) => {
+      if (el.id === id) { el.classList.remove('sale'); el.classList.add('on'); }
+      else if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('sale'); setTimeout(() => el.classList.remove('sale'), 1100); }
+    });
+    actual = id;
+    $('titulo').textContent = $(id).dataset.titulo;
+    pintarPuntos();
+    const t = $('timer'); t.style.setProperty('--dur', DUR + 'ms'); t.classList.remove('go'); void t.offsetWidth;
+    if (activas.length > 1) t.classList.add('go');
+    clearTimeout(timerRot);
+    timerRot = setTimeout(siguiente, DUR);
+  }
+  function siguiente() {
+    if (mostrando) return;
+    const i = activas.indexOf(actual);
+    ir(activas[(i + 1) % activas.length]);
+  }
+
+  let prev = null;
+  function render(s) {
+    document.documentElement.style.setProperty('--tier', s.sinRango ? '#8a90a0' : (TIER_COLORS[s.tier] || '#3ddc84'));
+    pintarAvance(s);
+    const hayTabla = pintarTabla(s);
+    const haySubs = pintarSubs(s);
+    const hayResumen = pintarResumen(s);
+    const haySeg = pintarSeguidores(s);
+    activas = [...(hayTabla ? ['sTabla'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayResumen ? ['sResumen'] : [])];
+    if (!actual || !activas.includes(actual)) ir(activas[0]); else pintarPuntos();
+    // después de cada partida, mostrar el gráfico actualizado
+    if (prev && s.ultimoCambio && (!prev.ultimoCambio || prev.ultimoCambio.ts !== s.ultimoCambio.ts)) ir('sAvance');
+    // seguidor o sub nueva: anima el recuadro
+    if (prev && s.alertaSocial && (!prev.alertaSocial || prev.alertaSocial.ts !== s.alertaSocial.ts)) encolar({ ...s.alertaSocial, total: s.alertaSocial.prueba ? 0 : (s.alertaSocial.tipo === 'sub' ? (s.subs || {}).actuales : (s.seguidores || {}).nuevos) });
+    prev = s;
+  }
+
+  const es = new EventSource('/eventos');
+  es.onmessage = (e) => render(JSON.parse(e.data));
+</script>
+</body>
+</html>

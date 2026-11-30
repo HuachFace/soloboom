@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa del stream</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05070f; color: #9fb0dd; font: 14px system-ui, 'Segoe UI', sans-serif; }
+  .layout { display: flex; gap: 12px; padding: 12px; height: 100%; box-sizing: border-box; }
+  .escenario-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  /* Lienzo 1920x1080 escalado al espacio disponible, como en OBS */
+  .escenario {
+    width: 1920px; height: 1080px; position: relative; transform-origin: center; flex: none;
+    background: radial-gradient(ellipse at 30% 40%, #2c4a2e, #13231a 60%, #0b130e); overflow: hidden; border-radius: 8px;
+  }
+  .escenario::after { content: 'Aquí va la pantalla del juego'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 40px system-ui; color: rgba(255,255,255,.12); }
+  .escenario iframe { position: absolute; border: 0; background: transparent; }
+  #fTorneo { right: 24px; bottom: 150px; width: 340px; height: 200px; z-index: 2; }
+  #fLp { left: 20px; top: 20px; width: 1240px; height: 240px; z-index: 2; }
+  .panel { width: 380px; flex: none; border: 0; border-radius: 8px; height: 100%; }
+  @media (max-width: 900px) { .layout { flex-direction: column; height: auto; } .panel { width: 100%; height: 900px; } .escenario-wrap { height: 50vw; } }
+</style>
+</head>
+<body>
+  <div class="layout">
+    <div class="escenario-wrap" id="wrap">
+      <div class="escenario" id="esc">
+        <iframe id="fLp" src="/lp" title="Overlay LP" allowtransparency="true"></iframe>
+        <iframe id="fTorneo" src="/torneo" title="Widget del torneo" allowtransparency="true"></iframe>
+      </div>
+    </div>
+    <iframe class="panel" src="/panel" title="Panel"></iframe>
+  </div>
+<script>
+  const wrap = document.getElementById('wrap'), esc = document.getElementById('esc');
+  function ajustar() { const k = Math.min(wrap.clientWidth / 1920, wrap.clientHeight / 1080); esc.style.transform = `scale(${k})`; esc.style.margin = `${(1080 * k - 1080) / 2}px ${(1920 * k - 1920) / 2}px`; }
+  addEventListener('resize', ajustar); ajustar();
+</script>
+</body>
+</html>

@@ -1,0 +1,582 @@
+// Servidor del overlay SoloBoom. Sin dependencias: solo necesita Node 18+.
+// Uso: node server.js   (o doble clic en iniciar.bat)
+// Todo corre en este PC: OBS y el panel se conectan a http://localhost:3000.
+// En modo automático consulta la API oficial de Riot (solo datos públicos, no toca el juego).
+'use strict';
+
+const http = require('http');
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = __dirname;
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const DATA_DIR = path.join(ROOT, 'data');
+const STATE_FILE = path.join(DATA_DIR, 'estado.json');
+const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+function writeJson(file, obj) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
+  fs.renameSync(tmp, file);
+}
+
+// ---------- Configuración ----------
+const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', auto: false };
+let config = { ...DEFAULT_CONFIG };
+try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
+writeJson(CONFIG_FILE, config);
+const PORT = Number(process.env.PORT) || config.port;
+
+// ---------- Rangos ----------
+const TIERS = ['HIERRO', 'BRONCE', 'PLATA', 'ORO', 'PLATINO', 'ESMERALDA', 'DIAMANTE', 'MAESTRO', 'GRAN MAESTRO', 'RETADOR'];
+const RIOT_TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const DIVISIONS = ['IV', 'III', 'II', 'I'];
+const hasDivisions = (tier) => TIERS.indexOf(tier) <= TIERS.indexOf('DIAMANTE');
+// Valor absoluto en la escalera: sirve para calcular cuántos LP cambió aunque suba o baje de división.
+function ladderValue(tier, division, lp) {
+  const t = TIERS.indexOf(tier);
+  if (t < 0) return 0;
+  if (!hasDivisions(tier)) return 7 * 400 + lp; // Maestro, GM y Retador comparten la escala de LP
+  return t * 400 + DIVISIONS.indexOf(division) * 100 + lp;
+}
+
+// Servidores: plataforma (rango) y región (cuentas y partidas)
+const SERVIDORES = {
+  LAS: ['la2', 'americas'], LAN: ['la1', 'americas'], BR: ['br1', 'americas'], NA: ['na1', 'americas'],
+  EUW: ['euw1', 'europe'], EUNE: ['eun1', 'europe'],
+};
+
+// ---------- Estado (lo que ve el overlay) ----------
+const DEFAULT_STATE = {
+  jugador: 'Jugador',
+  tabla: 'SoloBoom 6',
+  tier: 'ESMERALDA',
+  division: 'IV',
+  lp: 0,
+  sinRango: false,     // cuenta nueva que aún no termina la clasificación
+  lpHoy: 0,
+  victoriasHoy: 0,
+  derrotasHoy: 0,
+  racha: 0,            // >0 victorias seguidas, <0 derrotas seguidas
+  ultimoCambio: null,  // { tipo: 'victoria'|'derrota'|'ascenso'|'descenso', lp, ts }
+  evento: null,        // alerta en vivo: { tipo: 'kill'|'multikill'|'muerte'|'primeraSangre', n, ts, prueba }
+  partida: { enCurso: false, kills: 0, muertes: 0, asistencias: 0 },
+  pentakillsTorneo: 0,
+  historial: [],       // puntos del torneo: { ts, tipo: 'inicio'|'victoria'|'derrota'|'ajuste', valor, tier, division, lp, delta, campeon }
+  subs: {              // metas de subs (se manejan desde el panel)
+    actuales: 0,
+    metas: [],         // [{ n, texto }] — vacío = solo contador
+    ultimos: [],       // nombres de las últimas subs (máx. 5)
+  },
+  seguidores: {        // seguidores nuevos desde el inicio del torneo
+    nuevos: 0,
+    ultimos: [],       // nombres de los últimos 5
+  },
+  alertaSocial: null,  // { tipo: 'seguidor'|'sub', nombre, ts, prueba } — anima el widget del torneo
+  ranking: {           // posición en la tabla del torneo (por ahora se carga desde el panel)
+    yo: '',            // nombre del jugador tal como aparece en la tabla
+    total: 0,          // participantes en su tabla
+    filas: [],         // [{ pos, nombre, lp }]
+    ts: 0,
+  },
+  escala: 1,           // tamaño de la tarjeta de LP
+  riot: { auto: false, ok: false, mensaje: 'Modo manual', ultimaConsulta: null },
+  version: 0,
+};
+
+let state = { ...DEFAULT_STATE };
+try { state = { ...DEFAULT_STATE, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch {}
+delete state.pentakill;
+state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
+state.partida = { ...DEFAULT_STATE.partida };
+state.evento = null;
+state.alertaSocial = null;
+if (state.tabla && typeof state.tabla === 'object') { const t = state.tabla; state.ranking = { yo: t.yo || '', total: t.total || 0, filas: Array.isArray(t.filas) ? t.filas : [], ts: t.ts || 0 }; state.tabla = DEFAULT_STATE.tabla; }
+if (state.ranking) state.ranking = { yo: state.ranking.yo || '', total: state.ranking.total || 0, filas: Array.isArray(state.ranking.filas) ? state.ranking.filas : [], ts: state.ranking.ts || 0 };
+const history = []; // para deshacer (en memoria, últimas 30 acciones)
+
+function clampInt(v, min, max, def) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return def;
+  return Math.min(max, Math.max(min, n));
+}
+
+// Guarda el estado nuevo y avisa en tiempo real al overlay y al panel.
+function commit(next, { undoable = true } = {}) {
+  if (undoable) { history.push(state); if (history.length > 30) history.shift(); }
+  state = { ...next, version: state.version + 1 };
+  writeJson(STATE_FILE, state);
+  broadcast();
+}
+
+// Anota un punto en el historial del torneo (para el gráfico de avance).
+function anotar(s, tipo, delta) {
+  const punto = (x, t, d) => ({ ts: Date.now(), tipo: t, valor: ladderValue(x.tier, x.division, x.lp), tier: x.tier, division: x.division, lp: x.lp, delta: d || 0, campeon: (s.partida || {}).campeon || '' });
+  const h = Array.isArray(s.historial) ? [...s.historial] : [];
+  if (!h.length && tipo !== 'inicio') h.push({ ...punto(state, 'inicio', 0), campeon: '' }); // el punto de partida es el estado anterior
+  h.push(punto(s, tipo, delta));
+  s.historial = h.slice(-600);
+}
+
+// Registra una partida (la usan los botones manuales y el modo automático).
+function registrarPartida(s, gano, lp, now) {
+  if (gano) {
+    s.lpHoy += lp; s.victoriasHoy += 1; s.racha = s.racha > 0 ? s.racha + 1 : 1;
+  } else {
+    s.lpHoy -= lp; s.derrotasHoy += 1; s.racha = s.racha < 0 ? s.racha - 1 : -1;
+  }
+  s.ultimoCambio = { tipo: gano ? 'victoria' : 'derrota', lp, ts: now };
+}
+
+function applyAction(a) {
+  const s = { ...state };
+  const now = Date.now();
+  switch (a.tipo) {
+    case 'victoria': {
+      const lp = clampInt(a.lp, 0, 100, 20);
+      registrarPartida(s, true, lp, now);
+      s.lp += lp;
+      if (hasDivisions(s.tier) && s.lp >= 100) { // ascenso manual aproximado
+        const d = DIVISIONS.indexOf(s.division);
+        if (d < DIVISIONS.length - 1) s.division = DIVISIONS[d + 1];
+        else { s.tier = TIERS[TIERS.indexOf(s.tier) + 1]; s.division = hasDivisions(s.tier) ? 'IV' : ''; }
+        s.lp -= 100;
+        s.ultimoCambio = { tipo: 'ascenso', lp, ts: now };
+      }
+      anotar(s, 'victoria', lp);
+      break;
+    }
+    case 'derrota': {
+      const lp = clampInt(a.lp, 0, 100, 20);
+      registrarPartida(s, false, lp, now);
+      s.lp -= lp;
+      if (s.lp < 0) {
+        const t = TIERS.indexOf(s.tier);
+        const d = DIVISIONS.indexOf(s.division);
+        if (hasDivisions(s.tier) && d > 0) { s.division = DIVISIONS[d - 1]; s.lp += 100; }                 // ej. Oro II -> Oro III
+        else if (hasDivisions(s.tier) && t > 0) { s.tier = TIERS[t - 1]; s.division = 'I'; s.lp += 100; }  // ej. Oro IV -> Plata I
+        else if (s.tier === 'MAESTRO') { s.tier = 'DIAMANTE'; s.division = 'I'; s.lp += 100; }              // Maestro 0 -> Diamante I
+        else s.lp = 0;                                                                                      // Hierro IV (o GM/Retador): no baja más
+        if (s.lp < 0) s.lp = 0;
+        if (s.tier !== state.tier || s.division !== state.division) s.ultimoCambio = { tipo: 'descenso', lp, ts: now };
+      }
+      anotar(s, 'derrota', -lp);
+      break;
+    }
+    case 'corregir': {
+      if (TIERS.includes(a.tier)) s.tier = a.tier;
+      s.division = hasDivisions(s.tier) ? (DIVISIONS.includes(a.division) ? a.division : s.division || 'IV') : '';
+      s.lp = clampInt(a.lp, 0, 5000, s.lp);
+      if (a.lpHoy !== undefined) s.lpHoy = clampInt(a.lpHoy, -5000, 5000, s.lpHoy);
+      if (a.victoriasHoy !== undefined) s.victoriasHoy = clampInt(a.victoriasHoy, 0, 200, s.victoriasHoy);
+      if (a.derrotasHoy !== undefined) s.derrotasHoy = clampInt(a.derrotasHoy, 0, 200, s.derrotasHoy);
+      if (a.racha !== undefined) s.racha = clampInt(a.racha, -50, 50, s.racha);
+      if (typeof a.jugador === 'string') s.jugador = a.jugador.slice(0, 32);
+      if (typeof a.tabla === 'string') s.tabla = a.tabla.slice(0, 32);
+      s.sinRango = false;
+      s.ultimoCambio = null;
+      // si todavía no hay partidas en el historial, la corrección pasa a ser el punto de partida
+      if (!(s.historial || []).some((p) => p.tipo === 'victoria' || p.tipo === 'derrota')) { s.historial = []; anotar(s, 'inicio', 0); }
+      else anotar(s, 'ajuste', 0);
+      break;
+    }
+    case 'nuevoDia': {
+      s.lpHoy = 0; s.victoriasHoy = 0; s.derrotasHoy = 0; s.racha = 0; s.ultimoCambio = null;
+      break;
+    }
+    case 'escala': { // tamaño de la tarjeta de LP (control deslizante del panel)
+      s.escala = Math.min(2, Math.max(0.5, Number(a.valor) || 1));
+      commit(s, { undoable: false });
+      return { ok: true };
+    }
+    case 'subs': { // metas de subs: { delta } suma/resta, { actuales } fija el número, { metas: [{n, texto}] } cambia la lista
+      const sub = { ...(s.subs || { actuales: 0, metas: [] }) };
+      if (a.delta !== undefined) sub.actuales = Math.max(0, sub.actuales + clampInt(a.delta, -100, 100, 0));
+      if (a.actuales !== undefined) sub.actuales = clampInt(a.actuales, 0, 100000, sub.actuales);
+      if (Array.isArray(a.metas)) {
+        sub.metas = a.metas
+          .map((m) => ({ n: clampInt(m.n, 1, 100000, 0), texto: String(m.texto || '').slice(0, 60) }))
+          .filter((m, i, arr) => m.n > 0 && arr.findIndex((o) => o.n === m.n) === i) // el texto es opcional
+          .sort((x, y) => x.n - y.n)
+          .slice(0, 20);
+      }
+      sub.ts = now;
+      s.subs = sub;
+      break;
+    }
+    case 'seguidor': // { nombre } — suma un seguidor nuevo y lo anuncia en el widget
+    case 'sub': {    // { nombre } — suma una sub nueva y la anuncia en el widget
+      const nombre = String(a.nombre || '').trim().slice(0, 25);
+      if (a.tipo === 'seguidor') {
+        const g = { ...(s.seguidores || { nuevos: 0, ultimos: [] }) };
+        g.nuevos = (g.nuevos || 0) + 1;
+        if (nombre) g.ultimos = [nombre, ...(g.ultimos || []).filter((n) => n !== nombre)].slice(0, 5);
+        s.seguidores = g;
+      } else {
+        const sub = { ...(s.subs || { actuales: 0, metas: [], ultimos: [] }) };
+        sub.actuales = (sub.actuales || 0) + 1;
+        if (nombre) sub.ultimos = [nombre, ...(sub.ultimos || []).filter((n) => n !== nombre)].slice(0, 5);
+        sub.ts = now;
+        s.subs = sub;
+      }
+      s.alertaSocial = { tipo: a.tipo, nombre, ts: now };
+      commit(s, { undoable: false });
+      return { ok: true };
+    }
+    case 'seguidoresFijar': { // corrige el número de seguidores nuevos
+      s.seguidores = { ...(s.seguidores || { ultimos: [] }), nuevos: clampInt(a.nuevos, 0, 1000000, 0) };
+      break;
+    }
+    case 'probarSocial': { // animación de prueba en el widget (no cambia contadores)
+      const nombres = ['TungTungFan', 'Pokemaster_CL', 'ElReyDelBot', 'Sahur2026', 'NoFlashNoProblem'];
+      s.alertaSocial = { tipo: a.tipoSocial === 'sub' ? 'sub' : 'seguidor', nombre: nombres[Math.floor(Math.random() * nombres.length)], ts: now, prueba: true };
+      commit(s, { undoable: false });
+      return { ok: true };
+    }
+    case 'ranking': { // { yo, total, filas: [{pos, nombre, lp}] }
+      const t = { ...(s.ranking || {}) };
+      if (typeof a.yo === 'string') t.yo = a.yo.trim().slice(0, 32);
+      if (a.total !== undefined) t.total = clampInt(a.total, 0, 10000, 0);
+      if (Array.isArray(a.filas)) {
+        t.filas = a.filas
+          .map((r) => ({ pos: clampInt(r.pos, 1, 10000, 0), nombre: String(r.nombre || '').trim().slice(0, 32), lp: clampInt(r.lp, -100000, 100000, 0) }))
+          .filter((r) => r.pos > 0 && r.nombre)
+          .sort((x, y) => x.pos - y.pos)
+          .slice(0, 200);
+      }
+      t.ts = now;
+      s.ranking = t;
+      break;
+    }
+    case 'reiniciarHistorial': { // empieza el gráfico del torneo desde el rango actual
+      s.historial = [];
+      anotar(s, 'inicio', 0);
+      break;
+    }
+    case 'probar': { // alertas de prueba desde el panel (no cambian contadores)
+      const n = clampInt(a.n, 1, 5, 1);
+      const tipos = { kill: 'kill', multikill: 'multikill', muerte: 'muerte', primeraSangre: 'primeraSangre' };
+      if (!tipos[a.evento]) return { error: 'Prueba desconocida' };
+      if (a.evento === 'muerte') {
+        state = { ...state, partida: { ...state.partida, muerto: true, revive: Date.now() + 8000, pruebaMuerte: true } };
+        setTimeout(() => {
+          if (!state.partida.pruebaMuerte) return;
+          state = { ...state, partida: { ...state.partida, muerto: false, revive: 0, pruebaMuerte: false } };
+          broadcast();
+        }, 8000);
+      }
+      emitirEvento(a.evento, n, true);
+      return { ok: true };
+    }
+    case 'deshacer': {
+      const prev = history.pop();
+      if (!prev) return { error: 'No hay nada que deshacer' };
+      commit({ ...prev, ultimoCambio: null, evento: state.evento, partida: state.partida, pentakillsTorneo: state.pentakillsTorneo, riot: state.riot }, { undoable: false });
+      return { ok: true };
+    }
+    case 'configRiot': {
+      const riotId = String(a.riotId || '').trim();
+      if (riotId && !/^.{3,16}#.{2,5}$/.test(riotId)) return { error: 'El Riot ID debe ser Nombre#TAG' };
+      if (a.servidor && !SERVIDORES[a.servidor]) return { error: 'Servidor no válido' };
+      const cambioCuenta = riotId !== config.riotId || (a.servidor && a.servidor !== config.servidor);
+      config.riotId = riotId;
+      if (a.servidor) config.servidor = a.servidor;
+      if (typeof a.apiKey === 'string' && a.apiKey.trim()) config.apiKey = a.apiKey.trim();
+      config.auto = !!a.auto;
+      writeJson(CONFIG_FILE, config);
+      if (cambioCuenta) riot.reset();
+      setRiot({ auto: config.auto, ok: false, mensaje: config.auto ? 'Conectando con Riot…' : 'Modo manual' });
+      if (config.auto) riot.pollSoon(0);
+      return { ok: true };
+    }
+    default:
+      return { error: 'Acción desconocida' };
+  }
+  commit(s);
+  return { ok: true };
+}
+
+// ---------- Modo automático: API oficial de Riot ----------
+function setRiot(patch) {
+  state = { ...state, riot: { ...state.riot, ...patch } };
+  broadcast();
+}
+
+const riot = (() => {
+  let puuid = null;
+  let snap = null;          // último dato leído de Riot { tier, division, lp, wins, losses }
+  let timer = null;
+  let pausaHasta = 0;
+
+  async function get(url) {
+    const r = await fetch(url, { headers: { 'X-Riot-Token': config.apiKey } });
+    if (r.status === 429) {
+      const espera = Number(r.headers.get('retry-after')) || 30;
+      pausaHasta = Date.now() + espera * 1000;
+      throw new Error(`Riot pidió esperar ${espera}s (límite de consultas)`);
+    }
+    if (r.status === 401 || r.status === 403) throw new Error('Clave de Riot vencida o inválida: pega una nueva en el panel');
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Riot respondió ${r.status}`);
+    return r.json();
+  }
+
+  async function poll() {
+    if (!config.auto) return;
+    if (Date.now() < pausaHasta) return;
+    if (!config.apiKey) return setRiot({ ok: false, mensaje: 'Falta pegar la clave de Riot' });
+    if (!config.riotId) return setRiot({ ok: false, mensaje: 'Falta el Riot ID' });
+    const [plataforma, region] = SERVIDORES[config.servidor];
+    try {
+      if (!puuid) {
+        const [nombre, tag] = config.riotId.split('#');
+        const acc = await get(`https://${region}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/${encodeURIComponent(nombre)}/${encodeURIComponent(tag)}`);
+        if (!acc) return setRiot({ ok: false, mensaje: `No existe el Riot ID ${config.riotId}` });
+        puuid = acc.puuid;
+      }
+      const entries = await get(`https://${plataforma}.api.riotgames.com/lol/league/v4/entries/by-puuid/${puuid}`);
+      const e = (entries || []).find((x) => x.queueType === 'RANKED_SOLO_5x5');
+      const ahora = Date.now();
+
+      if (!e) {
+        if (!state.sinRango) commit({ ...state, sinRango: true }, { undoable: false });
+        setRiot({ ok: true, mensaje: `Conectado · ${config.riotId} aún sin rango (clasificación)`, ultimaConsulta: ahora });
+        return;
+      }
+
+      const nuevo = {
+        tier: TIERS[RIOT_TIERS.indexOf(e.tier)] || state.tier,
+        division: '', lp: e.leaguePoints, wins: e.wins, losses: e.losses,
+      };
+      nuevo.division = hasDivisions(nuevo.tier) ? e.rank : '';
+
+      if (!snap) {
+        // Primera lectura: solo sincroniza el rango, sin contar partidas.
+        snap = nuevo;
+        if (state.tier !== nuevo.tier || state.division !== nuevo.division || state.lp !== nuevo.lp || state.sinRango) {
+          commit({ ...state, tier: nuevo.tier, division: nuevo.division, lp: nuevo.lp, sinRango: false, ultimoCambio: null }, { undoable: false });
+        }
+      } else {
+        const dv = nuevo.wins - snap.wins, dd = nuevo.losses - snap.losses;
+        const cambioRango = nuevo.tier !== snap.tier || nuevo.division !== snap.division || nuevo.lp !== snap.lp;
+        if (dv > 0 || dd > 0 || cambioRango) {
+          const s = { ...state, tier: nuevo.tier, division: nuevo.division, lp: nuevo.lp, sinRango: false };
+          const delta = ladderValue(nuevo.tier, nuevo.division, nuevo.lp) - ladderValue(snap.tier, snap.division, snap.lp);
+          if (dv > 0 || dd > 0) {
+            // Si hubo más de una partida entre consultas, las cuenta todas y el LP va en la última.
+            for (let i = 0; i < dv - 1; i++) registrarPartida(s, true, 0, ahora);
+            for (let i = 0; i < dd - 1; i++) registrarPartida(s, false, 0, ahora);
+            const gano = dv > 0 && (dd === 0 || delta >= 0);
+            if (dv > 0 && dd > 0) registrarPartida(s, !gano, 0, ahora);
+            registrarPartida(s, gano, Math.abs(delta), ahora);
+            s.lpHoy += delta - (gano ? Math.abs(delta) : -Math.abs(delta)); // asegura que el LP de hoy sea exacto
+          }
+          const subio = ladderValue(nuevo.tier, nuevo.division, 0) > ladderValue(snap.tier, snap.division, 0);
+          const bajo = ladderValue(nuevo.tier, nuevo.division, 0) < ladderValue(snap.tier, snap.division, 0);
+          if (subio) s.ultimoCambio = { tipo: 'ascenso', lp: Math.abs(delta), ts: ahora };
+          if (bajo) s.ultimoCambio = { tipo: 'descenso', lp: Math.abs(delta), ts: ahora };
+          if (dv > 0 || dd > 0) anotar(s, delta >= 0 ? 'victoria' : 'derrota', delta);
+          snap = nuevo;
+          commit(s);
+        }
+      }
+      setRiot({ ok: true, mensaje: `Conectado · ${config.riotId}`, ultimaConsulta: ahora });
+    } catch (err) {
+      setRiot({ ok: false, mensaje: err.message || 'Error al consultar Riot', ultimaConsulta: Date.now() });
+    }
+  }
+
+  function loop() {
+    clearTimeout(timer);
+    timer = setTimeout(async () => { await poll(); loop(); }, 20000); // cada 20 segundos
+  }
+  return {
+    reset() { puuid = null; snap = null; },
+    pollSoon(ms) { clearTimeout(timer); timer = setTimeout(async () => { await poll(); loop(); }, ms); },
+  };
+})();
+
+// ---------- Partida en vivo: Live Client Data API (oficial de Riot) ----------
+// Mientras hay una partida abierta, el propio juego publica los eventos en https://127.0.0.1:2999.
+// Es de solo lectura y no toca el juego. Lo usan las herramientas de stream para kills y multikills.
+function emitirEvento(tipo, n, prueba = false) {
+  const s = { ...state, evento: { tipo, n, ts: Date.now(), prueba } };
+  if (tipo === 'multikill' && n === 5 && !prueba) s.pentakillsTorneo = (s.pentakillsTorneo || 0) + 1;
+  commit(s, { undoable: false });
+}
+
+const liveAgent = new https.Agent({ rejectUnauthorized: false }); // el juego usa un certificado propio; solo se usa con 127.0.0.1
+function liveGet(ruta) {
+  return new Promise((resolve, reject) => {
+    const req = https.get({ host: '127.0.0.1', port: Number(process.env.LIVE_PORT) || 2999, path: ruta, agent: liveAgent, timeout: 1500 }, (res) => {
+      let d = '';
+      res.on('data', (c) => { d += c; });
+      res.on('end', () => {
+        if (res.statusCode !== 200) return reject(new Error('estado ' + res.statusCode));
+        try { resolve(JSON.parse(d)); } catch (e) { reject(e); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+  });
+}
+
+const live = (() => {
+  let enPartida = false;
+  let yo = '';
+  let proximoId = 0;
+  const norm = (n) => String(n || '').split('#')[0].trim().toLowerCase();
+
+  function setPartida(patch) {
+    state = { ...state, partida: { ...state.partida, ...patch } };
+    broadcast();
+  }
+
+  // ¿Está muerto ahora? El juego entrega isDead y respawnTimer (segundos que faltan para revivir).
+  async function estadoMuerte() {
+    try {
+      const lista = await liveGet('/liveclientdata/playerlist');
+      const j = (lista || []).find((x) => [x.riotId, x.riotIdGameName, x.summonerName].some((n) => n && norm(n) === yo));
+      if (!j) return {};
+      const campeon = j.championName || '';
+      return j.isDead
+        ? { muerto: true, revive: Date.now() + Math.max(0, Number(j.respawnTimer) || 0) * 1000, campeon }
+        : { muerto: false, revive: 0, campeon };
+    } catch { return {}; }
+  }
+
+  // Procesa eventos nuevos. Con silencioso=true solo recalcula contadores (al conectarse a mitad de partida).
+  function procesar(eventos, silencioso, extra = {}) {
+    const p = { ...state.partida, ...extra, pruebaMuerte: false };
+    let alerta = null; // en un mismo lote solo se muestra la alerta más importante
+    const prioridad = { muerte: 1, kill: 2, primeraSangre: 3, multikill: 4 };
+    const proponer = (tipo, n) => {
+      if (!alerta || prioridad[tipo] > prioridad[alerta.tipo] || (tipo === 'multikill' && n > alerta.n)) alerta = { tipo, n };
+    };
+    for (const e of eventos) {
+      proximoId = Math.max(proximoId, e.EventID + 1);
+      if (e.EventName === 'GameStart') { p.kills = 0; p.muertes = 0; p.asistencias = 0; }
+      if (e.EventName === 'ChampionKill') {
+        if (norm(e.KillerName) === yo) { p.kills++; proponer('kill', p.kills); }
+        if (norm(e.VictimName) === yo) { p.muertes++; proponer('muerte', p.muertes); }
+        if ((e.Assisters || []).some((a) => norm(a) === yo)) p.asistencias++;
+      }
+      if (e.EventName === 'Multikill' && norm(e.KillerName) === yo) proponer('multikill', e.KillStreak);
+      if (e.EventName === 'FirstBlood' && norm(e.Recipient) === yo) proponer('primeraSangre', 1);
+      if (e.EventName === 'GameEnd') { p.enCurso = false; p.muerto = false; }
+    }
+    setPartida(p);
+    if (alerta && !silencioso) emitirEvento(alerta.tipo, alerta.n);
+  }
+
+  async function tick() {
+    try {
+      if (!enPartida) {
+        const nombre = await liveGet('/liveclientdata/activeplayername');
+        const datos = await liveGet('/liveclientdata/eventdata');
+        yo = norm(nombre);
+        enPartida = true;
+        proximoId = 0;
+        state = { ...state, partida: { enCurso: true, kills: 0, muertes: 0, asistencias: 0 } };
+        const evs = datos.Events || [];
+        // Si la partida recién empieza no hay nada que recuperar; si ya iba avanzada, recupera sin alertas.
+        procesar(evs, true, await estadoMuerte());
+        console.log(`  Partida detectada (${nombre}). Leyendo kills en vivo.`);
+      } else {
+        const datos = await liveGet(`/liveclientdata/eventdata?eventID=${proximoId}`);
+        const nuevos = (datos.Events || []).filter((e) => e.EventID >= proximoId);
+        const m = await estadoMuerte();
+        if (nuevos.length) procesar(nuevos, false, m);
+        else if (m.muerto !== undefined && (m.muerto !== !!state.partida.muerto || Math.abs((m.revive || 0) - (state.partida.revive || 0)) > 1500)) setPartida(m);
+      }
+    } catch {
+      if (enPartida) {
+        enPartida = false;
+        setPartida({ enCurso: false, muerto: false, revive: 0 });
+        console.log('  La partida terminó o se cerró el juego.');
+      }
+    }
+    setTimeout(tick, enPartida ? 1000 : 3000);
+  }
+  return { iniciar: () => tick() };
+})();
+
+// ---------- Tiempo real (Server-Sent Events) ----------
+const clients = new Set();
+function broadcast() {
+  const msg = `data: ${JSON.stringify(state)}\n\n`;
+  for (const res of clients) res.write(msg);
+}
+setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000);
+
+// ---------- HTTP ----------
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const ROUTES = { '/': '/panel.html', '/panel': '/panel.html', '/lp': '/lp.html', '/vista-previa': '/vista-previa.html', '/torneo': '/torneo.html' };
+
+function sendJson(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+
+  if (p === '/eventos') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    res.write(`data: ${JSON.stringify(state)}\n\n`);
+    clients.add(res);
+    req.on('close', () => clients.delete(res));
+    return;
+  }
+  if (p === '/api/estado' && req.method === 'GET') return sendJson(res, 200, state);
+  if (p === '/api/config' && req.method === 'GET') {
+    // La clave nunca se manda completa al navegador
+    return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES) });
+  }
+  if (p === '/api/accion' && req.method === 'POST') {
+    // Solo se aceptan cambios desde este mismo PC (evita que otra página web los mande)
+    const origin = req.headers.origin;
+    if (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return sendJson(res, 403, { error: 'Origen no permitido' });
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 10000) req.destroy(); });
+    req.on('end', () => {
+      let a; try { a = JSON.parse(body); } catch { return sendJson(res, 400, { error: 'JSON inválido' }); }
+      const r = applyAction(a || {});
+      sendJson(res, r.error ? 400 : 200, { ...r, estado: state });
+    });
+    return;
+  }
+
+  // Archivos estáticos
+  const rel = ROUTES[p] || p;
+  const file = path.normalize(path.join(PUBLIC_DIR, rel));
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('No encontrado'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(data);
+  });
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') console.log(`\n  El puerto ${PORT} ya está en uso: ¿hay otra ventana del overlay abierta?\n`);
+  else console.log(err);
+  process.exitCode = 1;
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log('');
+  console.log('  ================ OVERLAY SOLOBOOM ================');
+  console.log(`  Overlay LP (OBS):  http://localhost:${PORT}/lp`);
+  console.log(`  Panel de control:  http://localhost:${PORT}/panel`);
+  console.log(`  Modo:              ${config.auto ? 'automático (Riot API)' : 'manual'}`);
+  console.log('  ==================================================');
+  console.log('  Deja esta ventana abierta mientras transmites.');
+  console.log('');
+  if (config.auto) riot.pollSoon(1000);
+  live.iniciar();
+});
