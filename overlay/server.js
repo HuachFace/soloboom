@@ -521,7 +521,20 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// Cabeceras de seguridad para las páginas: solo pueden cargar cosas de este mismo servidor (más las fuentes de Google)
+const SEGURIDAD = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Content-Security-Policy': [
+    "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com", "img-src 'self' data:", "media-src 'self'", "connect-src 'self'",
+    "frame-src 'self'", "frame-ancestors 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+  ].join('; '),
+};
+
 const server = http.createServer((req, res) => {
+  // Solo se atiende a "localhost": bloquea sitios web que intenten apuntar a este PC (DNS rebinding)
+  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(String(req.headers.host || ''))) { res.writeHead(403); return res.end('Host no permitido'); }
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
@@ -557,7 +570,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('No encontrado'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', ...SEGURIDAD });
     res.end(data);
   });
 });
