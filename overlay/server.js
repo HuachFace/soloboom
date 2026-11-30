@@ -76,6 +76,15 @@ const DEFAULT_STATE = {
     nuevos: 0,
     ultimos: [],       // nombres de los últimos 5
   },
+  widget: {             // configuración del widget del torneo (carrusel)
+    duracion: 25,        // segundos por pantalla
+    pausado: false,
+    ocultas: [],         // pantallas apagadas: 'sTabla' | 'sAvance' | 'sSeg' | 'sSubs' | 'sResumen'
+    barra: true,         // barra de tiempo abajo
+    puntos: true,        // puntitos arriba a la derecha
+    fondo: 'solido',     // 'solido' | 'suave' | 'sin'
+  },
+  widgetCmd: null,       // orden puntual para el carrusel: { accion: 'siguiente'|'anterior'|'ir', pantalla, ts }
   alertaSocial: null,  // { tipo: 'seguidor'|'sub', nombre, ts, prueba } — anima el widget del torneo
   ranking: {           // posición en la tabla del torneo (por ahora se carga desde el panel)
     yo: '',            // nombre del jugador tal como aparece en la tabla
@@ -95,6 +104,7 @@ state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
 state.partida = { ...DEFAULT_STATE.partida };
 state.evento = null;
 state.alertaSocial = null;
+state.widgetCmd = null;
 if (state.tabla && typeof state.tabla === 'object') { const t = state.tabla; state.ranking = { yo: t.yo || '', total: t.total || 0, filas: Array.isArray(t.filas) ? t.filas : [], ts: t.ts || 0 }; state.tabla = DEFAULT_STATE.tabla; }
 if (state.ranking) state.ranking = { yo: state.ranking.yo || '', total: state.ranking.total || 0, filas: Array.isArray(state.ranking.filas) ? state.ranking.filas : [], ts: state.ranking.ts || 0 };
 const history = []; // para deshacer (en memoria, últimas 30 acciones)
@@ -231,6 +241,27 @@ function applyAction(a) {
     case 'seguidoresFijar': { // corrige el número de seguidores nuevos
       s.seguidores = { ...(s.seguidores || { ultimos: [] }), nuevos: clampInt(a.nuevos, 0, 1000000, 0) };
       break;
+    }
+    case 'widget': { // cambia la configuración del carrusel
+      const PANT = ["sTabla","sAvance","sSeg","sSubs","sResumen"];
+      const w = { ...DEFAULT_STATE.widget, ...(s.widget || {}) };
+      if (a.duracion !== undefined) w.duracion = clampInt(a.duracion, 5, 300, w.duracion);
+      if (a.pausado !== undefined) w.pausado = !!a.pausado;
+      if (Array.isArray(a.ocultas)) w.ocultas = a.ocultas.filter((p) => PANT.includes(p));
+      if (a.barra !== undefined) w.barra = !!a.barra;
+      if (a.puntos !== undefined) w.puntos = !!a.puntos;
+      if (['solido', 'suave', 'sin'].includes(a.fondo)) w.fondo = a.fondo;
+      s.widget = w;
+      commit(s, { undoable: false });
+      return { ok: true };
+    }
+    case 'widgetCmd': { // ◀ ▶ o ir a una pantalla
+      const PANT = ["sTabla","sAvance","sSeg","sSubs","sResumen"];
+      if (!['siguiente', 'anterior', 'ir'].includes(a.accion)) return { error: 'Orden desconocida' };
+      if (a.accion === 'ir' && !PANT.includes(a.pantalla)) return { error: 'Pantalla desconocida' };
+      s.widgetCmd = { accion: a.accion, pantalla: a.pantalla || '', ts: now };
+      commit(s, { undoable: false });
+      return { ok: true };
     }
     case 'probarSocial': { // animación de prueba en el widget (no cambia contadores)
       const nombres = ['TungTungFan', 'Pokemaster_CL', 'ElReyDelBot', 'Sahur2026', 'NoFlashNoProblem'];

@@ -42,6 +42,12 @@
   .label { font-size: 10px; line-height: 1.2; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
   .num { font-variant-numeric: tabular-nums; }
 
+  /* opciones de apariencia (panel) */
+  .w.sin-barra .timer { display: none; }
+  .w.sin-puntos .puntos { display: none; }
+  .w.fondo-suave { background: linear-gradient(160deg, rgba(14,16,24,.72), rgba(26,30,42,.66)); }
+  .w.fondo-sin { background: transparent; border-color: transparent; }
+
   /* ----- Avance ----- */
   .av-top { display: flex; align-items: flex-end; justify-content: space-between; }
   .av-total { font-size: 26px; font-weight: 800; line-height: 1; }
@@ -236,7 +242,9 @@
   const $ = (id) => document.getElementById(id);
   const capital = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
   const params = new URLSearchParams(location.search);
-  const DUR = (parseFloat(params.get('segundos')) || 25) * 1000; // ?segundos=40 cambia cuánto dura cada pantalla
+  const durUrl = parseFloat(params.get('segundos')); // ?segundos=40 en la URL manda sobre el panel
+  let cfg = { duracion: 25, pausado: false, ocultas: [], barra: true, puntos: true, fondo: 'solido' };
+  const DURms = () => (durUrl || cfg.duracion || 25) * 1000;
 
   // ---------- Escala automática al tamaño de la fuente ----------
   function ajustar() {
@@ -470,15 +478,19 @@
     actual = id;
     $('titulo').textContent = $(id).dataset.titulo;
     pintarPuntos();
-    const t = $('timer'); t.style.setProperty('--dur', DUR + 'ms'); t.classList.remove('go'); void t.offsetWidth;
-    if (activas.length > 1) t.classList.add('go');
+    const t = $('timer'); t.style.setProperty('--dur', DURms() + 'ms'); t.classList.remove('go'); void t.offsetWidth;
     clearTimeout(timerRot);
-    timerRot = setTimeout(siguiente, DUR);
+    if (activas.length > 1 && !cfg.pausado) { t.classList.add('go'); timerRot = setTimeout(siguiente, DURms()); }
   }
   function siguiente() {
     if (mostrando) return;
     const i = activas.indexOf(actual);
     ir(activas[(i + 1) % activas.length]);
+  }
+  function anterior() {
+    if (mostrando) return;
+    const i = activas.indexOf(actual);
+    ir(activas[(i - 1 + activas.length) % activas.length]);
   }
 
   let prev = null;
@@ -489,12 +501,29 @@
     const haySubs = pintarSubs(s);
     const hayResumen = pintarResumen(s);
     const haySeg = pintarSeguidores(s);
-    activas = [...(hayTabla ? ['sTabla'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayResumen ? ['sResumen'] : [])];
+    // configuración del panel
+    const nuevaCfg = { ...cfg, ...(s.widget || {}) };
+    const cambioPausa = nuevaCfg.pausado !== cfg.pausado || nuevaCfg.duracion !== cfg.duracion;
+    cfg = nuevaCfg;
+    $('w').classList.toggle('sin-barra', !cfg.barra);
+    $('w').classList.toggle('sin-puntos', !cfg.puntos);
+    $('w').classList.remove('fondo-suave', 'fondo-sin');
+    if (cfg.fondo !== 'solido') $('w').classList.add('fondo-' + cfg.fondo);
+    const ocultas = cfg.ocultas || [];
+    activas = [...(hayTabla ? ['sTabla'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayResumen ? ['sResumen'] : [])]
+      .filter((id) => !ocultas.includes(id));
+    if (!activas.length) activas = ['sAvance']; // siempre queda al menos una pantalla
+    if (cambioPausa && actual && activas.includes(actual)) ir(actual); // reinicia el tiempo con la nueva duración / pausa
     if (!actual || !activas.includes(actual)) ir(activas[0]); else pintarPuntos();
     // después de cada partida, mostrar el gráfico actualizado
     if (prev && s.ultimoCambio && (!prev.ultimoCambio || prev.ultimoCambio.ts !== s.ultimoCambio.ts)) ir('sAvance');
     // seguidor o sub nueva: anima el recuadro
     if (prev && s.alertaSocial && (!prev.alertaSocial || prev.alertaSocial.ts !== s.alertaSocial.ts)) encolar({ ...s.alertaSocial, total: s.alertaSocial.prueba ? 0 : (s.alertaSocial.tipo === 'sub' ? (s.subs || {}).actuales : (s.seguidores || {}).nuevos) });
+    // órdenes del panel: ◀ ▶ o ir a una pantalla
+    if (prev && s.widgetCmd && (!prev.widgetCmd || prev.widgetCmd.ts !== s.widgetCmd.ts)) {
+      const c = s.widgetCmd;
+      if (c.accion === 'siguiente') siguiente(); else if (c.accion === 'anterior') anterior(); else if (c.accion === 'ir') ir(c.pantalla);
+    }
     prev = s;
   }
 

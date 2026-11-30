@@ -108,6 +108,43 @@
     </details>
   </div>
 
+  <details class="box" id="widgetBox" open>
+    <summary>Widget del torneo (carrusel)</summary>
+    <div class="fila">
+      <button data-wcmd="anterior">◀ Anterior</button>
+      <button id="wPausa">⏸ Pausar</button>
+      <button data-wcmd="siguiente">Siguiente ▶</button>
+    </div>
+    <div class="pruebas" style="margin-top:8px;grid-template-columns:repeat(5,1fr)">
+      <button data-wir="sTabla">Posición</button>
+      <button data-wir="sAvance">Avance</button>
+      <button data-wir="sSeg">Seguid.</button>
+      <button data-wir="sSubs">Subs</button>
+      <button data-wir="sResumen">Resumen</button>
+    </div>
+    <div class="hint">Si una pantalla no tiene datos (ej. 0 seguidores), no aparece y su botón no hace nada.</div>
+    <div class="sep"></div>
+    <label for="wDur" style="display:flex;justify-content:space-between"><span>Segundos por pantalla</span><b id="wDurTxt" style="color:#fff">25 s</b></label>
+    <input id="wDur" type="range" min="10" max="120" step="5" value="25" style="padding:0;accent-color:var(--amarillo)">
+    <div class="sep"></div>
+    <label>Pantallas visibles</label>
+    <div class="fila" id="wVisibles" style="gap:4px 12px;font-size:13px">
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sTabla"> Posición</label>
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sAvance"> Avance</label>
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sSeg"> Seguidores</label>
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sSubs"> Subs</label>
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sResumen"> Resumen</label>
+    </div>
+    <div class="sep"></div>
+    <div class="grid2">
+      <div><label>Fondo</label><select id="wFondo"><option value="solido">Sólido</option><option value="suave">Semitransparente</option><option value="sin">Sin fondo</option></select></div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:4px">
+        <label style="display:flex;gap:6px;align-items:center;color:#fff;font-size:13px;margin:0"><input type="checkbox" id="wBarra"> Barra de tiempo</label>
+        <label style="display:flex;gap:6px;align-items:center;color:#fff;font-size:13px;margin:0"><input type="checkbox" id="wPuntos"> Puntitos</label>
+      </div>
+    </div>
+  </details>
+
   <details class="box" id="tablaBox">
     <summary>Tabla del torneo (posición y rivales)</summary>
     <div class="grid2">
@@ -307,6 +344,22 @@
     if (await accion({ tipo: 'reiniciarHistorial' })) aviso('El gráfico del torneo parte desde ahora.');
   };
 
+  // ----- Widget del torneo -----
+  const enviarWidget = (a) => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widget', ...a }) });
+  const ordenWidget = (a) => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widgetCmd', ...a }) });
+  document.querySelectorAll('[data-wcmd]').forEach((b) => b.onclick = () => ordenWidget({ accion: b.dataset.wcmd }));
+  document.querySelectorAll('[data-wir]').forEach((b) => b.onclick = () => ordenWidget({ accion: 'ir', pantalla: b.dataset.wir }));
+  $('wPausa').onclick = () => enviarWidget({ pausado: !((estado && estado.widget) || {}).pausado });
+  let wDurTimer;
+  $('wDur').oninput = () => { $('wDurTxt').textContent = $('wDur').value + ' s'; clearTimeout(wDurTimer); wDurTimer = setTimeout(() => enviarWidget({ duracion: +$('wDur').value }), 250); };
+  document.querySelectorAll('[data-wvis]').forEach((c) => c.onchange = () => {
+    const ocultas = [...document.querySelectorAll('[data-wvis]')].filter((x) => !x.checked).map((x) => x.dataset.wvis);
+    enviarWidget({ ocultas });
+  });
+  $('wFondo').onchange = () => enviarWidget({ fondo: $('wFondo').value });
+  $('wBarra').onchange = () => enviarWidget({ barra: $('wBarra').checked });
+  $('wPuntos').onchange = () => enviarWidget({ puntos: $('wPuntos').checked });
+
   // ----- Tabla del torneo -----
   $('taGuardar').onclick = async () => {
     const filas = $('taFilasIn').value.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 3)
@@ -333,6 +386,13 @@
     const prox = (sub.metas || []).find((m) => m.n > (sub.actuales || 0));
     $('subProx').textContent = !(sub.metas || []).length ? 'Sin metas: el widget muestra solo el contador de subs.' : prox ? `Próxima meta: ${prox.n} subs (faltan ${prox.n - (sub.actuales || 0)})` : 'Todas las metas cumplidas 🎉';
     if (!$('subMetas').matches(':focus')) $('subMetas').value = (sub.metas || []).map((m) => m.texto ? `${m.n} | ${m.texto}` : `${m.n}`).join('\n');
+
+    const wc = s.widget || {};
+    $('wPausa').textContent = wc.pausado ? '▶ Reanudar' : '⏸ Pausar';
+    if (document.activeElement !== $('wDur')) { $('wDur').value = wc.duracion || 25; $('wDurTxt').textContent = (wc.duracion || 25) + ' s'; }
+    document.querySelectorAll('[data-wvis]').forEach((c) => { c.checked = !(wc.ocultas || []).includes(c.dataset.wvis); });
+    $('wFondo').value = wc.fondo || 'solido';
+    $('wBarra').checked = wc.barra !== false; $('wPuntos').checked = wc.puntos !== false;
 
     const ta = s.ranking || {};
     if (!$('tablaBox').contains(document.activeElement)) {
