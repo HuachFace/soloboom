@@ -662,7 +662,7 @@ const aurea = (() => {
     o.mensaje = pos ? `Conectado · #${pos}${o.grupo ? ' en ' + o.grupo : ''}` : `Conectado · ${o.nombre || config.aureaSlug} aún sin posición oficial`;
 
     let s2 = { ...state, oficial: o };
-    if (pos && o.nombre && !config.rivalesAuto) {
+    if (pos && o.nombre && !(config.rivalesAuto && state.ranking?.auto)) { // con tabla automática ya cargada, ella manda; mientras carga, Aurea pone la posición
       const norm = (t) => String(t || '').trim().toLowerCase();
       const r = { ...(state.ranking || {}) };
       const yo = r.yo || o.nombre;
@@ -681,7 +681,7 @@ const aurea = (() => {
         for (const x of otros) if (x.pos >= pos) x.pos++;
       }
       mia.pos = pos;
-      if (typeof o.lp === 'number') mia.lp = o.lp;
+      if (typeof o.lp === 'number') { mia.lp = o.lp; if (r.auto) { const ra = rangoAurea(o.rankName, o.lp); mia.rango = ra.rango; mia.valor = ra.valor; } }
       filas.sort((a2, b2) => a2.pos - b2.pos);
       const nuevo = { ...r, yo, filas, total: o.total || r.total || 0 };
       if (JSON.stringify(nuevo.filas) !== JSON.stringify(r.filas) || nuevo.yo !== r.yo || nuevo.total !== r.total) s2.ranking = { ...nuevo, ts: Date.now() };

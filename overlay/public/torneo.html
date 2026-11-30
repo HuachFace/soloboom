@@ -273,6 +273,7 @@
   // ---------- 1. Gráfico de avance ----------
   let graficoPrevio;
   function pintarAvance(s) {
+    const rango = s.rangoVisible || s; // mismo rango que la tarjeta: Aurea si LoL está cerrado en este PC
     const h = (s.historial || []).filter((p) => typeof p.valor === 'number');
     const primera = h[1];
     if (h[0]?.tipo === 'inicio' && ['victoria', 'derrota'].includes(primera?.tipo) && Number.isFinite(primera.delta)) {
@@ -285,14 +286,14 @@
     const total = ini && fin ? fin.valor - ini.valor : 0;
     $('avTotal').innerHTML = `${total > 0 ? '+' : ''}${total}<small>LP</small>`;
     $('avTotal').style.color = total > 0 ? 'var(--verde)' : total < 0 ? 'var(--rojo)' : 'var(--texto)';
-    $('avLiga').innerHTML = s.sinRango ? 'En clasificación' : `${ligaTexto(s)}<br><span>${s.lp} LP</span>`;
+    $('avLiga').innerHTML = rango.sinRango ? 'En clasificación' : `${ligaTexto(rango)}<br><span>${rango.lp} LP</span>`;
     $('avInicio').textContent = ini ? `Inicio: ${ini.rango || ligaTexto(ini)}` : '';
     $('avPartidas').textContent = `${juegos.length} ${juegos.length === 1 ? 'partida registrada' : 'partidas registradas'}`;
 
     const g = $('grafico');
     if (h.length < 2) { g.style.display = 'none'; $('avVacio').style.display = ''; return; }
     g.style.display = ''; $('avVacio').style.display = 'none';
-    const firma = JSON.stringify([s.tier, cfg.divisiones, h.map((p) => [p.valor, p.tipo])]);
+    const firma = JSON.stringify([rango.tier, cfg.divisiones, h.map((p) => [p.valor, p.tipo])]);
     if (firma === graficoPrevio) return;
     graficoPrevio = firma;
 
@@ -306,7 +307,7 @@
     const y = (v) => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
 
     let svg = '<defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1">' +
-      `<stop offset="0" stop-color="${TIER_COLORS[s.tier] || '#3ddc84'}" stop-opacity=".35"/><stop offset="1" stop-color="${TIER_COLORS[s.tier] || '#3ddc84'}" stop-opacity="0"/></linearGradient></defs>`;
+      `<stop offset="0" stop-color="${TIER_COLORS[rango.tier] || '#3ddc84'}" stop-opacity=".35"/><stop offset="1" stop-color="${TIER_COLORS[rango.tier] || '#3ddc84'}" stop-opacity="0"/></linearGradient></defs>`;
     if (cfg.divisiones) {
       const maestro = 2800;
       const franja = 100 * (H - padT - padB) / (max - min);
@@ -328,12 +329,12 @@
     }
     const pts = h.map((p, i) => `${x(i).toFixed(1)},${y(p.valor).toFixed(1)}`);
     svg += `<path d="M${pts.join(' L')} L${x(h.length - 1).toFixed(1)},${H - padB} L${x(0).toFixed(1)},${H - padB} Z" fill="url(#area)"/>`;
-    svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${TIER_COLORS[s.tier] || '#3ddc84'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${TIER_COLORS[rango.tier] || '#3ddc84'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     if (h.length <= 40) h.forEach((p, i) => { // puntito por partida: verde = victoria, rojo = derrota
       if (p.tipo === 'victoria' || p.tipo === 'derrota') svg += `<circle cx="${x(i)}" cy="${y(p.valor)}" r="1.8" fill="${p.tipo === 'victoria' ? '#3ddc84' : '#ff4d5e'}"/>`;
     });
     const ux = x(h.length - 1), uy = y(fin.valor);
-    svg += `<circle class="pulso" cx="${ux}" cy="${uy}" r="3" fill="${TIER_COLORS[s.tier] || '#3ddc84'}"/><circle cx="${ux}" cy="${uy}" r="3" fill="#fff"/>`;
+    svg += `<circle class="pulso" cx="${ux}" cy="${uy}" r="3" fill="${TIER_COLORS[rango.tier] || '#3ddc84'}"/><circle cx="${ux}" cy="${uy}" r="3" fill="#fff"/>`;
     g.innerHTML = svg;
   }
 
@@ -658,7 +659,7 @@
 
   let prev = null;
   function render(s) {
-    document.documentElement.style.setProperty('--tier', s.sinRango ? '#8a90a0' : (TIER_COLORS[s.tier] || '#3ddc84'));
+    document.documentElement.style.setProperty('--tier', (s.rangoVisible || s).sinRango ? '#8a90a0' : (TIER_COLORS[(s.rangoVisible || s).tier] || '#3ddc84'));
     const nuevaCfg = { ...cfg, ...(s.widget || {}) };
     const cambioPausa = nuevaCfg.pausado !== cfg.pausado || nuevaCfg.duracion !== cfg.duracion;
     cfg = nuevaCfg;
