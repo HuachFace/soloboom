@@ -67,6 +67,7 @@
     <div class="estado"><span class="dot" id="dServidor"></span><span id="tServidor">Conectando con el servidor…</span></div>
     <div class="estado"><span class="dot" id="dRiot"></span><span id="tRiot">—</span></div>
     <div class="estado"><span class="dot" id="dLive"></span><span id="tLive">Esperando una partida</span></div>
+    <div class="estado"><span class="dot" id="dOficial"></span><span id="tOficial">Torneo oficial: —</span></div>
   </div>
 
   <div class="box resumen">
@@ -199,6 +200,19 @@
     <div class="hint" id="manualHint">Escribe los LP que dio la partida y aprieta el botón.</div>
   </details>
 
+  <details class="box" id="oficialBox">
+    <summary>Torneo oficial (Aurea.gg)</summary>
+    <div class="grid2" id="ofDatos" style="font-size:13px;gap:6px 12px"></div>
+    <div class="hint" id="ofAviso" style="color:var(--amarillo)"></div>
+    <div class="sep"></div>
+    <div class="grid2">
+      <div><label>Nombre en el link de Aurea</label><input id="ofSlug" maxlength="40" placeholder="cuish"></div>
+      <div style="display:flex;align-items:flex-end"><label style="display:flex;gap:6px;align-items:center;color:#fff;font-size:13px;margin:0 0 8px"><input type="checkbox" id="ofActivo"> Leer datos oficiales</label></div>
+    </div>
+    <button id="ofGuardar" style="width:100%;margin-top:6px">Guardar</button>
+    <div class="hint">Es lo que va después de <b>aurea.gg/overlay/soloboom/</b> en el link del overlay oficial. Se consulta cada 2 minutos, igual que el overlay oficial. Su posición se pone sola en "Tabla del torneo"; los rivales se cargan a mano.</div>
+  </details>
+
   <details class="box" id="riotBox">
     <summary>Conexión con Riot (automático)</summary>
     <div class="grid2">
@@ -290,12 +304,16 @@
   }
 
   // ----- Configuración de Riot -----
+  $('ofGuardar').onclick = async () => {
+    if (await accion({ tipo: 'configAurea', slug: $('ofSlug').value, activo: $('ofActivo').checked })) aviso('Conexión con el torneo guardada.');
+  };
   async function cargarConfig() {
     try {
       const c = await (await fetch('/api/config')).json();
       $('cServidor').innerHTML = '';
       c.servidores.forEach(sv => { const o = document.createElement('option'); o.textContent = sv; $('cServidor').appendChild(o); });
       $('cRiotId').value = c.riotId; $('cServidor').value = c.servidor; $('cAuto').checked = c.auto;
+      $('ofSlug').value = c.aureaSlug || ''; $('ofActivo').checked = !!c.aureaActivo;
       $('cClave').placeholder = c.tieneClave ? 'Clave guardada ✓ (pega otra para cambiarla)' : 'RGAPI-...';
       if (!c.riotId || !c.tieneClave) $('riotBox').open = true;
     } catch {}
@@ -548,6 +566,24 @@
 
     const p = s.partida || {};
     dot('dLive', p.enCurso ? 'on' : '');
+
+    // torneo oficial (Aurea)
+    const of = s.oficial;
+    if (!of || !of.activo) { dot('dOficial', ''); $('tOficial').textContent = 'Torneo oficial: desactivado'; }
+    else { dot('dOficial', of.ok ? 'on' : 'err'); $('tOficial').textContent = 'Torneo oficial: ' + (of.mensaje || '—') + (of.ts ? ' · ' + hace(of.ts) : ''); }
+    if (of && of.nombre) {
+      const pos = of.groupPlace ?? of.place;
+      const filasOf = [
+        ['Jugador', `${of.nombre}${of.grupo ? ' · ' + of.grupo : ''}`],
+        ['Posición', pos ? `#${pos}${of.total ? ' de ' + of.total : ''}${of.place && of.groupPlace ? ' (general #' + of.place + ')' : ''}` : 'sin posición aún'],
+        ['Rango oficial', of.rankName ? `${of.rankName}${typeof of.lp === 'number' ? ' · ' + of.lp + ' LP' : ''}` : '—'],
+        ['Torneo', `${of.wins || 0}V · ${of.losses || 0}D`],
+        ['Hoy (sesión)', of.session ? `${of.session.wins}V · ${of.session.losses}D · ${of.session.lp} LP` : '—'],
+        ['Días restantes', of.daysLeft ?? '—'],
+      ];
+      $('ofDatos').replaceChildren(...filasOf.map(([k, v]) => { const d = document.createElement('div'); const l = document.createElement('div'); l.className = 'k'; l.style.cssText = 'font-size:11px;color:var(--tenue)'; l.textContent = k; const b = document.createElement('b'); b.textContent = v; d.append(l, b); return d; }));
+      $('ofAviso').textContent = of.verified === false ? '⚠ Su cuenta de Riot aún no está verificada en el torneo: que complete el paso de Riot en la inscripción (soloboom-onboarding.vercel.app).' : '';
+    }
     $('tLive').textContent = p.enCurso ? `En partida: ${p.kills}/${p.muertes}/${p.asistencias} · kills en vivo activas` : 'Kills en vivo: esperando una partida';
 
     if (document.activeElement !== $('escala')) { $('escala').value = s.escala || 1; $('escalaTxt').textContent = Math.round((s.escala || 1) * 100) + '%'; }

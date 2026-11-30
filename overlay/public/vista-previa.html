@@ -7,26 +7,56 @@
 <style>
   html, body { margin: 0; height: 100%; background: #05070f; color: #9fb0dd; font: 14px system-ui, 'Segoe UI', sans-serif; }
   .layout { display: flex; gap: 12px; padding: 12px; height: 100%; box-sizing: border-box; }
-  .escenario-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .lado { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .escenario-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
   /* Lienzo 1920x1080 escalado al espacio disponible, como en OBS */
   .escenario {
     width: 1920px; height: 1080px; position: relative; transform-origin: center; flex: none;
     background: radial-gradient(ellipse at 30% 40%, #2c4a2e, #13231a 60%, #0b130e); overflow: hidden; border-radius: 8px;
   }
-  .escenario::after { content: 'Aquí va la pantalla del juego'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 40px system-ui; color: rgba(255,255,255,.12); }
+  .escenario::after { content: 'Aquí va la pantalla del juego'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 40px system-ui; color: rgba(255,255,255,.12); pointer-events: none; }
   .escenario iframe { position: absolute; border: 0; background: transparent; }
-  #fTorneo { right: 24px; bottom: 150px; width: 340px; height: 200px; z-index: 2; }
-  #fLp { left: 20px; top: 20px; width: 1240px; height: 240px; z-index: 2; }
+
+  /* Overlays oficiales de Aurea: no se pueden mostrar dentro de esta página (Aurea lo bloquea),
+     así que se marca la zona que ocupan en el stream, con su tamaño y posición reales */
+  .oficial {
+    position: absolute; box-sizing: border-box; border: 2px dashed rgba(232, 184, 74, .55); border-radius: 10px;
+    background: rgba(232, 184, 74, .06); color: rgba(232, 184, 74, .85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    font: 700 22px system-ui; letter-spacing: .04em; z-index: 1;
+  }
+  .oficial small { font: 600 16px system-ui; color: rgba(232, 184, 74, .6); letter-spacing: 0; }
+  #ofSesion { left: 0; top: 0; width: 415px; height: 100px; font-size: 18px; }
+  #ofMapa { right: 14px; bottom: 6px; width: 350px; height: 362px; }
+  .sin-oficiales .oficial { display: none; }
+
+  /* Nuestros overlays: la tarjeta de LP bajo la tarjeta oficial y el widget del torneo en el centro del marco oficial del mapa */
+  #fLp { left: 20px; top: 112px; width: 1240px; height: 240px; z-index: 2; }
+  #fTorneo { right: 19px; bottom: 82px; width: 340px; height: 200px; z-index: 2; }
+
+  .barra { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .barra label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .barra a { color: #e8b84a; }
   .panel { width: 380px; flex: none; border: 0; border-radius: 8px; height: 100%; }
-  @media (max-width: 900px) { .layout { flex-direction: column; height: auto; } .panel { width: 100%; height: 900px; } .escenario-wrap { height: 50vw; } }
+  @media (max-width: 900px) { .layout { flex-direction: column; height: auto; } .panel { width: 100%; height: 900px; } .escenario-wrap { height: 50vw; flex: none; } }
 </style>
 </head>
 <body>
   <div class="layout">
-    <div class="escenario-wrap" id="wrap">
-      <div class="escenario" id="esc">
-        <iframe id="fLp" src="/lp" title="Overlay LP" allowtransparency="true"></iframe>
-        <iframe id="fTorneo" src="/torneo" title="Widget del torneo" allowtransparency="true"></iframe>
+    <div class="lado">
+      <div class="barra">
+        <label><input type="checkbox" id="verOficiales" checked> Mostrar zonas de los overlays oficiales</label>
+        <span>Overlays oficiales de Cuish:
+          <a href="https://aurea.gg/overlay/soloboom/cuish" target="_blank" rel="noopener">sesión</a> ·
+          <a href="https://aurea.gg/overlay/soloboom/map/cuish" target="_blank" rel="noopener">mapa</a></span>
+      </div>
+      <div class="escenario-wrap" id="wrap">
+        <div class="escenario" id="esc">
+          <div class="oficial" id="ofSesion">Overlay oficial · sesión<small>aurea.gg/overlay/soloboom/cuish</small></div>
+          <div class="oficial" id="ofMapa">Overlay oficial · mapa<small>aurea.gg/overlay/soloboom/map/cuish</small><small>(el widget del torneo va al centro)</small></div>
+          <iframe id="fLp" src="/lp" title="Overlay LP" allowtransparency="true"></iframe>
+          <iframe id="fTorneo" src="/torneo" title="Widget del torneo" allowtransparency="true"></iframe>
+        </div>
       </div>
     </div>
     <iframe class="panel" src="/panel" title="Panel"></iframe>
@@ -35,6 +65,10 @@
   const wrap = document.getElementById('wrap'), esc = document.getElementById('esc');
   function ajustar() { const k = Math.min(wrap.clientWidth / 1920, wrap.clientHeight / 1080); esc.style.transform = `scale(${k})`; esc.style.margin = `${(1080 * k - 1080) / 2}px ${(1920 * k - 1920) / 2}px`; }
   addEventListener('resize', ajustar); ajustar();
+  const ver = document.getElementById('verOficiales');
+  try { ver.checked = localStorage.getItem('vp-oficiales') !== '0'; } catch {}
+  const aplicar = () => { esc.classList.toggle('sin-oficiales', !ver.checked); try { localStorage.setItem('vp-oficiales', ver.checked ? '1' : '0'); } catch {} };
+  ver.onchange = aplicar; aplicar();
 </script>
 </body>
 </html>
