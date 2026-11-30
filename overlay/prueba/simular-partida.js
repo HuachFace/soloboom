@@ -18,7 +18,7 @@ const guion = [
   ['Muerte (12 s de respawn)', () => { add({ EventName: 'ChampionKill', KillerName: 'Rival3', VictimName: YO, Assisters: [] }); muertoHasta = Date.now() + 12000; }],
   ['Doble kill', () => { kill('Rival1'); kill('Rival2'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 2 }); }],
   ['Triple kill', () => { kill('Rival3'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 3 }); }],
-  ['Cuádruple kill', () => { kill('Rival4'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 4 }); }],
+  ['Quadrakill', () => { kill('Rival4'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 4 }); }],
   ['¡PENTAKILL!', () => { kill('Rival5'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 5 }); }],
 ];
 
