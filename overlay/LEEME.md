@@ -63,6 +63,10 @@ Para que el LP se actualice solo, abre **Conexión con Riot**:
 
 El punto de "Riot" en el panel se pone verde y la tarjeta muestra tu rango real. **La clave vence cada 24 horas**: cada día pega una nueva (toma unos 30 segundos). Si se vence, el punto se pone rojo y el panel lo avisa.
 
+## Actualizaciones automáticas
+
+Cada vez que abres `iniciar.bat`, el overlay revisa si hay una versión nueva en GitHub (github.com/HuachFace/soloboom) y la instala sola. **Nunca toca la carpeta `data`** (tu clave de Riot, tu rango, tu historial). Si no hay internet, arranca igual con la versión que tienes.
+
 ## 4. Cada día antes de transmitir
 
 1. Abre **`iniciar.bat`** y déjalo abierto todo el stream.
