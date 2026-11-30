@@ -49,7 +49,7 @@ while ($true) {
         Write-SoloBoomLog 'Servidor iniciado.'
     }
     if ([DateTime]::UtcNow -ge $nextCheck) {
-        $nextCheck = [DateTime]::UtcNow.AddHours(1)
+        $nextCheck = [DateTime]::UtcNow.AddHours(2)
         try {
             $latest = Get-SoloBoomVersion
             $pending = if ($latest -ne (Get-SoloBoomInstalledVersion)) { $latest } else { '' }

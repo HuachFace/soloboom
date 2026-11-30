@@ -45,4 +45,4 @@ La guía completa, con la solución a problemas comunes, está en **[overlay/LEE
 
 Si abres `iniciar.bat` con la aplicación de streaming cerrada, el overlay instala las actualizaciones disponibles en la rama `estable`. Los cambios nuevos se prueban primero en `main`. La carpeta `overlay\data` conserva tu clave de Riot, tu rango y tu historial.
 
-Para dejarlo funcionando en segundo plano, ejecuta una vez **`activar-automatico.bat`** desde tu carpeta del overlay. Windows lo abrirá al iniciar sesión y revisará GitHub cada hora. Las actualizaciones esperan a que cierres OBS Studio o Streamlabs Desktop. [Pasos para activar el modo automático](overlay/LEEME.md#modo-automático-en-windows).
+Para dejarlo funcionando en segundo plano, ejecuta una vez **`activar-automatico.bat`** desde tu carpeta del overlay. Windows lo abrirá al iniciar sesión y revisará GitHub cada dos horas. Las actualizaciones esperan a que cierres OBS Studio o Streamlabs Desktop. [Pasos para activar el modo automático](overlay/LEEME.md#modo-automático-en-windows).

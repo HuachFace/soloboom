@@ -35,7 +35,7 @@ Con el servidor conectado, ya sea por `iniciar.bat` o en modo automático:
 1. En el panel, abre **Probar alertas** y aprieta **Kill** o **¡PENTAKILL!**. La tarjeta en OBS tiene que mostrar el evento.
 2. Con el LoL cerrado, haz doble clic en **`simular-partida.bat`**. Simula una partida completa y la tarjeta muestra cada kill en vivo.
 
-> Las fuentes del overlay se recargan al detectar una versión nueva. Si usas Streamlabs Desktop, agrega las mismas URL como **Fuentes de navegador** y abre el panel en tu navegador. Si una fuente quedó abierta desde antes de esta versión, vuelve a abrir la aplicación de streaming una vez.
+> Las fuentes abiertas comprueban cada dos horas si la versión instalada cambió y se recargan si detectan un cambio. Si usas Streamlabs Desktop, agrega las mismas URL como **Fuentes de navegador** y abre el panel en tu navegador.
 
 ### Widget del torneo (opcional, va sobre el mapa)
 
@@ -97,7 +97,9 @@ Cada vez que abres `iniciar.bat` con OBS Studio y Streamlabs Desktop cerrados, e
 2. Si todavía falta `activar-automatico.bat` en tu carpeta del overlay, abre `iniciar.bat` para descargar esta versión. Después vuelve a cerrar su ventana.
 3. Haz doble clic en **`activar-automatico.bat`** desde tu carpeta habitual del overlay. Cuando confirme la activación, cierra esa ventana y abre tu aplicación de streaming.
 
-Windows inicia el overlay en segundo plano al iniciar tu sesión y lo vuelve a abrir si se cierra. Consulta la rama `estable` aproximadamente cada hora. Si encuentra una versión nueva mientras OBS Studio o Streamlabs Desktop está abierto, espera a que cierres la aplicación. Luego instala la actualización y reinicia el servidor. Al volver a abrir tu aplicación de streaming, las fuentes cargan la versión nueva. Las fuentes del overlay que estén abiertas en un navegador también se recargan al detectar el cambio.
+Windows inicia el overlay en segundo plano al iniciar tu sesión y lo vuelve a abrir si se cierra. Consulta la rama `estable` al arrancar y luego cada dos horas. Si encuentra una versión nueva mientras OBS Studio o Streamlabs Desktop está abierto, espera a que cierres la aplicación. Luego instala la actualización y reinicia el servidor. Al volver a abrir tu aplicación de streaming, las fuentes cargan la versión instalada.
+
+Si ya tenías el modo automático activo antes de este cambio, la tarea toma el intervalo de dos horas la próxima vez que inicies sesión en Windows después de instalar la actualización.
 
 La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El registro está en `data\automatico.log`.
 

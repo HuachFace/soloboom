@@ -19,8 +19,5 @@
     }
   }
 
-  setInterval(comprobarVersion, 10000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) comprobarVersion();
-  });
+  setInterval(comprobarVersion, 2 * 60 * 60 * 1000);
 })();
