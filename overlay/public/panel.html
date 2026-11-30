@@ -527,7 +527,7 @@
   }
   function render(s) {
     estado = s;
-    $('rRango').textContent = s.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (s.division ? `${s.tier} ${s.division}` : s.tier) + (s.rangoManual && s.clasificacion != null ? ' · prov.' : ` · ${s.lp}`);
+    $('rRango').textContent = s.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (s.division ? `${s.tier} ${s.division}` : s.tier) + ` · ${s.lp}`;
     $('rHoy').textContent = (s.lpHoy > 0 ? '+' : '') + s.lpHoy;
     $('rHoy').className = 'v ' + (s.lpHoy > 0 ? 'pos' : s.lpHoy < 0 ? 'neg' : '');
     $('rRacha').textContent = s.racha > 0 ? `🔥 ${s.racha}V` : s.racha <= -3 ? `💀 ${-s.racha}D` : s.racha < 0 ? `🧊 ${-s.racha}D` : '—';

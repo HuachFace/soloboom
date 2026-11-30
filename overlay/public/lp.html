@@ -74,7 +74,7 @@
 
   .col { display: flex; flex-direction: column; justify-content: center; padding: 0 14px; height: 48px; box-sizing: content-box; }
   .col + .col { border-left: 1px solid var(--linea); }
-  .col.jugador { padding-left: 0; width: 180px; }
+  .col.jugador { padding-left: 0; width: 192px; }
   .col.hoy { width: 76px; } .col.racha { width: 64px; } .col.partida { width: 80px; }
   .col.jugador .nombre { overflow: hidden; text-overflow: ellipsis; }
   /* las 3 líneas (tabla, nombre, rango) conservan su altura: sin esto el navegador achicaba el nombre y le cortaba la base */
@@ -86,8 +86,12 @@
   .nombre { font-size: 16px; line-height: 1.35; font-weight: 700; margin-top: 2px; white-space: nowrap; }
   .rango { line-height: 1.3; font-size: 12px; font-weight: 600; color: var(--tenue); margin-top: 2px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
   .rango b { color: var(--tier); font-weight: 700; }
-  .barra { flex: none; width: 40px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .barra { flex: none; width: 34px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
   .barra i { display: block; height: 100%; width: 0; background: var(--tier); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  /* barra de LP + cuántos LP faltan para subir de división (ej. "45▲") */
+  .prog { flex: none; display: flex; align-items: center; gap: 5px; }
+  .falta { font-size: 10px; font-weight: 800; color: var(--tier); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .falta::after { content: '▲'; font-size: 7px; margin-left: 1px; position: relative; top: -1px; }
 
   .valor { line-height: 1.25; font-size: 17px; font-weight: 800; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .pos { color: var(--verde); } .neg { color: var(--rojo); }
@@ -348,7 +352,7 @@
     <div class="col jugador">
       <div class="label marca" id="tabla">SoloBoom 6</div>
       <div class="nombre" id="jugador">Jugador</div>
-      <div class="rango"><span><b id="tier">Esmeralda IV</b><span id="lpWrap"> · <span id="lp">0 LP</span></span><span id="provTxt" hidden> · provisional</span></span><span class="barra" id="barraWrap"><i id="barra"></i></span></div>
+      <div class="rango"><span><b id="tier">Esmeralda IV</b><span id="lpWrap"> · <span id="lp">0 LP</span></span></span><span class="prog" id="barraWrap" title="LP que faltan para subir de división"><span class="barra"><i id="barra"></i></span><span class="falta" id="falta"></span></span></div>
     </div>
 
     <div class="col hoy" id="hoyCol">
@@ -793,15 +797,13 @@
 
     const liga = s.division ? `${capital(s.tier)} ${s.division}` : capital(s.tier);
     $('tier').textContent = s.sinRango ? (s.clasificacion != null ? `En clasificación · ${s.clasificacion}/5` : 'En clasificación') : liga;
-    // rango provisional puesto a mano mientras Riot no entrega el oficial: se muestra "provisional" en vez de los LP
-    const provisional = !s.sinRango && s.rangoManual && s.clasificacion != null;
-    $('lpWrap').style.display = s.sinRango || provisional ? 'none' : '';
-    $('provTxt').hidden = !provisional;
+    $('lpWrap').style.display = s.sinRango ? 'none' : '';
     $('emblema').classList.toggle('sin', !!s.sinRango);
     const archivo = EMBLEMAS[s.tier];
     if (archivo && !$('emblemaImg').src.endsWith(archivo)) $('emblemaImg').src = '/emblemas/' + archivo;
-    $('barraWrap').style.display = s.division && !s.sinRango && !provisional ? '' : 'none';
+    $('barraWrap').style.display = s.division && !s.sinRango ? '' : 'none';
     $('barra').style.width = Math.max(0, Math.min(100, s.lp)) + '%';
+    $('falta').textContent = Math.max(1, 100 - s.lp); // LP para la siguiente división (Diamante I → Maestro también)
     animateNumber('lp', $('lp'), s.lp, (v) => `${v} LP`);
 
     const h = $('lphoy');
