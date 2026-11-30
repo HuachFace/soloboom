@@ -15,7 +15,7 @@ QUÉ ES EL OVERLAY
 - Muestra en OBS una tarjeta con mi rango, LP, LP del día, racha y K/D/A. Las kills, muertes y multikills aparecen en tiempo real.
 - Las kills se leen de la API oficial "Live Client Data" que el propio LoL abre en mi PC durante la partida (https://127.0.0.1:2999). Es de solo lectura y no toca el juego.
 - El LP se actualiza solo con la API oficial de Riot (developer.riotgames.com), con una clave que vence cada 24 horas y que se pega en el panel.
-- Se actualiza solo: cada vez que abro iniciar.bat, descarga la última versión desde GitHub (sin tocar mis datos).
+- Cada vez que abro iniciar.bat, el overlay instala las actualizaciones disponibles en la rama estable de GitHub y conserva mis datos.
 
 PASOS (guíame de a uno y espera a que te confirme antes de seguir)
 1. Instalar Node.js versión LTS desde https://nodejs.org con las opciones por defecto.
@@ -38,6 +38,11 @@ PASOS (guíame de a uno y espera a que te confirme antes de seguir)
    - La clave de https://developer.riotgames.com (iniciar sesión → "Regenerate API Key" → copiar; empieza con RGAPI-)
    - Marcar "Actualizar el LP solo con la API de Riot" → "Guardar conexión"
    - El punto de Riot debe ponerse verde.
+
+WIDGET DEL TORNEO (opcional)
+- Si el panel incluye "Tabla del torneo (posición y rivales)", ayúdame a copiar el puesto, el nombre y los LP de mi jugador y de sus rivales directos desde la tabla oficial. Marco a mi jugador con ★.
+- Para ver la brecha con el Top 5, agrego la fila del #5 si estoy fuera del Top 5 o la del #6 si ya estoy dentro. Pulso "Actualizar tabla".
+- En "Widget del torneo (carrusel)" puedo ir directo a "Posición" o "Brechas LP", si aparecen, y ajustar la duración de las pantallas.
 
 COSAS IMPORTANTES
 - No me pidas que te pegue mi clave de Riot en el chat: se pega directo en el panel.

@@ -39,14 +39,26 @@ Con la ventana de `iniciar.bat` abierta:
 
 ### Widget del torneo (opcional, va sobre el mapa)
 
-Es un carrusel con el gráfico de avance en el torneo, las metas de subs y un resumen (partidas, winrate, mejor campeón y pentakills).
+El carrusel muestra Posición, Brechas de LP, Avance, Seguidores, Subs y Resumen según los datos disponibles.
 
 - **Fuente de navegador:** URL `http://localhost:3000/torneo`, tamaño **340 × 200** (o **680 × 400** para más nitidez). Se ajusta solo al tamaño que le pongas.
 - **Junto al widget oficial del torneo:** duplica la fuente oficial y recórtala en OBS (Alt + arrastrar el borde) para quedarte con la cabecera y la franja de sponsors. Pon este widget al medio. **Antes, revisa en las reglas del torneo que se pueda recortar el widget oficial.**
-- **Duración de cada pantalla:** `?segundos=15` al final de la URL cambia lo que dura cada pantalla.
+- **Controles:** en el panel, abre *Widget del torneo (carrusel)* para saltar a una pantalla, pausar, cambiar la duración o elegir qué pantallas se ven. Si la URL termina en `?segundos=15`, ese valor tiene prioridad sobre la duración del panel.
 - **Al iniciar el torneo:** en el panel, *Corregir datos* → **Empezar el gráfico del torneo desde ahora**.
 - **Seguidores y subs:** en el panel, caja *Comunidad*: escribe el nombre (opcional) y aprieta **+ Seguidor** o **+ Sub**. El widget lo anuncia con una animación y guarda los últimos 5 nombres. Las metas de subs (solo números) se editan en *Editar metas*; si está vacío, se muestra solo el contador.
-- **Pantallas del carrusel:** posición en la tabla (si se cargó), avance en el torneo, seguidores nuevos, subs y resumen.
+
+#### Posición y Brechas de LP
+
+1. En el panel, abre **Tabla del torneo (posición y rivales)**. Copia el puesto, el nombre y los LP de la tabla oficial en cada fila.
+2. Marca con **★** la fila de tu jugador. Agrega una fila para el rival de arriba y otra para el de abajo, si están en la tabla.
+3. Para mostrar la referencia del **Top 5**, agrega el puesto **#5** si tu jugador va del #6 hacia abajo, o el **#6** si ya está en el Top 5. Si esa persona ya está entre los rivales directos, usa la misma fila.
+4. Pulsa **Actualizar tabla**. Puedes abrir **Posición** o **Brechas LP** desde los botones del carrusel.
+
+**Posición** muestra hasta tres jugadores cercanos. Cuando actualizas los puestos y tu jugador adelanta o pierde un lugar frente a un rival cargado, sus filas se cruzan. Puedes ajustar el efecto en **Animación de Posición**.
+
+**Brechas de LP** muestra los LP para igualar al #5 o la ventaja sobre el #6, según el puesto de tu jugador. También muestra la diferencia con sus rivales directos cargados. Si falta el #5 o el #6, usa las diferencias con los rivales que ingresaste. Aparece cuando tienes al menos un rival con un puesto distinto al de tu jugador.
+
+Actualiza estas filas con la tabla oficial cuando cambien los puestos o los LP. La API de Riot alimenta la tarjeta y el gráfico de Avance. Posición y Brechas usan los datos que guardas en **Tabla del torneo**.
 
 ## 3. Configurar la cuenta del torneo (una vez, y la clave cada día)
 
@@ -65,7 +77,7 @@ El punto de "Riot" en el panel se pone verde y la tarjeta muestra tu rango real.
 
 ## Actualizaciones automáticas
 
-Cada vez que abres `iniciar.bat`, el overlay revisa si hay una versión nueva en GitHub (github.com/HuachFace/soloboom) y la instala sola. **Nunca toca la carpeta `data`** (tu clave de Riot, tu rango, tu historial). Si no hay internet, arranca igual con la versión que tienes.
+Cada vez que abres `iniciar.bat`, el overlay busca una versión nueva en la rama `estable` de GitHub y la instala sola. La carpeta `data` conserva tu clave de Riot, tu rango y tu historial. Si estás sin internet, arranca con la versión que tienes.
 
 ## 4. Cada día antes de transmitir
 

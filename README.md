@@ -5,7 +5,7 @@
 Overlay para transmitir el **SoloBoom** (League of Legends) en OBS:
 
 - **Tarjeta de LP:** rango con su emblema, LP, LP del día, racha y K/D/A. Las kills, primeras sangres, muertes y multikills aparecen en tiempo real, y el LP se actualiza solo con la API oficial de Riot.
-- **Widget del torneo:** carrusel con posición en la tabla, avance en el torneo, seguidores, subs y resumen.
+- **Widget del torneo:** carrusel con posición, brechas de LP, avance en el torneo, seguidores, subs y resumen. La guía explica cómo [cargar la tabla y mostrar las brechas](overlay/LEEME.md#posición-y-brechas-de-lp).
 - **Panel de control:** se usa como dock dentro de OBS.
 
 Todo corre en el PC de quien transmite y **se actualiza solo** cada vez que se abre.
@@ -43,4 +43,4 @@ La guía completa, con la solución a problemas comunes, está en **[overlay/LEE
 
 ## Actualizaciones
 
-Cada vez que abres `iniciar.bat`, el overlay revisa este repositorio y, si hay una versión nueva, la instala sola. **Nunca toca la carpeta `overlay\data`**, donde están tu clave de Riot, tu rango y tu historial.
+Cada vez que abres `iniciar.bat`, el overlay instala las actualizaciones disponibles en la rama `estable`. Los cambios nuevos se prueban primero en `main`. La carpeta `overlay\data` conserva tu clave de Riot, tu rango y tu historial.
