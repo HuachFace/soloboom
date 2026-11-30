@@ -174,6 +174,13 @@
       <div><label for="taTotal">Participantes en su tabla</label><input id="taTotal" type="number" min="0" max="10000"></div>
     </div>
     <div class="sep"></div>
+    <button id="taPegarAbrir" style="width:100%">📋 Pegar tabla de aurea.gg/soloboom</button>
+    <div id="taPegarBox" hidden style="margin-top:6px">
+      <div class="hint">Abre <b>aurea.gg/soloboom</b> en tu navegador, ve a la página donde aparece tu amigo (si puedes, filtra su grupo), aprieta <b>Ctrl+A</b> y <b>Ctrl+C</b>, y pégalo aquí:</div>
+      <textarea id="taPegarTxt" rows="4" placeholder="Pega aquí (Ctrl+V)" style="width:100%;font:inherit;font-size:12px;background:#0d1838;color:#fff;border:1px solid var(--borde);border-radius:8px;padding:8px;box-sizing:border-box;margin-top:4px"></textarea>
+      <div class="fila" style="margin-top:4px"><button id="taPegarCargar" style="background:var(--amarillo);color:var(--navy)">Cargar tabla</button><button id="taPegarCancelar">Cancelar</button></div>
+    </div>
+    <div class="sep"></div>
     <div class="ta-cab"><span>Pos.</span><span>Nombre</span><span>LP</span><span></span><span></span></div>
     <div id="taEditor"></div>
     <div class="fila" style="margin-top:6px">
@@ -498,6 +505,49 @@
     filas.sort((a, b) => b.lp - a.lp).forEach((r, i) => { r.pos = posiciones[i]; });
     pintarEditor(filas); marcarSucio(true);
   };
+  // ----- Pegar la tabla copiada de aurea.gg/soloboom -----
+  // Cada jugador viene como: "#23" / "Cuish#LAS•High Elo" / rango (ej. "Sin clasificar" o con "NN LP") / "100% WR1W0L"
+  function leerTablaAurea(texto) {
+    const lineas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const secciones = []; let actual = [];
+    for (let i = 0; i < lineas.length; i++) {
+      const l = lineas[i];
+      if (/^Clasificaci[oó]n SoloBoom$/i.test(l)) { if (actual.length) secciones.push(actual); actual = []; continue; }
+      const m = l.match(/^#(\d+)$/);
+      if (!m) continue;
+      const id = lineas[i + 1] || '', rango = lineas[i + 2] || '', wr = lineas[i + 3] || '';
+      let nombre, region = '', grupo = '';
+      const mm = id.match(/^(.*)#([A-Z]{2,5})\s*[•·]\s*(.+)$/);
+      if (mm) { nombre = mm[1].trim(); region = mm[2]; grupo = mm[3].trim(); }
+      else { const g = id.match(/^(.*?)(High Elo|Mid Elo|Elo Hell|TFT.*)$/i); nombre = (g ? g[1] : id).trim(); grupo = g ? g[2] : ''; }
+      if (!nombre) continue;
+      const lp = rango.match(/(-?\d+)\s*LP/i), vd = wr.match(/(\d+)W\s*(\d+)L/i);
+      actual.push({ pos: +m[1], nombre: nombre.slice(0, 32), region, grupo, lp: lp ? +lp[1] : 0, v: vd ? +vd[1] : 0, d: vd ? +vd[2] : 0 });
+    }
+    if (actual.length) secciones.push(actual);
+    return secciones;
+  }
+  $('taPegarAbrir').onclick = () => { $('taPegarBox').hidden = false; $('taPegarTxt').focus(); };
+  $('taPegarCancelar').onclick = () => { $('taPegarBox').hidden = true; $('taPegarTxt').value = ''; };
+  $('taPegarCargar').onclick = async () => {
+    const yo = ($('taYo').value || (estado && estado.oficial && estado.oficial.nombre) || (estado && estado.jugador) || '').trim();
+    if (!yo) { aviso('Escribe primero el nombre de tu amigo en la tabla.'); $('taYo').focus(); return; }
+    const secciones = leerTablaAurea($('taPegarTxt').value);
+    if (!secciones.length) { aviso('No encontré una tabla en lo que pegaste. Copia la página completa con Ctrl+A y Ctrl+C.'); return; }
+    // la última sección donde aparece tu amigo (si copiaste varias vistas, se usa la más filtrada, que suele ser la última)
+    const seccion = [...secciones].reverse().find((sec) => sec.some((r) => normT(r.nombre) === normT(yo)));
+    if (!seccion) { aviso(`No encontré a "${yo}" en lo que pegaste. La página muestra 25 jugadores: ve a la página donde aparece y cópiala de nuevo.`); return; }
+    const mio = seccion.find((r) => normT(r.nombre) === normT(yo));
+    const filas = seccion.filter((r) => (!mio.grupo || !r.grupo || r.grupo === mio.grupo) && (!mio.region || !r.region || r.region === mio.region))
+      .map((r) => ({ pos: r.pos, nombre: r.nombre, lp: r.lp }));
+    const guardado = await accion({ tipo: 'ranking', yo: mio.nombre, total: +$('taTotal').value || ((estado && estado.ranking) || {}).total || 0, filas });
+    if (guardado) {
+      marcarSucio(false); cargarTabla(estado.ranking);
+      $('taPegarBox').hidden = true; $('taPegarTxt').value = '';
+      aviso(`Cargué ${filas.length} jugadores${mio.grupo ? ' de ' + (mio.region ? mio.region + ' · ' : '') + mio.grupo : ''}. ${mio.nombre} está #${mio.pos}.`);
+    }
+  };
+
   function cargarTabla(ta) {
     tablaCargada = JSON.stringify(ta);
     $('taYo').value = ta.yo || '';

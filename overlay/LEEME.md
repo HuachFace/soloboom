@@ -60,6 +60,8 @@ El carrusel muestra Posición, Brechas de LP, Avance, Seguidores, Subs y Resumen
 
 Actualiza estas filas con la tabla oficial cuando cambien los puestos o los LP. La API de Riot alimenta la tarjeta y el gráfico de Avance. Posición y Brechas usan los datos que guardas en **Tabla del torneo**.
 
+**Atajo: copiar y pegar la tabla oficial.** Abre aurea.gg/soloboom en tu navegador, ve a la página donde aparece tu jugador (si puedes, filtra su grupo), aprieta Ctrl+A y Ctrl+C, y en el panel usa **📋 Pegar tabla de aurea.gg/soloboom** → **Cargar tabla**. El panel encuentra a tu jugador y carga a todos los de su grupo en esa página, con sus puestos y LP.
+
 #### Posición automática desde el torneo oficial (Aurea.gg)
 
 El panel lee cada 2 minutos los mismos datos que usa el overlay oficial del torneo (`aurea.gg/overlay/soloboom/<nombre>`). En **Torneo oficial (Aurea.gg)** pon el nombre que va al final de ese link (por ejemplo `cuish`) y marca **Leer datos oficiales**.
