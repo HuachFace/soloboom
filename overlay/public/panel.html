@@ -45,6 +45,15 @@
   .hint { font-size: 12px; color: var(--tenue); margin-top: 6px; }
   .hint a { color: var(--amarillo); }
   button.off { opacity: .35; }
+  .ta-cab, .ta-row { display: grid; grid-template-columns: 48px minmax(0,1fr) 64px 28px 28px; gap: 4px; align-items: center; }
+  .ta-cab { font-size: 11px; color: var(--tenue); margin: 4px 0 3px; padding: 0 2px; }
+  .ta-row { margin-bottom: 4px; }
+  .ta-row input { min-width: 0; padding: 6px; text-align: center; }
+  .ta-row input.nom { text-align: left; }
+  .ta-row.yo input { border-color: var(--amarillo); background: #2a2a1c; }
+  .ta-row button { padding: 6px 0; }
+  .ta-row .quitar { background: #3a2030; }
+  .ta-row [aria-pressed="true"] { color: var(--amarillo); }
   button.activo { box-shadow: inset 0 0 0 2px var(--amarillo); }
   .sep { height: 8px; }
   @media (max-width: 360px) { .grid4, .pruebas { grid-template-columns: 1fr 1fr; } .resumen .v { font-size: 17px; } }
@@ -146,19 +155,31 @@
         <label style="display:flex;gap:6px;align-items:center;color:#fff;font-size:13px;margin:0"><input type="checkbox" id="wPuntos"> Puntitos</label>
       </div>
     </div>
+    <div class="grid2" style="margin-top:8px">
+      <div>
+        <label for="wAnimacionPos">Animación de Posición</label>
+        <select id="wAnimacionPos"><option value="completa">Completa</option><option value="suave">Suave</option><option value="sin">Sin animación</option></select>
+      </div>
+      <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="wDivisiones"> Divisiones en el gráfico</label>
+    </div>
   </details>
 
   <details class="box" id="tablaBox">
     <summary>Tabla del torneo (posición y rivales)</summary>
     <div class="grid2">
-      <div><label>Nombre de tu amigo en la tabla</label><input id="taYo" maxlength="32" placeholder="Cuish"></div>
-      <div><label>Participantes en su tabla</label><input id="taTotal" type="number" min="0"></div>
+      <div><label for="taYo">Nombre de tu amigo en la tabla</label><input id="taYo" maxlength="32" placeholder="Cuish"></div>
+      <div><label for="taTotal">Participantes en su tabla</label><input id="taTotal" type="number" min="0" max="10000"></div>
     </div>
     <div class="sep"></div>
-    <label for="taFilasIn">Una fila por línea: <b>posición | nombre | LP</b> (basta con el de arriba, él y el de abajo)</label>
-    <textarea id="taFilasIn" rows="5" placeholder="3 | Rival A | 412&#10;4 | Cuish | 380&#10;5 | Rival B | 371" style="width:100%;font:inherit;font-size:13px;background:#0d1838;color:#fff;border:1px solid var(--borde);border-radius:8px;padding:8px;box-sizing:border-box"></textarea>
-    <button id="taGuardar" style="width:100%;margin-top:6px">Actualizar tabla</button>
-    <div class="hint">Por ahora se carga a mano. Cuando tengamos el link del widget oficial, se actualizará sola.</div>
+    <div class="ta-cab"><span>Pos.</span><span>Nombre</span><span>LP</span><span></span><span></span></div>
+    <div id="taEditor"></div>
+    <div class="fila" style="margin-top:6px">
+      <button id="taAgregar">+ Fila</button>
+      <button id="taOrdenar" title="Ordena por LP usando los puestos que ingresaste">Ordenar por LP</button>
+    </div>
+    <button id="taGuardar" style="width:100%;margin-top:6px;background:var(--amarillo);color:var(--navy)">Actualizar tabla</button>
+    <div class="hint" id="taSucio" style="display:none;color:var(--amarillo)">Hay cambios sin guardar.</div>
+    <div class="hint">Usa ★ para marcar a tu amigo. Agrega los rivales más cercanos con sus puestos oficiales.</div>
   </details>
 
   <details class="box" id="manual">
@@ -390,12 +411,88 @@
   $('wFondo').onchange = () => enviarWidget({ fondo: $('wFondo').value });
   $('wBarra').onchange = () => enviarWidget({ barra: $('wBarra').checked });
   $('wPuntos').onchange = () => enviarWidget({ puntos: $('wPuntos').checked });
+  $('wAnimacionPos').onchange = () => enviarWidget({ animacionPos: $('wAnimacionPos').value });
+  $('wDivisiones').onchange = () => enviarWidget({ divisiones: $('wDivisiones').checked });
 
   // ----- Tabla del torneo -----
+  let taSucio = false;
+  let tablaCargada;
+  const marcarSucio = (v) => { taSucio = v; $('taSucio').style.display = v ? '' : 'none'; };
+  const normT = (t) => String(t || '').trim().toLowerCase();
+  function filaEditor(r = {}) {
+    const d = document.createElement('div'); d.className = 'ta-row';
+    d.innerHTML = '<input class="pos" type="number" min="1" max="10000" placeholder="#" aria-label="Posición"><input class="nom" maxlength="32" placeholder="Nombre" aria-label="Nombre"><input class="lp" type="number" min="-100000" max="100000" placeholder="LP" aria-label="LP"><button class="marcar" title="Marcar como tu jugador" aria-label="Marcar como tu jugador" aria-pressed="false">★</button><button class="quitar" title="Quitar fila" aria-label="Quitar fila">✕</button>';
+    d.querySelector('.pos').value = r.pos ?? ''; d.querySelector('.nom').value = r.nombre ?? ''; d.querySelector('.lp').value = r.lp ?? '';
+    d.querySelector('.quitar').onclick = () => { d.remove(); marcarSucio(true); };
+    d.querySelector('.marcar').onclick = () => {
+      const nombre = d.querySelector('.nom');
+      if (!nombre.value.trim()) { nombre.focus(); return; }
+      $('taYo').value = nombre.value.trim();
+      marcarSucio(true);
+      destacarYo();
+    };
+    d.querySelectorAll('input').forEach((i) => {
+      i.oninput = () => { marcarSucio(true); destacarYo(); };
+      i.onkeydown = (e) => { if (e.key === 'Enter') $('taGuardar').click(); };
+    });
+    return d;
+  }
+  function destacarYo() {
+    const yo = normT($('taYo').value);
+    document.querySelectorAll('.ta-row').forEach((r) => {
+      const esYo = !!yo && normT(r.querySelector('.nom').value) === yo;
+      r.classList.toggle('yo', esYo);
+      r.querySelector('.marcar').setAttribute('aria-pressed', esYo);
+    });
+  }
+  function leerEditor() {
+    const filas = [];
+    for (const r of $('taEditor').children) {
+      const pos = r.querySelector('.pos'), nombre = r.querySelector('.nom'), lp = r.querySelector('.lp');
+      if (!nombre.value.trim() && !pos.value && !lp.value && !pos.validity.badInput && !lp.validity.badInput) continue;
+      const incompleto = [pos, nombre, lp].find((campo) => !campo.value.trim() || !campo.validity.valid);
+      if (incompleto) { incompleto.focus(); aviso('Revisa la posición, el nombre y los LP de la fila.'); return null; }
+      filas.push({ pos: pos.valueAsNumber, nombre: nombre.value.trim(), lp: lp.valueAsNumber });
+    }
+    return filas;
+  }
+  function pintarEditor(filas) {
+    const ed = $('taEditor'); ed.innerHTML = '';
+    const lista = filas.length ? filas : [{}, {}, {}];
+    [...lista].sort((a, b) => (a.pos || 99) - (b.pos || 99)).forEach((r) => ed.appendChild(filaEditor(r)));
+    destacarYo();
+  }
+  $('taYo').oninput = () => { marcarSucio(true); destacarYo(); };
+  $('taTotal').oninput = () => marcarSucio(true);
+  $('taAgregar').onclick = () => {
+    $('taEditor').appendChild(filaEditor()); marcarSucio(true);
+    $('taEditor').lastChild.querySelector('.nom').focus();
+  };
+  $('taOrdenar').onclick = () => { // el que tiene más LP queda arriba; las posiciones se reparten en orden
+    const filas = leerEditor(); if (!filas?.length) return;
+    const posiciones = filas.map((r) => r.pos).sort((a, b) => a - b);
+    filas.sort((a, b) => b.lp - a.lp).forEach((r, i) => { r.pos = posiciones[i]; });
+    pintarEditor(filas); marcarSucio(true);
+  };
+  function cargarTabla(ta) {
+    tablaCargada = JSON.stringify(ta);
+    $('taYo').value = ta.yo || '';
+    $('taTotal').value = ta.total || '';
+    pintarEditor(ta.filas || []);
+  }
   $('taGuardar').onclick = async () => {
-    const filas = $('taFilasIn').value.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length >= 3)
-      .map(([pos, nombre, lp]) => ({ pos: parseInt(pos.replace('#', ''), 10), nombre, lp: parseInt(lp, 10) }));
-    if (await accion({ tipo: 'ranking', yo: $('taYo').value, total: +$('taTotal').value || 0, filas })) aviso('Tabla actualizada.');
+    const filas = leerEditor();
+    if (!filas || !$('taTotal').reportValidity()) return;
+    const campos = [...$('tablaBox').querySelectorAll('input')];
+    const datos = { tipo: 'ranking', yo: $('taYo').value, total: +$('taTotal').value || 0, filas };
+    campos.forEach((campo) => { campo.disabled = true; });
+    const guardado = await accion(datos);
+    campos.forEach((campo) => { campo.disabled = false; });
+    if (guardado) {
+      marcarSucio(false);
+      cargarTabla(estado.ranking);
+      aviso('Tabla actualizada.');
+    }
   };
 
   // ----- Pintar estado -----
@@ -430,12 +527,11 @@
     document.querySelectorAll('[data-wvis]').forEach((c) => { c.checked = !(wc.ocultas || []).includes(c.dataset.wvis); });
     $('wFondo').value = wc.fondo || 'solido';
     $('wBarra').checked = wc.barra !== false; $('wPuntos').checked = wc.puntos !== false;
+    $('wAnimacionPos').value = wc.animacionPos || 'completa';
+    $('wDivisiones').checked = wc.divisiones !== false;
 
     const ta = s.ranking || {};
-    if (!$('tablaBox').contains(document.activeElement)) {
-      $('taYo').value = ta.yo || ''; $('taTotal').value = ta.total || '';
-      $('taFilasIn').value = (ta.filas || []).map((f) => `${f.pos} | ${f.nombre} | ${f.lp}`).join('\n');
-    }
+    if (!taSucio && tablaCargada !== JSON.stringify(ta)) cargarTabla(ta);
 
     const r = s.riot || {};
     if (!r.auto) { dot('dRiot', ''); $('tRiot').textContent = 'Riot: modo manual (LP a mano)'; }

@@ -84,23 +84,53 @@
   @keyframes suSube { 0% { transform: scale(1); } 35% { transform: scale(1.18); color: #fff6d6; } 100% { transform: scale(1); } }
 
   /* ----- Posición y rivales ----- */
-  .ta { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
-  .ta-pos { width: 76px; flex: none; text-align: center; }
-  .ta-n { font-size: 34px; font-weight: 800; line-height: 1; color: var(--tier); }
+  .ta { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+  .ta-pos { width: 86px; flex: none; text-align: center; }
+  .ta-numero { position: relative; overflow: hidden; }
+  .ta-n { font-size: 32px; font-weight: 800; line-height: 1; color: var(--tier); }
+  .ta-n.largo { font-size: 22px; }
+  .ta-n.anterior { position: absolute; inset: 0; }
   .ta-de { font-size: 11px; font-weight: 600; color: var(--tenue); margin-top: 4px; }
-  .ta-mov { font-size: 11px; font-weight: 800; margin-top: 6px; height: 14px; }
-  .ta-mov.sube { color: var(--verde); } .ta-mov.baja { color: var(--rojo); }
-  .ta-mov.go { animation: taMov 1.2s ease-in-out 3; }
-  @keyframes taMov { 50% { opacity: .35; } }
-  .ta-filas { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-  .ta-f { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 6px; background: rgba(255,255,255,.03); border: 1px solid var(--linea); font-size: 12px; font-weight: 700; }
-  .ta-f .p { width: 26px; color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .ta-marca, .ta-mov { font-size: 10px; font-weight: 800; margin-top: 5px; }
+  .ta-marca { color: var(--dorado); letter-spacing: .1em; }
+  .ta .sube { color: var(--verde); } .ta .baja { color: var(--rojo); }
+  .ta-filas { position: relative; flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ta-f { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 6px; background: rgba(255,255,255,.03); border: 1px solid var(--linea); font-size: 12px; font-weight: 700; }
+  .ta-f .p { min-width: 25px; color: var(--tenue); font-size: 11px; font-variant-numeric: tabular-nums; }
   .ta-f .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ta-f .l { color: var(--tenue); font-variant-numeric: tabular-nums; }
-  .ta-f.yo { background: color-mix(in srgb, var(--tier) 14%, transparent); border-color: color-mix(in srgb, var(--tier) 55%, transparent); }
+  .ta-f .l { white-space: nowrap; color: var(--tenue); font-variant-numeric: tabular-nums; }
+  .ta-f .m { font-size: 8px; }
+  .ta-f.yo { z-index: 1; background: color-mix(in srgb, var(--tier) 14%, var(--fondo-1)); border-color: color-mix(in srgb, var(--tier) 55%, transparent); }
   .ta-f.yo .p, .ta-f.yo .l { color: var(--tier); }
-  .ta-pie { margin-top: 10px; font-size: 11px; font-weight: 600; color: var(--tenue); text-align: center; }
+  .ta-pie { display: flex; gap: 8px; margin-top: 9px; font-size: 10px; font-weight: 600; color: var(--tenue); }
   .ta-pie b { color: var(--texto); }
+  .ta-brecha { flex: 1; min-width: 0; }
+  .ta-brecha > div { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; }
+  .ta-brecha progress { display: block; width: 100%; height: 3px; margin-top: 4px; border: 0; border-radius: 2px; overflow: hidden; appearance: none; }
+  .ta-brecha progress::-webkit-progress-bar { background: rgba(255,255,255,.10); }
+  .ta-brecha progress::-webkit-progress-value { background: var(--tier); }
+  .ta-brecha.abajo progress::-webkit-progress-value { background: var(--tenue); }
+  #sTabla[data-animacion="completa"].on:not(.actualizando) .ta-f {
+    animation: taEntra .36s cubic-bezier(.2,.8,.2,1) both;
+  }
+  #sTabla[data-animacion="completa"].on .ta-f:nth-child(2) { animation-delay: .07s; }
+  #sTabla[data-animacion="completa"].on .ta-f:nth-child(3) { animation-delay: .14s; }
+  #sTabla[data-animacion="completa"].on .ta-f.yo::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.18), transparent 65%);
+    animation: taBrillo .85s .42s both;
+  }
+  #sTabla[data-animacion="suave"].on .ta { animation: taSuave .3s ease-out both; }
+  #sTabla[data-animacion="sin"] { transition: none; }
+  @keyframes taEntra { from { opacity: 0; translate: 8px 0; } to { opacity: 1; translate: none; } }
+  @keyframes taBrillo { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes taSuave { from { opacity: .4; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    #sTabla { transition: none; }
+    #sTabla[data-animacion].on .ta, #sTabla[data-animacion].on:not(.actualizando) .ta-f,
+    #sTabla[data-animacion].on .ta-f.yo::after { animation: none; }
+    #sTabla .ta-f.yo::after { display: none; }
+  }
 
   /* ----- Seguidores nuevos ----- */
   :root { --morado: #b493ff; }
@@ -195,9 +225,13 @@
     <section class="slide" data-titulo="Posición en la tabla" id="sTabla">
       <div class="ta">
         <div class="ta-pos">
-          <div class="ta-n num" id="taPos">#—</div>
+          <div class="ta-numero">
+            <div class="ta-n num" id="taPos">#—</div>
+            <div class="ta-n num anterior" id="taAnterior" aria-hidden="true" hidden></div>
+          </div>
           <div class="ta-de num" id="taDe"></div>
-          <div class="ta-mov" id="taMov"></div>
+          <div class="ta-marca" id="taMarca" hidden></div>
+          <div class="ta-mov" id="taMov" hidden></div>
         </div>
         <div class="ta-filas" id="taFilas"></div>
       </div>
@@ -243,7 +277,7 @@
   const capital = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
   const params = new URLSearchParams(location.search);
   const durUrl = parseFloat(params.get('segundos')); // ?segundos=40 en la URL manda sobre el panel
-  let cfg = { duracion: 25, pausado: false, ocultas: [], barra: true, puntos: true, fondo: 'solido' };
+  let cfg = { duracion: 25, pausado: false, ocultas: [], barra: true, puntos: true, fondo: 'solido', animacionPos: 'completa', divisiones: true };
   const DURms = () => (durUrl || cfg.duracion || 25) * 1000;
 
   // ---------- Escala automática al tamaño de la fuente ----------
@@ -263,6 +297,7 @@
   const ligaTexto = (p) => p.division ? `${capital(p.tier)} ${p.division}` : capital(p.tier || '');
 
   // ---------- 1. Gráfico de avance ----------
+  let graficoPrevio;
   function pintarAvance(s) {
     const h = (s.historial || []).filter((p) => typeof p.valor === 'number');
     const juegos = h.filter((p) => p.tipo === 'victoria' || p.tipo === 'derrota');
@@ -277,27 +312,42 @@
     const g = $('grafico');
     if (h.length < 2) { g.style.display = 'none'; $('avVacio').style.display = ''; return; }
     g.style.display = ''; $('avVacio').style.display = 'none';
+    const firma = JSON.stringify([s.tier, cfg.divisiones, h.map((p) => [p.valor, p.tipo])]);
+    if (firma === graficoPrevio) return;
+    graficoPrevio = firma;
 
-    const W = 312, H = 104, padL = 2, padR = 8, padT = 6, padB = 6;
+    const W = 312, H = 104, padR = 9, padT = 6, padB = 6;
+    const plotL = cfg.divisiones ? 72 : 0;
+    const padL = plotL + 5;
     let min = Math.min(...h.map((p) => p.valor)), max = Math.max(...h.map((p) => p.valor));
     if (max - min < 120) { const c = (max + min) / 2; min = c - 60; max = c + 60; } // al menos ~1 división de alto
-    min -= 10; max += 10;
+    min = Math.max(0, min - 10); max += 10;
     const x = (i) => padL + (i / (h.length - 1)) * (W - padL - padR);
     const y = (v) => padT + (1 - (v - min) / (max - min)) * (H - padT - padB);
 
     let svg = '<defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1">' +
       `<stop offset="0" stop-color="${TIER_COLORS[s.tier] || '#3ddc84'}" stop-opacity=".35"/><stop offset="1" stop-color="${TIER_COLORS[s.tier] || '#3ddc84'}" stop-opacity="0"/></linearGradient></defs>`;
-    // franjas por división (cada 100 LP), con el color de su liga y su nombre
-    for (let b = Math.floor(min / 100) * 100; b < max; b += 100) {
-      const y1 = y(Math.min(b + 100, max)), y0 = y(Math.max(b, min));
-      svg += `<rect x="0" y="${y1}" width="${W}" height="${Math.max(0, y0 - y1)}" fill="${colorDeValor(b)}" fill-opacity="${(b / 100) % 2 ? .05 : .09}"/>`;
-      if (b >= min) {
-        svg += `<line x1="0" x2="${W}" y1="${y(b)}" y2="${y(b)}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 3"/>`;
-        if (y(b) - padT > 12) svg += `<text x="4" y="${y(b) - 3}" font-size="8" font-weight="700" fill="${colorDeValor(b)}" fill-opacity=".8" font-family="Inter, Segoe UI, sans-serif">${nombreDeValor(b).toUpperCase()}</text>`;
+    if (cfg.divisiones) {
+      const maestro = 2800;
+      const franja = 100 * (H - padT - padB) / (max - min);
+      let ultimaEtiqueta = -Infinity;
+      svg += `<line x1="${plotL}" x2="${plotL}" y1="${padT}" y2="${H - padB}" stroke="var(--linea)"/>`;
+      // Maestro, Gran Maestro y Retador comparten una sola escala continua de LP.
+      for (let b = Math.min(maestro, Math.ceil(max / 100) * 100 - 100); b + (b === maestro ? Infinity : 100) > min && b >= 0; b -= 100) {
+        const y1 = y(b === maestro ? max : Math.min(b + 100, max));
+        const y0 = y(Math.max(b, min));
+        const color = colorDeValor(b);
+        svg += `<rect x="${plotL}" y="${y1}" width="${W - plotL}" height="${y0 - y1}" fill="${color}" fill-opacity="${(b / 100) % 2 ? .05 : .09}"/>`;
+        if (b > min) svg += `<line x1="${plotL}" x2="${W}" y1="${y0}" y2="${y0}" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 3"/>`;
+        const centro = (y1 + y0) / 2;
+        if (y0 - y1 >= Math.min(7, franja / 2) && centro - ultimaEtiqueta >= 12) {
+          svg += `<text x="${plotL - 7}" y="${centro + 3}" text-anchor="end" font-size="9" font-weight="700" fill="${color}">${nombreDeValor(b)}</text>`;
+          ultimaEtiqueta = centro;
+        }
       }
     }
     const pts = h.map((p, i) => `${x(i).toFixed(1)},${y(p.valor).toFixed(1)}`);
-    svg += `<path d="M${pts[0]} L${pts.join(' L')} L${x(h.length - 1).toFixed(1)},${H} L${x(0).toFixed(1)},${H} Z" fill="url(#area)"/>`;
+    svg += `<path d="M${pts.join(' L')} L${x(h.length - 1).toFixed(1)},${H - padB} L${x(0).toFixed(1)},${H - padB} Z" fill="url(#area)"/>`;
     svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="${TIER_COLORS[s.tier] || '#3ddc84'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     if (h.length <= 40) h.forEach((p, i) => { // puntito por partida: verde = victoria, rojo = derrota
       if (p.tipo === 'victoria' || p.tipo === 'derrota') svg += `<circle cx="${x(i)}" cy="${y(p.valor)}" r="1.8" fill="${p.tipo === 'victoria' ? '#3ddc84' : '#ff4d5e'}"/>`;
@@ -346,32 +396,104 @@
   }
 
   // ---------- 0. Posición y rivales ----------
-  let posPrevia = null;
+  let tablaPrevia = null, movimientoTabla = null;
   const norm = (t) => String(t || '').trim().toLowerCase();
   function pintarTabla(s) {
     const t = s.ranking || {}, filas = t.filas || [];
-    const i = filas.findIndex((r) => norm(r.nombre) === norm(t.yo));
-    if (i < 0) return false;
+    const nombre = norm(t.yo);
+    const i = filas.findIndex((r) => nombre && norm(r.nombre) === nombre);
+    if (i < 0) { tablaPrevia = movimientoTabla = null; return false; }
     const yo = filas[i], arriba = filas[i - 1], abajo = filas[i + 1];
-    $('taPos').textContent = '#' + yo.pos;
-    $('taDe').textContent = t.total ? `de ${t.total}` : '';
-    const fila = (r, esYo) => r ? `<div class="ta-f${esYo ? ' yo' : ''}"><span class="p">#${r.pos}</span><span class="n"></span><span class="l">${r.lp} LP</span></div>` : '';
-    $('taFilas').innerHTML = [fila(arriba), fila(yo, true), fila(abajo)].join('');
-    [arriba, yo, abajo].filter(Boolean).forEach((r, k) => { $('taFilas').children[k].querySelector('.n').textContent = r.nombre; });
-    const partes = [];
-    if (arriba) partes.push(`a <b>${arriba.lp - yo.lp} LP</b> del #${arriba.pos}`);
-    if (abajo) partes.push(`el #${abajo.pos} a <b>${yo.lp - abajo.lp} LP</b>`);
-    $('taPie').innerHTML = partes.join(' · ');
-    // ¿subió o bajó en la tabla?
-    if (posPrevia !== null && yo.pos !== posPrevia) {
-      const m = $('taMov'), subio = yo.pos < posPrevia;
-      m.className = 'ta-mov ' + (subio ? 'sube' : 'baja');
-      m.textContent = subio ? `▲ subió ${posPrevia - yo.pos}` : `▼ bajó ${yo.pos - posPrevia}`;
-      void m.offsetWidth; m.classList.add('go');
-      setTimeout(() => ir('sTabla'), 50);
+    const inicio = Math.max(0, Math.min(i - 1, filas.length - 3));
+    const cercanos = filas.slice(inicio, inicio + 3);
+    const firma = JSON.stringify([nombre, t.total, cercanos]);
+    if (tablaPrevia?.firma === firma) return true;
+    const previa = tablaPrevia?.nombre === nombre ? tablaPrevia : null;
+    const cambio = previa ? previa.pos - yo.pos : 0;
+    const lista = $('taFilas'), posiciones = new Map();
+    if (previa) {
+      for (const fila of lista.children) posiciones.set(fila.dataset.nombre, fila.offsetTop);
     }
-    posPrevia = yo.pos;
+    tablaPrevia = { firma, nombre, pos: yo.pos, puestos: new Map(filas.map((r) => [norm(r.nombre), r.pos])) };
+    movimientoTabla = previa ? { posiciones, cambio, anterior: previa.pos } : null;
+
+    $('taPos').textContent = '#' + yo.pos;
+    $('taPos').classList.toggle('largo', yo.pos >= 1000);
+    $('taDe').textContent = t.total ? `de ${t.total}` : '';
+    $('taMarca').hidden = yo.pos > 5;
+    $('taMarca').textContent = yo.pos === 1 ? 'LÍDER' : 'TOP 5';
+    const mov = $('taMov');
+    mov.hidden = !cambio;
+    mov.className = 'ta-mov ' + (cambio > 0 ? 'sube' : 'baja');
+    mov.textContent = cambio > 0 ? `▲ Subió ${cambio}` : `▼ Bajó ${-cambio}`;
+
+    lista.replaceChildren(...cercanos.map((r) => {
+      const fila = document.createElement('div');
+      const clave = norm(r.nombre);
+      fila.dataset.nombre = clave;
+      fila.className = r === yo ? 'ta-f yo' : 'ta-f';
+      fila.innerHTML = '<span class="p"></span><span class="n"></span><span class="m" hidden></span><span class="l"></span>';
+      fila.querySelector('.p').textContent = '#' + r.pos;
+      fila.querySelector('.n').textContent = r.nombre;
+      fila.querySelector('.l').textContent = r.lp + ' LP';
+      const antes = previa?.puestos.get(clave);
+      if (r !== yo && antes !== undefined && antes !== r.pos) {
+        const flecha = fila.querySelector('.m'), subio = antes > r.pos;
+        flecha.hidden = false;
+        flecha.classList.add(subio ? 'sube' : 'baja');
+        flecha.textContent = subio ? '▲' : '▼';
+      }
+      return fila;
+    }));
+    $('taPie').replaceChildren();
+    if (arriba) pintarBrecha(arriba, arriba.lp - yo.lp, 'Arriba');
+    if (abajo) pintarBrecha(abajo, yo.lp - abajo.lp, yo.pos === 1 ? 'Ventaja' : 'Abajo');
     return true;
+  }
+  function pintarBrecha(rival, lp, etiqueta) {
+    const brecha = document.createElement('div');
+    brecha.className = 'ta-brecha' + (etiqueta === 'Arriba' ? '' : ' abajo');
+    brecha.innerHTML = '<div><span></span><b></b></div><progress max="150"></progress>';
+    const rotulo = `${lp < 0 ? 'Diferencia' : etiqueta} #${rival.pos}`;
+    brecha.querySelector('span').textContent = rotulo;
+    brecha.querySelector('b').textContent = `${Math.abs(lp)} LP`;
+    const barra = brecha.querySelector('progress');
+    barra.value = Math.max(0, 150 - Math.abs(lp)); // más llena cuanto menor es la diferencia
+    barra.setAttribute('aria-label', `Cercanía con el puesto ${rival.pos}`);
+    $('taPie').append(brecha);
+  }
+  function animarTabla() {
+    const mov = movimientoTabla;
+    movimientoTabla = null;
+    if (!mov || cfg.animacionPos === 'sin' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const numero = $('taPos');
+    if (cfg.animacionPos === 'suave') {
+      if (mov.cambio) {
+        numero.getAnimations().forEach((a) => a.cancel());
+        numero.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+      }
+      return;
+    }
+    $('sTabla').classList.add('actualizando');
+    for (const fila of $('taFilas').children) {
+      const antes = mov.posiciones.get(fila.dataset.nombre);
+      if (antes === undefined) fila.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
+      else if (antes !== fila.offsetTop) {
+        fila.animate([{ transform: `translateY(${antes - fila.offsetTop}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      }
+    }
+    if (mov.cambio) {
+      const anterior = $('taAnterior'), desplazamiento = mov.cambio > 0 ? 100 : -100;
+      numero.getAnimations().forEach((a) => a.cancel());
+      anterior.getAnimations().forEach((a) => a.cancel());
+      anterior.textContent = '#' + mov.anterior;
+      anterior.classList.toggle('largo', mov.anterior >= 1000);
+      anterior.hidden = false;
+      const tiempo = { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' };
+      numero.animate([{ transform: `translateY(${desplazamiento}%)`, opacity: .2 }, { transform: 'none', opacity: 1 }], tiempo);
+      const salida = anterior.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${-desplazamiento}%)`, opacity: 0 }], tiempo);
+      salida.onfinish = () => { anterior.hidden = true; };
+    }
   }
 
   // ---------- 2b. Seguidores ----------
@@ -471,11 +593,13 @@
   }
   function ir(id) {
     if (!activas.includes(id)) return;
+    if (id !== 'sTabla') $('sTabla').classList.remove('actualizando');
     document.querySelectorAll('.slide').forEach((el) => {
       if (el.id === id) { el.classList.remove('sale'); el.classList.add('on'); }
       else if (el.classList.contains('on')) { el.classList.remove('on'); el.classList.add('sale'); setTimeout(() => el.classList.remove('sale'), 1100); }
     });
     actual = id;
+    if (id === 'sTabla') animarTabla();
     avisarPanel(id);
     $('titulo').textContent = $(id).dataset.titulo;
     pintarPuntos();
@@ -504,15 +628,16 @@
   let prev = null;
   function render(s) {
     document.documentElement.style.setProperty('--tier', s.sinRango ? '#8a90a0' : (TIER_COLORS[s.tier] || '#3ddc84'));
+    const nuevaCfg = { ...cfg, ...(s.widget || {}) };
+    const cambioPausa = nuevaCfg.pausado !== cfg.pausado || nuevaCfg.duracion !== cfg.duracion;
+    cfg = nuevaCfg;
+    $('sTabla').dataset.animacion = cfg.animacionPos;
     pintarAvance(s);
     const hayTabla = pintarTabla(s);
     const haySubs = pintarSubs(s);
     const hayResumen = pintarResumen(s);
     const haySeg = pintarSeguidores(s);
     // configuración del panel
-    const nuevaCfg = { ...cfg, ...(s.widget || {}) };
-    const cambioPausa = nuevaCfg.pausado !== cfg.pausado || nuevaCfg.duracion !== cfg.duracion;
-    cfg = nuevaCfg;
     $('w').classList.toggle('sin-barra', !cfg.barra);
     $('w').classList.toggle('sin-puntos', !cfg.puntos);
     $('w').classList.remove('fondo-suave', 'fondo-sin');
@@ -527,6 +652,8 @@
     if (prev && s.ultimoCambio && (!prev.ultimoCambio || prev.ultimoCambio.ts !== s.ultimoCambio.ts)) ir('sAvance');
     // seguidor o sub nueva: anima el recuadro
     if (prev && s.alertaSocial && (!prev.alertaSocial || prev.alertaSocial.ts !== s.alertaSocial.ts)) encolar({ ...s.alertaSocial, total: s.alertaSocial.prueba ? 0 : (s.alertaSocial.tipo === 'sub' ? (s.subs || {}).actuales : (s.seguidores || {}).nuevos) });
+    if (!mostrando && movimientoTabla?.cambio) ir('sTabla');
+    else if (!mostrando && actual === 'sTabla' && movimientoTabla) animarTabla();
     // órdenes del panel: ◀ ▶ o ir a una pantalla
     if (prev && s.widgetCmd && (!prev.widgetCmd || prev.widgetCmd.ts !== s.widgetCmd.ts)) {
       const c = s.widgetCmd;

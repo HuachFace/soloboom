@@ -83,6 +83,8 @@ const DEFAULT_STATE = {
     barra: true,         // barra de tiempo abajo
     puntos: true,        // puntitos arriba a la derecha
     fondo: 'solido',     // 'solido' | 'suave' | 'sin'
+    animacionPos: 'completa',
+    divisiones: true,
   },
   widgetCmd: null,       // orden puntual para el carrusel: { accion: 'siguiente'|'anterior'|'ir', pantalla, ts }
   widgetActual: '',      // pantalla que el widget está mostrando (lo informa el propio widget)
@@ -252,6 +254,8 @@ function applyAction(a) {
       if (a.barra !== undefined) w.barra = !!a.barra;
       if (a.puntos !== undefined) w.puntos = !!a.puntos;
       if (['solido', 'suave', 'sin'].includes(a.fondo)) w.fondo = a.fondo;
+      if (['completa', 'suave', 'sin'].includes(a.animacionPos)) w.animacionPos = a.animacionPos;
+      if (typeof a.divisiones === 'boolean') w.divisiones = a.divisiones;
       s.widget = w;
       commit(s, { undoable: false });
       return { ok: true };
