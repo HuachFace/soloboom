@@ -59,6 +59,8 @@ const DEFAULT_STATE = {
   division: 'IV',
   lp: 0,
   sinRango: false,     // cuenta nueva que aún no termina la clasificación
+  clasificacion: null, // partidas de clasificación jugadas (0-5) mientras Riot no entrega rango
+  rangoManual: false,  // rango provisional puesto a mano (Riot no lo entrega hasta terminar la clasificación)
   lpHoy: 0,
   victoriasHoy: 0,
   derrotasHoy: 0,
@@ -195,6 +197,7 @@ function applyAction(a) {
       if (typeof a.tabla === 'string') s.tabla = a.tabla.slice(0, 32);
       if (typeof a.sponsor === 'string') s.sponsor = a.sponsor.trim().slice(0, 24);
       s.sinRango = false;
+      s.rangoManual = true;
       s.ultimoCambio = null;
       // si todavía no hay partidas en el historial, la corrección pasa a ser el punto de partida
       if (!(s.historial || []).some((p) => p.tipo === 'victoria' || p.tipo === 'derrota')) { s.historial = []; anotar(s, 'inicio', 0); }
@@ -364,7 +367,8 @@ function setRiot(patch) {
 
 const riot = (() => {
   let puuid = null;
-  let snap = null;          // último dato leído de Riot { tier, division, lp, wins, losses }
+  let snap = null;
+  let conteo = null, ultimoConteo = 0; // partidas de clasificación (mientras no hay rango)          // último dato leído de Riot { tier, division, lp, wins, losses }
   let timer = null;
   let pausaHasta = 0;
 
@@ -399,8 +403,16 @@ const riot = (() => {
       const ahora = Date.now();
 
       if (!e) {
-        if (!state.sinRango) commit({ ...state, sinRango: true }, { undoable: false });
-        setRiot({ ok: true, mensaje: `Conectado · ${config.riotId} aún sin rango (clasificación)`, ultimaConsulta: ahora });
+        // Sin rango oficial: cuenta las partidas de clasificación (SoloQ) para mostrar "1/5", como mucho 1 vez por minuto
+        if (ahora - ultimoConteo > 60000) {
+          ultimoConteo = ahora;
+          const ids = await get(`https://${region}.api.riotgames.com/lol/match/v5/matches/by-puuid/${puuid}/ids?queue=420&count=5`).catch(() => null);
+          if (Array.isArray(ids)) conteo = Math.min(5, ids.length);
+        }
+        // si se puso un rango provisional a mano, se respeta; si no, la tarjeta dice "En clasificación"
+        const sinRango = !state.rangoManual;
+        if (state.sinRango !== sinRango || state.clasificacion !== conteo) commit({ ...state, sinRango, clasificacion: conteo }, { undoable: false });
+        setRiot({ ok: true, mensaje: `Conectado · ${config.riotId} en clasificación${conteo != null ? ` (${conteo}/5)` : ''}${state.rangoManual ? ' · rango provisional a mano' : ''}`, ultimaConsulta: ahora });
         return;
       }
 
@@ -413,8 +425,8 @@ const riot = (() => {
       if (!snap) {
         // Primera lectura: solo sincroniza el rango, sin contar partidas.
         snap = nuevo;
-        if (state.tier !== nuevo.tier || state.division !== nuevo.division || state.lp !== nuevo.lp || state.sinRango) {
-          commit({ ...state, tier: nuevo.tier, division: nuevo.division, lp: nuevo.lp, sinRango: false, ultimoCambio: null }, { undoable: false });
+        if (state.tier !== nuevo.tier || state.division !== nuevo.division || state.lp !== nuevo.lp || state.sinRango || state.rangoManual || state.clasificacion != null) {
+          commit({ ...state, tier: nuevo.tier, division: nuevo.division, lp: nuevo.lp, sinRango: false, rangoManual: false, clasificacion: null, ultimoCambio: null }, { undoable: false });
         }
       } else {
         const dv = nuevo.wins - snap.wins, dd = nuevo.losses - snap.losses;

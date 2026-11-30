@@ -272,7 +272,7 @@
     <div class="sep"></div>
     <button id="btnHistorial" style="width:100%">Empezar el gráfico del torneo desde ahora</button>
     <div class="hint">Úsalo una vez al inicio del torneo (después de las pruebas): el gráfico y el resumen parten desde el rango actual.</div>
-    <div class="hint">Con la conexión a Riot activa, el rango y el LP se corrigen solos en la próxima partida.</div>
+    <div class="hint">Con la conexión a Riot activa, el rango y el LP se corrigen solos en la próxima partida. <b>En clasificación</b> (antes de la 5ª partida) Riot no entrega el rango provisional: si lo pones aquí (ej. Bronce I), se mantiene hasta que Riot dé el oficial.</div>
   </details>
 </div>
 
@@ -527,7 +527,7 @@
   }
   function render(s) {
     estado = s;
-    $('rRango').textContent = s.sinRango ? 'Clasificación' : (s.division ? `${s.tier} ${s.division}` : s.tier) + ` · ${s.lp}`;
+    $('rRango').textContent = s.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (s.division ? `${s.tier} ${s.division}` : s.tier) + (s.rangoManual && s.clasificacion != null ? ' · prov.' : ` · ${s.lp}`);
     $('rHoy').textContent = (s.lpHoy > 0 ? '+' : '') + s.lpHoy;
     $('rHoy').className = 'v ' + (s.lpHoy > 0 ? 'pos' : s.lpHoy < 0 ? 'neg' : '');
     $('rRacha').textContent = s.racha > 0 ? `🔥 ${s.racha}V` : s.racha <= -3 ? `💀 ${-s.racha}D` : s.racha < 0 ? `🧊 ${-s.racha}D` : '—';

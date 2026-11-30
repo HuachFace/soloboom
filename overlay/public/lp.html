@@ -346,7 +346,7 @@
     <div class="col jugador">
       <div class="label marca" id="tabla">SoloBoom 6</div>
       <div class="nombre" id="jugador">Jugador</div>
-      <div class="rango"><span><b id="tier">Esmeralda IV</b><span id="lpWrap"> · <span id="lp">0 LP</span></span></span><span class="barra" id="barraWrap"><i id="barra"></i></span></div>
+      <div class="rango"><span><b id="tier">Esmeralda IV</b><span id="lpWrap"> · <span id="lp">0 LP</span></span><span id="provTxt" hidden> · provisional</span></span><span class="barra" id="barraWrap"><i id="barra"></i></span></div>
     </div>
 
     <div class="col hoy" id="hoyCol">
@@ -790,8 +790,11 @@
     $('sponsor').style.display = s.sponsor ? '' : 'none';
 
     const liga = s.division ? `${capital(s.tier)} ${s.division}` : capital(s.tier);
-    $('tier').textContent = s.sinRango ? 'En clasificación' : liga;
-    $('lpWrap').style.display = s.sinRango ? 'none' : '';
+    $('tier').textContent = s.sinRango ? (s.clasificacion != null ? `En clasificación · ${s.clasificacion}/5` : 'En clasificación') : liga;
+    // rango provisional puesto a mano mientras Riot no entrega el oficial: se muestra "provisional" en vez de los LP
+    const provisional = !s.sinRango && s.rangoManual && s.clasificacion != null;
+    $('lpWrap').style.display = s.sinRango || provisional ? 'none' : '';
+    $('provTxt').hidden = !provisional;
     $('emblema').classList.toggle('sin', !!s.sinRango);
     const archivo = EMBLEMAS[s.tier];
     if (archivo && !$('emblemaImg').src.endsWith(archivo)) $('emblemaImg').src = '/emblemas/' + archivo;
