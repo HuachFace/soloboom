@@ -8,6 +8,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const { execFile } = require('node:child_process');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -42,6 +43,18 @@ function ladderValue(tier, division, lp) {
   if (t < 0) return 0;
   if (!hasDivisions(tier)) return 7 * 400 + lp; // Maestro, GM y Retador comparten la escala de LP
   return t * 400 + DIVISIONS.indexOf(division) * 100 + lp;
+}
+
+function rangoAurea(rankName, lp) {
+  if (!Number.isFinite(lp)) return { lp: null, rango: '', valor: null };
+  const rango = String(rankName || '').trim().toUpperCase().replace(/[_\s]+/g, ' ');
+  const [, liga, division = ''] = rango.match(/^(.+?)(?: (IV|III|II|I))?$/) || [];
+  let i = TIERS.indexOf(liga);
+  if (i < 0) i = RIOT_TIERS.indexOf((liga || '').replace(/ /g, ''));
+  const tier = TIERS[i];
+  if (!tier || (hasDivisions(tier) && !division)) return { lp, rango: '', valor: null };
+  const nombre = tier.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  return { lp, tier, division, rango: division ? `${nombre} ${division}` : nombre, valor: ladderValue(tier, division, lp) };
 }
 
 // Servidores: plataforma (rango) y región (cuentas y partidas)
@@ -115,7 +128,9 @@ state.evento = null;
 state.alertaSocial = null;
 state.widgetCmd = null;
 if (state.tabla && typeof state.tabla === 'object') { const t = state.tabla; state.ranking = { yo: t.yo || '', total: t.total || 0, filas: Array.isArray(t.filas) ? t.filas : [], ts: t.ts || 0 }; state.tabla = DEFAULT_STATE.tabla; }
-if (state.ranking) state.ranking = { yo: state.ranking.yo || '', total: state.ranking.total || 0, filas: Array.isArray(state.ranking.filas) ? state.ranking.filas : [], ts: state.ranking.ts || 0 };
+if (state.ranking) state.ranking = { ...state.ranking, yo: state.ranking.yo || '', total: state.ranking.total || 0, filas: Array.isArray(state.ranking.filas) ? state.ranking.filas : [], ts: state.ranking.ts || 0 };
+if (state.oficial?.slug !== config.aureaSlug) state.oficial = null;
+else if (!config.aureaActivo && state.oficial) state.oficial = { ...state.oficial, activo: false };
 const history = []; // para deshacer (en memoria, últimas 30 acciones)
 
 function clampInt(v, min, max, def) {
@@ -341,7 +356,7 @@ function applyAction(a) {
       config.aureaSlug = slug;
       config.aureaActivo = !!a.activo;
       writeJson(CONFIG_FILE, config);
-      if (cambio) aurea.reset();
+      if (cambio) { aurea.reset(); state = { ...state, oficial: null }; }
       setOficial({ activo: config.aureaActivo, ok: false, mensaje: config.aureaActivo ? 'Conectando con el torneo…' : 'Desactivado' });
       if (config.aureaActivo) aurea.pollSoon(0);
       return { ok: true };
@@ -451,12 +466,12 @@ const riot = (() => {
             if (dv > 0 && dd > 0) registrarPartida(s, !gano, 0, ahora);
             registrarPartida(s, gano, Math.abs(delta), ahora);
             s.lpHoy += delta - (gano ? Math.abs(delta) : -Math.abs(delta)); // asegura que el LP de hoy sea exacto
+            anotar(s, gano ? 'victoria' : 'derrota', delta);
           }
           const subio = ladderValue(nuevo.tier, nuevo.division, 0) > ladderValue(snap.tier, snap.division, 0);
           const bajo = ladderValue(nuevo.tier, nuevo.division, 0) < ladderValue(snap.tier, snap.division, 0);
           if (subio) s.ultimoCambio = { tipo: 'ascenso', lp: Math.abs(delta), ts: ahora };
           if (bajo) s.ultimoCambio = { tipo: 'descenso', lp: Math.abs(delta), ts: ahora };
-          if (dv > 0 || dd > 0) anotar(s, delta >= 0 ? 'victoria' : 'derrota', delta);
           snap = nuevo;
           commit(s);
         }
@@ -579,8 +594,21 @@ const live = (() => {
     }
     setTimeout(tick, enPartida ? 1000 : 3000);
   }
-  return { iniciar: () => tick() };
+  return { iniciar: () => tick(), disponible: () => enPartida };
 })();
+
+// LeagueClientUx sigue abierto en el lobby, cuando la API de partida deja de responder.
+let clienteLoLAbierto = false;
+function detectarClienteLoL() {
+  if (process.platform !== 'win32') return;
+  execFile('tasklist.exe', ['/FI', 'IMAGENAME eq LeagueClientUx.exe', '/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 4000 }, (err, stdout) => {
+    if (err) return;
+    const abierto = /^"LeagueClientUx\.exe",/im.test(stdout);
+    if (abierto === clienteLoLAbierto) return;
+    clienteLoLAbierto = abierto;
+    broadcast();
+  });
+}
 
 // ---------- Datos oficiales del torneo (Aurea.gg) ----------
 // El overlay oficial de Aurea se actualiza con dos direcciones públicas: un "feed" con la posición de cada jugador
@@ -634,7 +662,7 @@ const aurea = (() => {
     o.mensaje = pos ? `Conectado · #${pos}${o.grupo ? ' en ' + o.grupo : ''}` : `Conectado · ${o.nombre || config.aureaSlug} aún sin posición oficial`;
 
     let s2 = { ...state, oficial: o };
-    if (pos && o.nombre && !(config.rivalesAuto && state.ranking && state.ranking.auto)) {
+    if (pos && o.nombre && !config.rivalesAuto) {
       const norm = (t) => String(t || '').trim().toLowerCase();
       const r = { ...(state.ranking || {}) };
       const yo = r.yo || o.nombre;
@@ -756,15 +784,18 @@ const rivales = (() => {
         if (c && c.version === p.f.version) continue;
         try {
           const d = await get(`/api/soloboom/overlays/detail/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.f.version)}`);
-          detalles.set(p.uid, { version: p.f.version, lp: typeof d.lp === 'number' ? d.lp : 0 });
+          detalles.set(p.uid, { version: p.f.version, ...rangoAurea(d.rankName, d.lp) });
         } catch (e) { if (Date.now() < pausaHasta) throw e; }
         await espera(400);
       }
-      const filas = [...elegidos.values()].sort((a, b) => a.pos - b.pos)
-        .map((p) => ({ pos: p.pos, nombre: p.nombre.slice(0, 32), lp: (detalles.get(p.uid) || {}).lp ?? 0 }));
+      const filas = [...elegidos.values()].sort((a, b) => a.pos - b.pos).map((p) => {
+        const d = detalles.get(p.uid);
+        const vigente = d && d.version === p.f.version;
+        return { pos: p.pos, nombre: p.nombre.slice(0, 32), lp: vigente ? d.lp : null, rango: vigente ? d.rango : '', valor: vigente ? d.valor : null };
+      });
       const r = state.ranking || {};
-      const nuevo = { yo: yo ? yo.nombre : (r.yo || ''), total: lista.length, filas, auto: true };
-      if (JSON.stringify([nuevo.yo, nuevo.total, nuevo.filas]) !== JSON.stringify([r.yo, r.total, r.filas]) || !r.auto) {
+      const nuevo = { yo: yo ? yo.nombre : (r.yo || ''), total: lista.length, tabla, filas, auto: true };
+      if (JSON.stringify([nuevo.yo, nuevo.total, nuevo.tabla, nuevo.filas]) !== JSON.stringify([r.yo, r.total, r.tabla, r.filas]) || !r.auto) {
         state = { ...state, ranking: { ...nuevo, ts: Date.now() } };
         writeJson(STATE_FILE, state);
       }
@@ -780,8 +811,20 @@ const rivales = (() => {
 
 // ---------- Tiempo real (Server-Sent Events) ----------
 const clients = new Set();
+function estadoParaCliente() {
+  const oficial = config.aureaActivo && state.oficial?.activo && state.oficial.slug === config.aureaSlug ? state.oficial : null;
+  const sesion = oficial?.session;
+  const sesionAurea = sesion && [sesion.wins, sesion.losses].every((n) => Number.isInteger(n) && n >= 0) && Number.isFinite(sesion.lp)
+    ? { wins: sesion.wins, losses: sesion.losses, lp: sesion.lp }
+    : null;
+  const lolLocal = clienteLoLAbierto || live.disponible();
+  const rango = !lolLocal && oficial ? rangoAurea(oficial.rankName, oficial.lp) : null;
+  const rangoVisible = rango?.tier ? { tier: rango.tier, division: rango.division, lp: rango.lp, sinRango: false } : null;
+  return { ...state, sesionAurea, sesionVisible: lolLocal ? null : sesionAurea, rangoVisible };
+}
+
 function broadcast() {
-  const msg = `data: ${JSON.stringify(state)}\n\n`;
+  const msg = `data: ${JSON.stringify(estadoParaCliente())}\n\n`;
   for (const res of clients) res.write(msg);
 }
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000);
@@ -821,12 +864,12 @@ const server = http.createServer((req, res) => {
 
   if (p === '/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify(state)}\n\n`);
+    res.write(`data: ${JSON.stringify(estadoParaCliente())}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
   }
-  if (p === '/api/estado' && req.method === 'GET') return sendJson(res, 200, state);
+  if (p === '/api/estado' && req.method === 'GET') return sendJson(res, 200, estadoParaCliente());
   if (p === '/api/version' && req.method === 'GET') return sendJson(res, 200, { version: versionWeb });
   if (p === '/api/config' && req.method === 'GET') {
     // La clave nunca se manda completa al navegador
@@ -841,7 +884,7 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       let a; try { a = JSON.parse(body); } catch { return sendJson(res, 400, { error: 'JSON inválido' }); }
       const r = applyAction(a || {});
-      sendJson(res, r.error ? 400 : 200, { ...r, estado: state });
+      sendJson(res, r.error ? 400 : 200, { ...r, estado: estadoParaCliente() });
     });
     return;
   }
@@ -878,6 +921,10 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('');
   if (config.auto) riot.pollSoon(1000);
   live.iniciar();
+  if (process.platform === 'win32') {
+    detectarClienteLoL();
+    setInterval(detectarClienteLoL, 10000);
+  }
   if (config.rivalesAuto) { setRivales({ activo: true, ok: false, mensaje: 'Leyendo la tabla del torneo…' }); rivales.pronto(8000); }
   if (config.aureaActivo && config.aureaSlug) { setOficial({ activo: true, ok: false, mensaje: 'Conectando con el torneo…' }); aurea.pollSoon(1500); }
 });

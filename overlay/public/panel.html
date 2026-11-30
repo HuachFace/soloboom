@@ -73,7 +73,7 @@
 
   <div class="box resumen">
     <div><div class="k">Rango</div><div class="v" id="rRango">—</div></div>
-    <div><div class="k">LP hoy</div><div class="v" id="rHoy">0</div></div>
+    <div><div class="k" id="rHoyLabel">LP hoy</div><div class="v" id="rHoy">0</div></div>
     <div><div class="k">Racha</div><div class="v" id="rRacha">—</div></div>
   </div>
 
@@ -82,7 +82,7 @@
       <button id="btnUndo">↶ Deshacer</button>
       <button id="btnDia">☀ Nuevo día</button>
     </div>
-    <div class="hint">Aprieta <b>Nuevo día</b> al empezar cada stream: deja en 0 el LP, las V/D y la racha.</div>
+    <div class="hint">Aprieta <b>Nuevo día</b> al empezar cada stream para reiniciar tus contadores locales. La tarjeta usa Aurea si LoL está cerrado en este PC.</div>
     <div class="msg" id="msg"></div>
   </div>
 
@@ -415,13 +415,15 @@
     const r = s.ranking || {};
     const filas = r.filas || [];
     const yo = r.yo && filas.find((f) => norm(f.nombre) === norm(r.yo));
+    const campo = r.auto ? 'valor' : 'lp', of = s.oficial;
+    const partidos = of?.activo && [of.wins, of.losses].every((n) => Number.isInteger(n) && n >= 0) ? of.wins + of.losses : null;
     const disp = {
       sTabla: !!yo,
-      sBrechas: !!yo && filas.some((f) => f.pos !== yo.pos),
+      sBrechas: !!yo && Number.isFinite(yo[campo]) && filas.some((f) => f.pos !== yo.pos && Number.isFinite(f[campo])),
       sAvance: true,
       sSeg: ((s.seguidores || {}).nuevos || 0) > 0,
       sSubs: ((s.subs || {}).actuales || 0) > 0,
-      sResumen: (s.historial || []).some((p) => p.tipo === 'victoria' || p.tipo === 'derrota'),
+      sResumen: partidos === null ? (s.historial || []).some((p) => p.tipo === 'victoria' || p.tipo === 'derrota') : partidos > 0,
     };
     ((s.widget || {}).ocultas || []).forEach((id) => { disp[id] = false; });
     return disp;
@@ -582,9 +584,12 @@
   }
   function render(s) {
     estado = s;
-    $('rRango').textContent = s.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (s.division ? `${s.tier} ${s.division}` : s.tier) + ` · ${s.lp}`;
-    $('rHoy').textContent = (s.lpHoy > 0 ? '+' : '') + s.lpHoy;
-    $('rHoy').className = 'v ' + (s.lpHoy > 0 ? 'pos' : s.lpHoy < 0 ? 'neg' : '');
+    const rango = s.rangoVisible || s;
+    $('rRango').textContent = rango.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (rango.division ? `${rango.tier} ${rango.division}` : rango.tier) + ` · ${rango.lp}`;
+    const lpSesion = s.sesionVisible?.lp ?? s.lpHoy;
+    $('rHoyLabel').textContent = s.sesionVisible ? 'LP sesión' : 'LP hoy';
+    $('rHoy').textContent = (lpSesion > 0 ? '+' : '') + lpSesion;
+    $('rHoy').className = 'v ' + (lpSesion > 0 ? 'pos' : lpSesion < 0 ? 'neg' : '');
     $('rRacha').textContent = s.racha > 0 ? `🔥 ${s.racha}V` : s.racha <= -3 ? `💀 ${-s.racha}D` : s.racha < 0 ? `🧊 ${-s.racha}D` : '—';
 
     const sub = s.subs || { actuales: 0, metas: [] };
@@ -634,12 +639,14 @@
     else { dot('dOficial', of.ok ? 'on' : 'err'); $('tOficial').textContent = 'Torneo oficial: ' + (of.mensaje || '—') + (of.ts ? ' · ' + hace(of.ts) : ''); }
     if (of && of.nombre) {
       const pos = of.groupPlace ?? of.place;
+      const general = of.place ? `#${of.place}${of.total ? ' de ' + of.total : ''}` : 'sin posición aún';
       const filasOf = [
         ['Jugador', `${of.nombre}${of.grupo ? ' · ' + of.grupo : ''}`],
-        ['Posición', pos ? `#${pos}${of.total ? ' de ' + of.total : ''}${of.place && of.groupPlace ? ' (general #' + of.place + ')' : ''}` : 'sin posición aún'],
+        ['Puesto general', general],
+        ...(of.groupPlace ? [[of.grupo ? `Puesto en ${of.grupo}` : 'Puesto en la categoría', `#${of.groupPlace}`]] : []),
         ['Rango oficial', of.rankName ? `${of.rankName}${typeof of.lp === 'number' ? ' · ' + of.lp + ' LP' : ''}` : '—'],
         ['Torneo', `${of.wins || 0}V · ${of.losses || 0}D`],
-        ['Hoy (sesión)', of.session ? `${of.session.wins}V · ${of.session.losses}D · ${of.session.lp} LP` : '—'],
+        ['Sesión', s.sesionAurea ? `${s.sesionAurea.wins}V · ${s.sesionAurea.losses}D · ${s.sesionAurea.lp} LP` : '—'],
         ['Días restantes', of.daysLeft ?? '—'],
       ];
       $('ofDatos').replaceChildren(...filasOf.map(([k, v]) => { const d = document.createElement('div'); const l = document.createElement('div'); l.className = 'k'; l.style.cssText = 'font-size:11px;color:var(--tenue)'; l.textContent = k; const b = document.createElement('b'); b.textContent = v; d.append(l, b); return d; }));

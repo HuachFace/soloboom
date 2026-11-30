@@ -356,7 +356,7 @@
     </div>
 
     <div class="col hoy" id="hoyCol">
-      <div class="label">Hoy</div>
+      <div class="label" id="hoyLabel">Hoy</div>
       <div class="valor" id="lphoy">0 LP</div>
       <div class="vd"><span class="v" id="v">0V</span><span class="p">•</span><span class="d" id="d">0D</span></div>
     </div>
@@ -785,31 +785,35 @@
   }
 
   function render(s) {
+    const rango = s.rangoVisible || s;
     const k = escalaUrl || s.escala || 1;
     $('escala').style.transform = `scale(${k})`;
     document.body.style.padding = `${26 * k}px ${10 * k}px ${10 * k}px`; // el margen crece con la tarjeta para que nada se corte
-    document.documentElement.style.setProperty('--tier', s.sinRango ? '#8a90a0' : (TIER_COLORS[s.tier] || '#3ddc84'));
-    pintarMarco(s);
+    document.documentElement.style.setProperty('--tier', rango.sinRango ? '#8a90a0' : (TIER_COLORS[rango.tier] || '#3ddc84'));
+    pintarMarco(rango);
     $('jugador').textContent = s.jugador;
     $('tabla').textContent = s.tabla || 'SoloBoom 6';
     $('sponsor').textContent = s.sponsor || '';
     $('sponsor').style.display = s.sponsor ? '' : 'none';
 
-    const liga = s.division ? `${capital(s.tier)} ${s.division}` : capital(s.tier);
-    $('tier').textContent = s.sinRango ? (s.clasificacion != null ? `En clasificación · ${s.clasificacion}/5` : 'En clasificación') : liga;
-    $('lpWrap').style.display = s.sinRango ? 'none' : '';
-    $('emblema').classList.toggle('sin', !!s.sinRango);
-    const archivo = EMBLEMAS[s.tier];
+    const liga = rango.division ? `${capital(rango.tier)} ${rango.division}` : capital(rango.tier);
+    $('tier').textContent = rango.sinRango ? (s.clasificacion != null ? `En clasificación · ${s.clasificacion}/5` : 'En clasificación') : liga;
+    $('lpWrap').style.display = rango.sinRango ? 'none' : '';
+    $('emblema').classList.toggle('sin', !!rango.sinRango);
+    const archivo = EMBLEMAS[rango.tier];
     if (archivo && !$('emblemaImg').src.endsWith(archivo)) $('emblemaImg').src = '/emblemas/' + archivo;
-    $('barraWrap').style.display = s.division && !s.sinRango ? '' : 'none';
-    $('barra').style.width = Math.max(0, Math.min(100, s.lp)) + '%';
-    $('falta').textContent = Math.max(1, 100 - s.lp); // LP para la siguiente división (Diamante I → Maestro también)
-    animateNumber('lp', $('lp'), s.lp, (v) => `${v} LP`);
+    $('barraWrap').style.display = rango.division && !rango.sinRango ? '' : 'none';
+    $('barra').style.width = Math.max(0, Math.min(100, rango.lp)) + '%';
+    $('falta').textContent = Math.max(1, 100 - rango.lp); // LP para la siguiente división (Diamante I → Maestro también)
+    animateNumber('lp', $('lp'), rango.lp, (v) => `${v} LP`);
 
-    const h = $('lphoy');
-    h.className = 'valor ' + (s.lpHoy > 0 ? 'pos' : s.lpHoy < 0 ? 'neg' : '');
-    animateNumber('lphoy', h, s.lpHoy, (v) => `${signed(v)} LP`);
-    $('v').textContent = `${s.victoriasHoy}V`; $('d').textContent = `${s.derrotasHoy}D`;
+    const h = $('lphoy'), sesion = s.sesionVisible;
+    const lpSesion = sesion?.lp ?? s.lpHoy;
+    $('hoyLabel').textContent = sesion ? 'Sesión' : 'Hoy';
+    h.className = 'valor ' + (lpSesion > 0 ? 'pos' : lpSesion < 0 ? 'neg' : '');
+    animateNumber('lphoy', h, lpSesion, (v) => `${signed(v)} LP`);
+    $('v').textContent = `${sesion?.wins ?? s.victoriasHoy}V`;
+    $('d').textContent = `${sesion?.losses ?? s.derrotasHoy}D`;
 
     // Racha: 3+ victorias = fuego dorado · 3+ derrotas = calavera en rojo
     const rv = $('rachaval'), rt = $('rachatxt'), r = s.racha;
@@ -843,7 +847,7 @@
       pop.style.left = h.parentElement.offsetLeft + 16 + 'px';
       restart(pop, 'go');
       flash(malo ? 'lose' : 'win');
-      if (c.tipo === 'ascenso') animAscenso(liga, TIER_COLORS[s.tier] || '#3ddc84');
+      if (c.tipo === 'ascenso') animAscenso(liga, TIER_COLORS[rango.tier] || '#3ddc84');
       if (c.tipo === 'descenso') animDescenso(liga);
     }
     prev = s;

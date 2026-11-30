@@ -223,7 +223,7 @@
     <section class="slide" data-titulo="Resumen del torneo" id="sResumen">
       <div class="re-grid">
         <div class="re-c"><div class="label">Partidas</div><div class="re-v num" id="rePartidas">0</div><div class="re-s" id="reVD"></div></div>
-        <div class="re-c"><div class="label">Winrate</div><div class="re-v num" id="reWR">—</div><div class="re-s">en el torneo</div></div>
+        <div class="re-c"><div class="label">Winrate</div><div class="re-v num" id="reWR">—</div><div class="re-s" id="reWRFuente"></div></div>
         <div class="re-c"><div class="label">Mejor campeón</div><div class="re-v" id="reCamp">—</div><div class="re-s" id="reCampS"></div></div>
         <div class="re-c"><div class="label" id="rePentaL">Pentakills</div><div class="re-v num" id="rePenta">0</div><div class="re-s" id="rePentaS">en el torneo</div></div>
       </div>
@@ -274,14 +274,20 @@
   let graficoPrevio;
   function pintarAvance(s) {
     const h = (s.historial || []).filter((p) => typeof p.valor === 'number');
+    const primera = h[1];
+    if (h[0]?.tipo === 'inicio' && ['victoria', 'derrota'].includes(primera?.tipo) && Number.isFinite(primera.delta)) {
+      // El primer resultado medido fija el punto de partida, incluso si hubo un rango provisional.
+      const valor = primera.valor - primera.delta;
+      if (valor >= 0 && valor !== h[0].valor) h[0] = { ...h[0], valor, rango: nombreDeValor(valor) };
+    }
     const juegos = h.filter((p) => p.tipo === 'victoria' || p.tipo === 'derrota');
     const ini = h[0], fin = h[h.length - 1];
     const total = ini && fin ? fin.valor - ini.valor : 0;
     $('avTotal').innerHTML = `${total > 0 ? '+' : ''}${total}<small>LP</small>`;
     $('avTotal').style.color = total > 0 ? 'var(--verde)' : total < 0 ? 'var(--rojo)' : 'var(--texto)';
     $('avLiga').innerHTML = s.sinRango ? 'En clasificación' : `${ligaTexto(s)}<br><span>${s.lp} LP</span>`;
-    $('avInicio').textContent = ini ? `Inicio: ${ligaTexto(ini)}` : '';
-    $('avPartidas').textContent = `${juegos.length} ${juegos.length === 1 ? 'partida' : 'partidas'}`;
+    $('avInicio').textContent = ini ? `Inicio: ${ini.rango || ligaTexto(ini)}` : '';
+    $('avPartidas').textContent = `${juegos.length} ${juegos.length === 1 ? 'partida registrada' : 'partidas registradas'}`;
 
     const g = $('grafico');
     if (h.length < 2) { g.style.display = 'none'; $('avVacio').style.display = ''; return; }
@@ -382,8 +388,11 @@
       hayBrechas = false;
       return false;
     }
-    const firma = JSON.stringify([nombre, filas]);
+    const firma = JSON.stringify([nombre, t.auto, t.tabla, filas]);
     if (tablaPrevia?.firma === firma) return true;
+    const titulo = t.auto && t.tabla ? `Posición · ${t.tabla}` : 'Posición';
+    $('sTabla').dataset.titulo = titulo;
+    if (actual === 'sTabla') $('titulo').textContent = titulo;
     const yo = filas[i];
     const previa = tablaPrevia?.nombre === nombre ? (movimientoTabla?.desde || tablaPrevia) : null;
     const cambio = previa ? previa.pos - yo.pos : 0;
@@ -413,14 +422,17 @@
         fila.innerHTML = '<span class="p"></span><span class="ta-identidad"><span class="n"></span><span class="ta-mov" hidden></span></span><span class="l num"><span></span><small>LP</small></span>';
         ponerPuesto(fila, r.pos);
         fila.querySelector('.n').textContent = r.nombre;
-        fila.querySelector('.l span').textContent = r.lp;
+        fila.querySelector('.l span').textContent = Number.isFinite(r.lp) ? r.lp : '—';
+        fila.querySelector('.l small').textContent = r.rango ? `LP · ${r.rango}` : 'LP';
         return fila;
       }));
     }
-    const arriba = filas.slice(0, i).reverse().find((r) => r.pos < yo.pos);
-    const abajo = filas.slice(i + 1).find((r) => r.pos > yo.pos);
-    hayBrechas = !!(arriba || abajo);
-    if (hayBrechas) pintarBrechas(yo, arriba, abajo, filas, !!previa);
+    const campo = t.auto ? 'valor' : 'lp';
+    const comparables = filas.filter((r) => Number.isFinite(r[campo]));
+    const arriba = [...comparables].reverse().find((r) => r.pos < yo.pos);
+    const abajo = comparables.find((r) => r.pos > yo.pos);
+    hayBrechas = Number.isFinite(yo[campo]) && !!(arriba || abajo);
+    if (hayBrechas) pintarBrechas(yo, arriba, abajo, comparables, campo, !!previa);
     return true;
   }
   function ponerPuesto(fila, pos) {
@@ -463,7 +475,7 @@
       efecto.onfinish = () => { ponerPuesto(fila, numeracion); mostrarCambio(); };
     });
   }
-  function pintarBrechas(yo, arriba, abajo, filas, mismaPersona) {
+  function pintarBrechas(yo, arriba, abajo, filas, campo, mismaPersona) {
     const dentro = yo.pos <= 5;
     const corte = filas.find((r) => r.pos === (dentro ? 6 : 5));
     const principal = corte || arriba || abajo;
@@ -474,7 +486,7 @@
       for (const bloque of [hero, ...duelo.children]) anteriores.set(bloque.dataset.rival, { ...bloque.dataset });
     }
     const llenar = (bloque, rival, esCorte) => {
-      const delta = rival.lp - yo.lp, clave = norm(rival.nombre);
+      const delta = rival[campo] - yo[campo], clave = norm(rival.nombre);
       const antes = anteriores.get(clave);
       bloque.dataset.rival = clave;
       bloque.dataset.lp = delta;
@@ -573,27 +585,35 @@
 
   // ---------- 3. Resumen ----------
   function pintarResumen(s) {
-    const juegos = (s.historial || []).filter((p) => p.tipo === 'victoria' || p.tipo === 'derrota');
+    const oficial = s.oficial;
+    const hayOficial = oficial?.activo && [oficial.wins, oficial.losses].every((n) => Number.isInteger(n) && n >= 0);
+    const recientes = hayOficial ? (oficial.lastPlays || []).filter((p) => typeof p.win === 'boolean') : [];
+    const juegos = recientes?.length
+      ? [...recientes].reverse().map((p) => ({ campeon: p.champion, tipo: p.win ? 'victoria' : 'derrota' }))
+      : (s.historial || []).filter((p) => p.tipo === 'victoria' || p.tipo === 'derrota');
     const v = juegos.filter((p) => p.tipo === 'victoria').length, d = juegos.length - v;
-    $('rePartidas').textContent = juegos.length;
-    $('reVD').innerHTML = `${v}V · ${d}D`;
-    $('reWR').textContent = juegos.length ? Math.round((v / juegos.length) * 100) + '%' : '—';
-    $('reWR').style.color = !juegos.length ? '' : v / juegos.length >= .5 ? 'var(--verde)' : 'var(--rojo)';
+    const victorias = hayOficial ? oficial.wins : v, derrotas = hayOficial ? oficial.losses : d;
+    const total = victorias + derrotas;
+    $('rePartidas').textContent = total;
+    $('reVD').textContent = `${victorias}V · ${derrotas}D`;
+    $('reWR').textContent = total ? Math.round((victorias / total) * 100) + '%' : '—';
+    $('reWR').style.color = !total ? '' : victorias / total >= .5 ? 'var(--verde)' : 'var(--rojo)';
+    $('reWRFuente').textContent = hayOficial ? 'Aurea · torneo' : 'partidas registradas';
     const porCamp = {};
     juegos.forEach((p) => { if (!p.campeon) return; const c = porCamp[p.campeon] || (porCamp[p.campeon] = { v: 0, d: 0 }); p.tipo === 'victoria' ? c.v++ : c.d++; });
     const mejor = Object.entries(porCamp).sort((a, b) => (b[1].v - a[1].v) || ((b[1].v / (b[1].v + b[1].d)) - (a[1].v / (a[1].v + a[1].d))))[0];
     $('reCamp').textContent = mejor ? mejor[0] : '—';
-    $('reCampS').innerHTML = mejor ? `${mejor[1].v}V · ${mejor[1].d}D` : 'se calcula con las partidas';
+    $('reCampS').textContent = mejor ? `${mejor[1].v}V · ${mejor[1].d}D${recientes.length ? ' · recientes' : ''}` : 'se calcula con las partidas';
     if (s.pentakillsTorneo) {
-      $('rePentaL').textContent = 'Pentakills'; $('rePenta').textContent = s.pentakillsTorneo; $('rePentaS').textContent = 'en el torneo';
+      $('rePentaL').textContent = 'Pentakills'; $('rePenta').textContent = s.pentakillsTorneo; $('rePentaS').textContent = 'registradas';
       $('rePenta').style.color = 'var(--dorado)';
     } else { // sin pentakills: mejor racha de victorias del torneo
       let mejor = 0, actualR = 0;
       juegos.forEach((p) => { actualR = p.tipo === 'victoria' ? actualR + 1 : 0; mejor = Math.max(mejor, actualR); });
-      $('rePentaL').textContent = 'Mejor racha'; $('rePenta').textContent = mejor ? `${mejor}V` : '—'; $('rePentaS').textContent = 'victorias seguidas';
+      $('rePentaL').textContent = 'Mejor racha'; $('rePenta').textContent = mejor ? `${mejor}V` : '—'; $('rePentaS').textContent = recientes.length ? 'en partidas recientes' : 'victorias seguidas';
       $('rePenta').style.color = mejor >= 3 ? 'var(--dorado)' : '';
     }
-    return juegos.length > 0;
+    return total > 0;
   }
 
   // ---------- Carrusel ----------
