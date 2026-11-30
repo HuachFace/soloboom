@@ -2,7 +2,7 @@
 
 # Overlay SoloBoom
 
-Overlay para transmitir el **SoloBoom** (League of Legends) en OBS:
+Overlay para transmitir el **SoloBoom** (League of Legends) en OBS Studio o Streamlabs Desktop.
 
 - **Tarjeta de LP:** rango con su emblema, LP, LP del día, racha y K/D/A. Las kills, primeras sangres, muertes y multikills aparecen en tiempo real, y el LP se actualiza solo con la API oficial de Riot.
 - **Widget del torneo:** carrusel con posición, brechas de LP, avance en el torneo, seguidores, subs y resumen. La guía explica cómo [cargar la tabla y mostrar las brechas](overlay/LEEME.md#posición-y-brechas-de-lp).
@@ -32,7 +32,7 @@ Abre **[PROMPT-PARA-TU-IA.txt](PROMPT-PARA-TU-IA.txt)**, copia todo el texto y p
    | Qué | Cómo |
    |---|---|
    | Tarjeta de LP | Fuentes → **+** → *Navegador* · URL `http://localhost:3000/lp` · Ancho **1240** · Alto **240** · marcar *Controlar audio mediante OBS* |
-   | Panel de control | Menú *Docks* → *Docks de navegador personalizados* · Nombre `SoloBoom` · URL `http://localhost:3000/panel` |
+   | Panel de control | En OBS Studio, *Docks* → *Docks de navegador personalizados* · Nombre `SoloBoom` · URL `http://localhost:3000/panel`. En Streamlabs Desktop, abre esa URL en tu navegador. |
    | Widget del torneo (opcional) | Fuente *Navegador* · URL `http://localhost:3000/torneo` · Ancho **680** · Alto **400** |
 
 6. **En el panel:**
@@ -43,4 +43,6 @@ La guía completa, con la solución a problemas comunes, está en **[overlay/LEE
 
 ## Actualizaciones
 
-Cada vez que abres `iniciar.bat`, el overlay instala las actualizaciones disponibles en la rama `estable`. Los cambios nuevos se prueban primero en `main`. La carpeta `overlay\data` conserva tu clave de Riot, tu rango y tu historial.
+Si abres `iniciar.bat` con la aplicación de streaming cerrada, el overlay instala las actualizaciones disponibles en la rama `estable`. Los cambios nuevos se prueban primero en `main`. La carpeta `overlay\data` conserva tu clave de Riot, tu rango y tu historial.
+
+Para dejarlo funcionando en segundo plano, ejecuta una vez **`activar-automatico.bat`** desde tu carpeta del overlay. Windows lo abrirá al iniciar sesión y revisará GitHub cada hora. Las actualizaciones esperan a que cierres OBS Studio o Streamlabs Desktop. [Pasos para activar el modo automático](overlay/LEEME.md#modo-automático-en-windows).

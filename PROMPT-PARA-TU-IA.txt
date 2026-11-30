@@ -8,14 +8,14 @@ https://github.com/HuachFace/soloboom
 Si puedes abrir links, lee esa página y el archivo overlay/LEEME.md del repositorio. Si no puedes, usa los pasos de abajo.
 
 NO tienes que programar, modificar ni rehacer nada. Solo ayúdame a instalarlo y a resolver problemas si aparecen.
-Mi PC es Windows y transmito con OBS Studio.
+Mi PC es Windows. Pregúntame si uso OBS Studio o Streamlabs Desktop.
 
 QUÉ ES EL OVERLAY
-- Funciona con un programa pequeño que corre en mi PC (Node.js). Se inicia con doble clic en "iniciar.bat" y su ventana negra tiene que quedar abierta mientras transmito.
+- Funciona con un programa pequeño que corre en mi PC (Node.js). En modo manual, abro "iniciar.bat" y dejo su ventana abierta mientras transmito.
 - Muestra en OBS una tarjeta con mi rango, LP, LP del día, racha y K/D/A. Las kills, muertes y multikills aparecen en tiempo real.
 - Las kills se leen de la API oficial "Live Client Data" que el propio LoL abre en mi PC durante la partida (https://127.0.0.1:2999). Es de solo lectura y no toca el juego.
 - El LP se actualiza solo con la API oficial de Riot (developer.riotgames.com), con una clave que vence cada 24 horas y que se pega en el panel.
-- Cada vez que abro iniciar.bat, el overlay instala las actualizaciones disponibles en la rama estable de GitHub y conserva mis datos.
+- Si abro iniciar.bat con la aplicación de streaming cerrada, el overlay instala las actualizaciones disponibles en la rama estable de GitHub y conserva mis datos.
 
 PASOS (guíame de a uno y espera a que te confirme antes de seguir)
 1. Instalar Node.js versión LTS desde https://nodejs.org con las opciones por defecto.
@@ -29,6 +29,7 @@ PASOS (guíame de a uno y espera a que te confirme antes de seguir)
 5. En OBS, agregar el panel de control: menú "Docks" → "Docks de navegador personalizados…":
    - Nombre: SoloBoom
    - URL: http://localhost:3000/panel
+   - Si uso Streamlabs Desktop, agregar la tarjeta y el widget como "Fuente de navegador" con las mismas URL y abrir el panel en mi navegador habitual.
 6. (Opcional) Widget del torneo: Fuentes → "+" → "Navegador", URL http://localhost:3000/torneo, ancho 680, alto 400.
 7. Probar: en el panel, abrir "Probar alertas" y apretar "Kill"; la tarjeta debe mostrar la animación. Después, con el LoL cerrado, doble clic en "simular-partida.bat" para ver una partida simulada.
 8. En el panel, abrir "Corregir datos" y poner mi nombre y mi tabla (ej. "SoloBoom 6 · LAS").
@@ -44,11 +45,15 @@ WIDGET DEL TORNEO (opcional)
 - Para ver la brecha con el Top 5, agrego la fila del #5 si estoy fuera del Top 5 o la del #6 si ya estoy dentro. Pulso "Actualizar tabla".
 - En "Widget del torneo (carrusel)" puedo ir directo a "Posición" o "Brechas LP", si aparecen, y ajustar la duración de las pantallas.
 
+MODO AUTOMÁTICO (opcional)
+- Con mi aplicación de streaming y el servidor cerrados, ejecuto "activar-automatico.bat" una vez en mi carpeta del overlay. Si el archivo todavía no aparece, abro "iniciar.bat" para bajar la actualización y luego cierro su ventana antes de activar el modo automático.
+- Windows abrirá el overlay al iniciar mi sesión y consultará la rama estable cada hora. Si OBS Studio o Streamlabs Desktop está abierto, la instalación espera a que lo cierre.
+
 COSAS IMPORTANTES
 - No me pidas que te pegue mi clave de Riot en el chat: se pega directo en el panel.
 - No me pidas que comparta el archivo data\config.json.
-- Cada día antes de transmitir: abrir iniciar.bat, apretar "☀ Nuevo día" en el panel y, si venció, pegar una clave nueva de Riot.
-- Si la tarjeta no se actualiza en OBS: propiedades de la fuente → "Actualizar caché de la página actual".
+- Cada día antes de transmitir: comprobar que el panel diga "Servidor conectado", apretar "☀ Nuevo día" y, si venció, pegar una clave nueva de Riot. En modo manual, abrir primero iniciar.bat.
+- Las fuentes se recargan al detectar una versión nueva. Si siguen abiertas desde una versión anterior a esta función, basta con volver a abrir la aplicación de streaming una vez.
 - Si algo falla, pídeme una foto o el texto exacto de la ventana negra de iniciar.bat o del panel, y ayúdame a partir de eso.
 
 Empecemos por el paso 1.

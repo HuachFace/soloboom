@@ -789,6 +789,13 @@ setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 const ROUTES = { '/': '/panel.html', '/panel': '/panel.html', '/lp': '/lp.html', '/vista-previa': '/vista-previa.html', '/torneo': '/torneo.html' };
+const versionWeb = (() => {
+  const hash = require('node:crypto').createHash('sha256');
+  for (const file of ['version.txt', 'server.js', 'public/recargar.js', ...new Set(Object.values(ROUTES).map((p) => 'public' + p))]) {
+    try { hash.update(fs.readFileSync(path.join(ROOT, file))); } catch {}
+  }
+  return hash.digest('hex');
+})();
 
 function sendJson(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -820,6 +827,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (p === '/api/estado' && req.method === 'GET') return sendJson(res, 200, state);
+  if (p === '/api/version' && req.method === 'GET') return sendJson(res, 200, { version: versionWeb });
   if (p === '/api/config' && req.method === 'GET') {
     // La clave nunca se manda completa al navegador
     return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES), aureaSlug: config.aureaSlug, aureaActivo: config.aureaActivo, rivalesAuto: config.rivalesAuto });
@@ -844,7 +852,11 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('No encontrado'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', ...SEGURIDAD });
+    const extension = path.extname(file);
+    if (extension === '.html') {
+      data = data.toString('utf8').replace('</body>', `<script src="/recargar.js" data-version="${versionWeb}" defer></script>\n</body>`);
+    }
+    res.writeHead(200, { 'Content-Type': MIME[extension] || 'application/octet-stream', 'Cache-Control': 'no-store', ...SEGURIDAD });
     res.end(data);
   });
 });

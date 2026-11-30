@@ -14,7 +14,7 @@ Una tarjeta para el stream que muestra el rango, el LP, el LP del día, la racha
 
 ## 2. Conectar a OBS (una sola vez)
 
-Con la ventana de `iniciar.bat` abierta:
+Con el servidor conectado, ya sea por `iniciar.bat` o en modo automático:
 
 **Tarjeta de LP**
 1. En *Fuentes*, haz clic en **+** → **Navegador** → ponle de nombre `Tarjeta LP` → *Aceptar*.
@@ -35,7 +35,7 @@ Con la ventana de `iniciar.bat` abierta:
 1. En el panel, abre **Probar alertas** y aprieta **Kill** o **¡PENTAKILL!**. La tarjeta en OBS tiene que mostrar el evento.
 2. Con el LoL cerrado, haz doble clic en **`simular-partida.bat`**. Simula una partida completa y la tarjeta muestra cada kill en vivo.
 
-> Si la tarjeta no cambia, haz clic derecho en la fuente → *Propiedades* → **Actualizar caché de la página actual**.
+> Las fuentes del overlay se recargan al detectar una versión nueva. Si usas Streamlabs Desktop, agrega las mismas URL como **Fuentes de navegador** y abre el panel en tu navegador. Si una fuente quedó abierta desde antes de esta versión, vuelve a abrir la aplicación de streaming una vez.
 
 ### Widget del torneo (opcional, va sobre el mapa)
 
@@ -89,11 +89,21 @@ El punto de "Riot" en el panel se pone verde y la tarjeta muestra tu rango real.
 
 ## Actualizaciones automáticas
 
-Cada vez que abres `iniciar.bat`, el overlay busca una versión nueva en la rama `estable` de GitHub y la instala sola. La carpeta `data` conserva tu clave de Riot, tu rango y tu historial. Si estás sin internet, arranca con la versión que tienes.
+Cada vez que abres `iniciar.bat` con OBS Studio y Streamlabs Desktop cerrados, el overlay busca una versión nueva en la rama `estable` de GitHub. La carpeta `data` conserva tu clave de Riot, tu rango y tu historial. Si estás sin internet, arranca con la versión que tienes.
+
+### Modo automático en Windows
+
+1. Cierra OBS Studio o Streamlabs Desktop y la ventana de `iniciar.bat` si está abierta.
+2. Si todavía falta `activar-automatico.bat` en tu carpeta del overlay, abre `iniciar.bat` para descargar esta versión. Después vuelve a cerrar su ventana.
+3. Haz doble clic en **`activar-automatico.bat`** desde tu carpeta habitual del overlay. Cuando confirme la activación, cierra esa ventana y abre tu aplicación de streaming.
+
+Windows inicia el overlay en segundo plano al iniciar tu sesión y lo vuelve a abrir si se cierra. Consulta la rama `estable` aproximadamente cada hora. Si encuentra una versión nueva mientras OBS Studio o Streamlabs Desktop está abierto, espera a que cierres la aplicación. Luego instala la actualización y reinicia el servidor. Al volver a abrir tu aplicación de streaming, las fuentes cargan la versión nueva. Las fuentes del overlay que estén abiertas en un navegador también se recargan al detectar el cambio.
+
+La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El registro está en `data\automatico.log`.
 
 ## 4. Cada día antes de transmitir
 
-1. Abre **`iniciar.bat`** y déjalo abierto todo el stream.
+1. Si usas el modo automático, comprueba en el panel que diga **Servidor conectado**. En modo manual, abre **`iniciar.bat`** y déjalo abierto todo el stream.
 2. En el panel, aprieta **☀ Nuevo día**: deja en 0 el LP de hoy, las V/D y la racha.
 3. Si la clave de Riot venció, pega una nueva.
 
@@ -131,10 +141,10 @@ Si la API de Riot falla, en **Registrar partida a mano** se puede anotar la part
 
 | Problema | Solución |
 |---|---|
-| La tarjeta dice "SIN CONEXIÓN CON EL SERVIDOR" | La ventana de `iniciar.bat` está cerrada. Ábrela. |
+| La tarjeta dice "SIN CONEXIÓN CON EL SERVIDOR" | En modo automático, espera un momento y revisa `data\automatico.log`. En modo manual, abre `iniciar.bat`. |
 | "El puerto 3000 ya está en uso" | Ya hay otra ventana de `iniciar.bat` abierta. Cierra una. |
 | El punto de Riot está rojo | Lee el mensaje del panel. Casi siempre es la clave vencida o un Riot ID mal escrito. |
-| Las kills no aparecen en partida | Revisa que `iniciar.bat` esté abierto. Las kills solo se leen en partidas reales, no en la repetición. |
+| Las kills no aparecen en partida | Revisa que el panel diga **Servidor conectado**. Las kills se leen durante una partida real. |
 | La tarjeta no cambia en OBS | Propiedades de la fuente → *Actualizar caché de la página actual*. |
 
 No compartas el archivo `data\config.json`: ahí queda guardada tu clave de Riot.

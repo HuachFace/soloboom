@@ -1,45 +1,118 @@
-# Actualizacion automatica del overlay SoloBoom.
-# Revisa si hay una version nueva en GitHub y, si la hay, reemplaza los archivos.
-# NUNCA toca la carpeta "data" (clave de Riot, rango, historial) ni iniciar.bat.
-# Si no hay internet o algo falla, no hace nada y el overlay arranca con la version actual.
+# Las actualizaciones siempre se descargan de la rama estable.
+function Get-SoloBoomPort {
+    if ($env:PORT -as [int]) { return [int]$env:PORT }
+    try {
+        $config = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'data\config.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+        if ($config.port -as [int]) { return [int]$config.port }
+    } catch {}
+    return 3000
+}
 
-$ErrorActionPreference = 'Stop'
-$repo = 'HuachFace/soloboom'
-$rama = 'estable'  # tu amigo solo recibe lo que se aprueba y se pasa a esta rama
-$aqui = $PSScriptRoot
-$archivoVersion = Join-Path $aqui 'version.txt'
+function Test-SoloBoomStreamingApp {
+    return [bool](Get-Process -Name 'obs64', 'obs32', 'obs', 'Streamlabs Desktop', 'Streamlabs OBS' -ErrorAction SilentlyContinue)
+}
 
-try {
+function Get-SoloBoomVersion {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $info = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/commits/$rama" -Headers @{ 'User-Agent' = 'soloboom-overlay' } -TimeoutSec 8
-    $nueva = $info.sha
-    $actual = if (Test-Path $archivoVersion) { (Get-Content $archivoVersion -Raw).Trim() } else { '' }
+    $info = Invoke-RestMethod -Uri 'https://api.github.com/repos/HuachFace/soloboom/commits/estable' -Headers @{ 'User-Agent' = 'soloboom-overlay'; 'Cache-Control' = 'no-cache' } -TimeoutSec 8 -ErrorAction Stop
+    if ($info.sha -notmatch '^[a-f0-9]{40}$') { throw 'GitHub no devolvio una version valida.' }
+    return $info.sha
+}
 
-    if ($nueva -eq $actual) {
-        Write-Host '  Overlay al dia.'
-        exit 0
+function Get-SoloBoomInstalledVersion {
+    $file = Join-Path $PSScriptRoot 'version.txt'
+    if (Test-Path -LiteralPath $file) { return (Get-Content -LiteralPath $file -Raw).Trim() }
+    return ''
+}
+
+function Remove-SoloBoomStage($stage) {
+    $parent = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')
+    if ($stage -and ([IO.Path]::GetDirectoryName($stage) -eq $parent) -and ([IO.Path]::GetFileName($stage) -match '^soloboom-update-[a-f0-9]{32}$')) {
+        Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
     }
-
-    Write-Host '  Hay una version nueva del overlay. Descargando...'
-    $tmp = Join-Path $env:TEMP ('soloboom-update-' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $tmp | Out-Null
-    $zip = Join-Path $tmp 'overlay.zip'
-    Invoke-WebRequest -Uri "https://codeload.github.com/$repo/zip/refs/heads/$rama" -OutFile $zip -UseBasicParsing -TimeoutSec 60
-    Expand-Archive -Path $zip -DestinationPath $tmp -Force
-
-    $origen = Get-ChildItem -Path $tmp -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'overlay\server.js') } | Select-Object -First 1
-    if (-not $origen) { throw 'El archivo descargado no tiene la carpeta overlay.' }
-    $origenOverlay = Join-Path $origen.FullName 'overlay'
-
-    # copia todo menos data\ e iniciar.bat (iniciar.bat se esta ejecutando en este momento)
-    robocopy $origenOverlay $aqui /E /XD data /XF iniciar.bat /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "No se pudieron copiar los archivos (codigo $LASTEXITCODE)." }
-
-    Set-Content -Path $archivoVersion -Value $nueva -Encoding ASCII
-    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-    Write-Host '  Overlay actualizado a la ultima version.'
 }
-catch {
-    Write-Host "  No se pudo buscar actualizaciones (se usa la version actual): $($_.Exception.Message)"
+
+function Get-SoloBoomUpdate([string]$version) {
+    if ($version -notmatch '^[a-f0-9]{40}$') { throw 'Version invalida.' }
+    $ProgressPreference = 'SilentlyContinue'
+    $stage = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) ('soloboom-update-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
+    try {
+        $zip = Join-Path $stage 'overlay.zip'
+        Invoke-WebRequest -Uri "https://codeload.github.com/HuachFace/soloboom/zip/$version" -OutFile $zip -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop
+        Expand-Archive -LiteralPath $zip -DestinationPath $stage -ErrorAction Stop
+        $source = Join-Path $stage "soloboom-$version\overlay"
+        foreach ($file in 'server.js','public\lp.html','public\panel.html','public\torneo.html','actualizar.ps1') {
+            if (-not (Test-Path -LiteralPath (Join-Path $source $file) -PathType Leaf)) { throw "Falta $file en la descarga." }
+        }
+        & node --check (Join-Path $source 'server.js')
+        if ($LASTEXITCODE -ne 0) { throw 'El servidor descargado no pasa la revision de sintaxis.' }
+        return [pscustomobject]@{ Stage = $stage; Source = $source; Version = $version }
+    } catch {
+        Remove-SoloBoomStage $stage
+        throw
+    }
 }
-exit 0
+
+function Install-SoloBoomUpdate($update) {
+    $root = $PSScriptRoot
+    $backup = Join-Path $update.Stage 'respaldo'
+    $files = Get-ChildItem -LiteralPath $update.Source -File -Recurse -Force | ForEach-Object {
+        $rel = $_.FullName.Substring($update.Source.Length + 1)
+        if ($rel -notmatch '^(data([\\/]|$)|iniciar\.bat$|version\.txt$)') {
+            [pscustomobject]@{ Relative = $rel; Source = $_.FullName; Target = Join-Path $root $rel }
+        }
+    }
+    $versionFile = Join-Path $root 'version.txt'
+    $copied = [System.Collections.Generic.List[object]]::new()
+    $oldVersion = Get-SoloBoomInstalledVersion
+    try {
+        foreach ($file in $files) {
+            $saved = Join-Path $backup $file.Relative
+            if (Test-Path -LiteralPath $file.Target -PathType Container) { throw "Se esperaba un archivo: $($file.Relative)." }
+            if (Test-Path -LiteralPath $file.Target -PathType Leaf) {
+                New-Item -ItemType Directory -Path (Split-Path $saved) -Force -ErrorAction Stop | Out-Null
+                Copy-Item -LiteralPath $file.Target -Destination $saved -ErrorAction Stop
+            }
+            $copied.Add($file)
+            New-Item -ItemType Directory -Path (Split-Path $file.Target) -Force -ErrorAction Stop | Out-Null
+            Copy-Item -LiteralPath $file.Source -Destination $file.Target -Force -ErrorAction Stop
+        }
+        Set-Content -LiteralPath $versionFile -Value $update.Version -Encoding ASCII -ErrorAction Stop
+    } catch {
+        foreach ($file in $copied) {
+            $saved = Join-Path $backup $file.Relative
+            if (Test-Path -LiteralPath $saved -PathType Leaf) {
+                Copy-Item -LiteralPath $saved -Destination $file.Target -Force -ErrorAction Continue
+            } elseif (Test-Path -LiteralPath $file.Target -PathType Leaf) {
+                Remove-Item -LiteralPath $file.Target -Force -ErrorAction Continue
+            }
+        }
+        if ($oldVersion) { Set-Content -LiteralPath $versionFile -Value $oldVersion -Encoding ASCII -ErrorAction Continue }
+        elseif (Test-Path -LiteralPath $versionFile -PathType Leaf) { Remove-Item -LiteralPath $versionFile -ErrorAction Continue }
+        throw
+    }
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    $update = $null
+    try {
+        if ((Test-SoloBoomStreamingApp) -or (Get-NetTCPConnection -LocalPort (Get-SoloBoomPort) -State Listen -ErrorAction SilentlyContinue)) {
+            Write-Host '  La actualizacion espera a que cierres OBS Studio o Streamlabs Desktop y el overlay.'
+        } else {
+            $version = Get-SoloBoomVersion
+            if ($version -eq (Get-SoloBoomInstalledVersion)) { Write-Host '  Overlay al dia.' }
+            else {
+                $update = Get-SoloBoomUpdate $version
+                if (-not (Test-SoloBoomStreamingApp) -and -not (Get-NetTCPConnection -LocalPort (Get-SoloBoomPort) -State Listen -ErrorAction SilentlyContinue)) {
+                    Install-SoloBoomUpdate $update
+                    Write-Host '  Overlay actualizado a la ultima version.'
+                }
+            }
+        }
+    } catch {
+        Write-Host "  No se pudo actualizar el overlay: $($_.Exception.Message)"
+    } finally {
+        if ($update) { Remove-SoloBoomStage $update.Stage }
+    }
+}
