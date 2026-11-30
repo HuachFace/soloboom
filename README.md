@@ -14,7 +14,7 @@ Todo corre en el PC de quien transmite y **se actualiza solo** cada vez que se a
 
 ## ⬇️ Descargar
 
-**[Descargar el overlay (.zip)](https://github.com/HuachFace/soloboom/archive/refs/heads/main.zip)**
+**[Descargar el overlay (.zip)](https://github.com/HuachFace/soloboom/archive/refs/heads/estable.zip)**
 
 ## 🤖 ¿Quieres que una IA te guíe?
 
@@ -24,7 +24,7 @@ Abre **[PROMPT-PARA-TU-IA.txt](PROMPT-PARA-TU-IA.txt)**, copia todo el texto y p
 
 1. **Instala Node.js** (versión LTS): https://nodejs.org, con las opciones por defecto.
 2. **Descarga el zip** (link de arriba) → clic derecho → *Extraer todo…*
-3. Dentro de la carpeta `soloboom-main` hay una carpeta **`overlay`**. Cópiala a un lugar fijo, por ejemplo `Documentos\overlay`.
+3. Dentro de la carpeta `soloboom-estable` hay una carpeta **`overlay`**. Cópiala a un lugar fijo, por ejemplo `Documentos\overlay`.
 4. Abre **`overlay\iniciar.bat`** con doble clic. La ventana negra tiene que quedar abierta mientras transmites.
    - Si Windows muestra "Windows protegió su PC": *Más información* → *Ejecutar de todas formas*.
 5. **Configura OBS:**

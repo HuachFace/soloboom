@@ -19,8 +19,8 @@ QUÉ ES EL OVERLAY
 
 PASOS (guíame de a uno y espera a que te confirme antes de seguir)
 1. Instalar Node.js versión LTS desde https://nodejs.org con las opciones por defecto.
-2. Descargar el overlay: https://github.com/HuachFace/soloboom/archive/refs/heads/main.zip
-   Clic derecho en el zip → "Extraer todo…". Dentro de la carpeta "soloboom-main" hay una carpeta llamada "overlay": copiarla a un lugar fijo (por ejemplo Documentos\overlay). No ejecutar nada desde dentro del zip.
+2. Descargar el overlay: https://github.com/HuachFace/soloboom/archive/refs/heads/estable.zip
+   Clic derecho en el zip → "Extraer todo…". Dentro de la carpeta "soloboom-estable" hay una carpeta llamada "overlay": copiarla a un lugar fijo (por ejemplo Documentos\overlay). No ejecutar nada desde dentro del zip.
 3. Doble clic en "overlay\iniciar.bat". Se abre una ventana negra que dice "OVERLAY SOLOBOOM". Si Windows dice "Windows protegió su PC": "Más información" → "Ejecutar de todas formas".
 4. En OBS, agregar la tarjeta: Fuentes → "+" → "Navegador":
    - URL: http://localhost:3000/lp

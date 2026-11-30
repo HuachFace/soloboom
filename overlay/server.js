@@ -53,6 +53,7 @@ const SERVIDORES = {
 const DEFAULT_STATE = {
   jugador: 'Jugador',
   tabla: 'SoloBoom 6',
+  sponsor: 'Aurea.gg',  // texto del sponsor arriba a la derecha de la tarjeta (vacío = no se muestra)
   tier: 'ESMERALDA',
   division: 'IV',
   lp: 0,
@@ -176,6 +177,7 @@ function applyAction(a) {
       if (a.racha !== undefined) s.racha = clampInt(a.racha, -50, 50, s.racha);
       if (typeof a.jugador === 'string') s.jugador = a.jugador.slice(0, 32);
       if (typeof a.tabla === 'string') s.tabla = a.tabla.slice(0, 32);
+      if (typeof a.sponsor === 'string') s.sponsor = a.sponsor.trim().slice(0, 24);
       s.sinRango = false;
       s.ultimoCambio = null;
       // si todavía no hay partidas en el historial, la corrección pasa a ser el punto de partida

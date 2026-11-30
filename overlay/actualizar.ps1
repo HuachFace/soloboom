@@ -5,7 +5,7 @@
 
 $ErrorActionPreference = 'Stop'
 $repo = 'HuachFace/soloboom'
-$rama = 'main'
+$rama = 'estable'  # tu amigo solo recibe lo que se aprueba y se pasa a esta rama
 $aqui = $PSScriptRoot
 $archivoVersion = Join-Path $aqui 'version.txt'
 

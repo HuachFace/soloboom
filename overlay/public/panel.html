@@ -173,6 +173,7 @@
     <div class="grid2">
       <div><label>Nombre en el overlay</label><input id="fJugador" maxlength="32"></div>
       <div><label>Texto de la tabla</label><input id="fTabla" maxlength="32" placeholder="SoloBoom 6"></div>
+      <div style="grid-column: span 2"><label>Sponsor (arriba a la derecha de la tarjeta; vacío = no se muestra)</label><input id="fSponsor" maxlength="24" placeholder="Aurea.gg"></div>
     </div>
     <div class="sep"></div>
     <div class="grid2">
@@ -268,7 +269,7 @@
   });
   $('btnGuardar').onclick = async () => {
     const j = await accion({
-      tipo: 'corregir', jugador: $('fJugador').value, tabla: $('fTabla').value, tier: $('fTier').value, division: $('fDiv').value,
+      tipo: 'corregir', jugador: $('fJugador').value, tabla: $('fTabla').value, sponsor: $('fSponsor').value, tier: $('fTier').value, division: $('fDiv').value,
       lp: +$('fLp').value, lpHoy: +$('fHoy').value, victoriasHoy: +$('fV').value, derrotasHoy: +$('fD').value, racha: +$('fRacha').value,
     });
     if (j) aviso('Datos guardados.');
@@ -352,7 +353,7 @@
 
     if (document.activeElement !== $('escala')) { $('escala').value = s.escala || 1; $('escalaTxt').textContent = Math.round((s.escala || 1) * 100) + '%'; }
     if (!$('corregir').contains(document.activeElement)) {
-      $('fJugador').value = s.jugador; $('fTabla').value = s.tabla; $('fTier').value = s.tier; $('fDiv').value = s.division || 'IV';
+      $('fJugador').value = s.jugador; $('fTabla').value = s.tabla; $('fSponsor').value = s.sponsor ?? 'Aurea.gg'; $('fTier').value = s.tier; $('fDiv').value = s.division || 'IV';
       $('fDiv').disabled = !s.division; $('fLp').value = s.lp; $('fHoy').value = s.lpHoy; $('fV').value = s.victoriasHoy; $('fD').value = s.derrotasHoy; $('fRacha').value = s.racha;
     }
   }

@@ -79,6 +79,8 @@
   .col.jugador .nombre { overflow: hidden; text-overflow: ellipsis; }
   .label { line-height: 1.2; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; }
   .label.marca { color: var(--dorado); }
+  /* sponsor del torneo, sobre el borde superior derecho de la tarjeta */
+  .sponsor { position: absolute; top: -16px; right: 8px; z-index: 1; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--dorado); opacity: .9; pointer-events: none; }
   .nombre { font-size: 16px; line-height: 1.35; font-weight: 700; margin-top: 2px; white-space: nowrap; }
   .rango { line-height: 1.3; font-size: 12px; font-weight: 600; color: var(--tenue); margin-top: 2px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
   .rango b { color: var(--tier); font-weight: 700; }
@@ -367,6 +369,7 @@
 
     <div class="fx" id="fx"></div>
     <svg class="vuelta" id="vuelta" aria-hidden="true"><rect x="1" y="1" rx="10" ry="10" pathLength="100" style="width: calc(100% - 2px); height: calc(100% - 2px)"/></svg>
+    <div class="sponsor" id="sponsor">Aurea.gg</div>
     <div class="evpanel" id="evpanel"><div class="evtitulo" id="evtitulo"></div><div class="evsub" id="evsub"></div></div>
     <canvas class="chispas" id="chispas"></canvas>
     <div class="pop" id="pop"></div>
@@ -560,7 +563,7 @@
   function subirNumero(id, color) { const el = $(id); el.style.setProperty('--cnum', color); restart(el, 'sube'); }
   function popChico(texto, color) {
     const pk = $('popk'); pk.textContent = texto; pk.style.color = color;
-    pk.style.left = ($('partidaCol').offsetLeft + 16) + 'px';
+    pk.style.left = ($('partidaCol').offsetLeft + 8) + 'px';
     restart(pk, 'go');
   }
 
@@ -783,6 +786,8 @@
     pintarMarco(s);
     $('jugador').textContent = s.jugador;
     $('tabla').textContent = s.tabla || 'SoloBoom 6';
+    $('sponsor').textContent = s.sponsor || '';
+    $('sponsor').style.display = s.sponsor ? '' : 'none';
 
     const liga = s.division ? `${capital(s.tier)} ${s.division}` : capital(s.tier);
     $('tier').textContent = s.sinRango ? 'En clasificación' : liga;
