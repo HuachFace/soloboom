@@ -56,6 +56,24 @@
   .ta-row [aria-pressed="true"] { color: var(--amarillo); }
   button.activo { box-shadow: inset 0 0 0 2px var(--amarillo); }
   .sep { height: 8px; }
+  .btn-twitch { display: block; text-align: center; background: #9146ff; color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; text-decoration: none; width: 100%; margin-top: 6px; }
+  .btn-twitch.grande { font-size: 17px; padding: 13px; }
+  .tw-estado { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+  .tw-estado.ok { color: #4ade80; } .tw-estado.aviso { color: var(--amarillo); }
+  .paso { background: #0d1838; border: 1px solid var(--borde); border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+  .pasos { margin: 6px 0 4px; padding-left: 20px; font-size: 13px; color: #dfe6ff; } .pasos li { margin-bottom: 4px; } .pasos a { color: var(--amarillo); }
+  .copiar { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 6px 0; font-size: 12px; color: var(--tenue); }
+  .copiar button { padding: 4px 8px; font-size: 13px; text-align: left; background: #2a3b73; }
+  .copiar b { color: #fff; }
+  .memes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .meme { display: grid; grid-template-columns: 1fr 44px; gap: 4px; align-items: center; background: #0d1838; border: 1px solid var(--borde); border-radius: 8px; padding: 4px; }
+  .meme button { padding: 6px 6px; font-size: 13px; text-align: left; background: #2a3b73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meme input { padding: 4px; text-align: center; font-size: 13px; }
+  .meme small { grid-column: span 2; font-size: 11px; color: var(--tenue); padding-left: 4px; }
+  .meme.falta { opacity: .45; }
+  .rango-fila { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+  .rango-fila input[type=range] { padding: 0; accent-color: var(--amarillo); }
+  .rango-fila b { text-align: right; }
   @media (max-width: 360px) { .grid4, .pruebas { grid-template-columns: 1fr 1fr; } .resumen .v { font-size: 17px; } }
 </style>
 </head>
@@ -73,11 +91,14 @@
   </div>
 
   <div class="box" id="twCodigoBox" hidden style="border-color:#9146ff">
-    <label style="color:#fff;font-size:14px">Autoriza el overlay en Twitch</label>
-    <div class="hint" style="margin-top:4px">Abre el link con la cuenta de Twitch del canal y confirma este código:</div>
-    <div id="twCodigo" style="font-size:30px;font-weight:800;letter-spacing:4px;text-align:center;color:#fff;margin:8px 0"></div>
-    <a id="twLink" target="_blank" rel="noopener" style="display:block;text-align:center;background:#9146ff;color:#fff;border-radius:8px;padding:10px;font-weight:700;text-decoration:none">Abrir Twitch para autorizar</a>
-    <div class="hint" id="twVence"></div>
+    <label style="color:#fff;font-size:15px">Último paso: autoriza en Twitch</label>
+    <ol class="pasos">
+      <li>Se abrió Twitch en otra ventana (si no, aprieta el botón morado). Entra con la cuenta <b>del canal</b>.</li>
+      <li>Revisa que aparezca este código y aprieta <b>Activar</b> y después <b>Autorizar</b>:</li>
+    </ol>
+    <div id="twCodigo" style="font-size:30px;font-weight:800;letter-spacing:4px;text-align:center;color:#fff;margin:6px 0 8px"></div>
+    <a id="twLink" target="_blank" rel="noopener" class="btn-twitch">Abrir Twitch para autorizar</a>
+    <div class="hint">Cuando autorices, este cuadro se cierra solo y arriba sale <b>Twitch: Conectado</b>. <span id="twVence"></span></div>
   </div>
 
   <div class="box resumen">
@@ -245,29 +266,100 @@
   </details>
 
   <details class="box" id="twitchBox">
-    <summary>Twitch (seguidores y subs automáticos)</summary>
-    <label>Client ID de la app de Twitch</label>
-    <input id="twClientId" maxlength="40" autocomplete="off" placeholder="ej: abc123...">
-    <div class="sep"></div>
-    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:14px"><input type="checkbox" id="twResubs"> Contar también las resubs en las metas</label>
-    <div class="hint">Sin marcar, las resubs se anuncian en el widget pero no suman: las metas cuentan solo subs nuevas y regaladas.</div>
-    <div class="sep"></div>
-    <div class="fila">
-      <button id="twConectar" style="background:#9146ff">Conectar con Twitch</button>
-      <button id="twGuardar">Guardar</button>
-    </div>
-    <button id="twDesconectar" style="width:100%;margin-top:6px" hidden>Desconectar Twitch</button>
-    <div class="hint" id="twCuenta"></div>
-    <details style="margin-top:8px">
-      <summary>Cómo sacar el Client ID (una sola vez)</summary>
-      <div class="hint" style="line-height:1.5">
-        1. Entra a <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">dev.twitch.tv/console/apps/create</a> con cualquier cuenta de Twitch (necesita la verificación en dos pasos activada).<br>
-        2. Nombre: el que quieras (ej. <b>Overlay SoloBoom Cuish</b>). URL de redireccionamiento: <b>http://localhost</b>. Categoría: <b>Broadcaster Suite</b>. Tipo de cliente: <b>Público</b>.<br>
-        3. Crea la app, copia el <b>Client ID</b>, pégalo aquí y aprieta <b>Guardar</b>.<br>
-        4. Aprieta <b>Conectar con Twitch</b> y autoriza con la cuenta <b>del canal</b> (la del streamer).
+    <summary>Twitch (subs, seguidores y canjes)</summary>
+    <div class="tw-estado" id="twEstado">—</div>
+
+    <!-- Sin app todavía: guía de 2 pasos -->
+    <div id="twGuia" hidden>
+      <div class="paso"><b>Paso 1 de 2 · Crear la app (una sola vez, 2 minutos)</b>
+        <ol class="pasos">
+          <li>Abre <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">Twitch Developers</a> e inicia sesión con cualquier cuenta de Twitch (pide tener activada la verificación en dos pasos).</li>
+          <li>Llena el formulario con estos datos (toca para copiar):
+            <div class="copiar">
+              <span>Name</span><button data-copiar="Overlay SoloBoom">Overlay SoloBoom</button>
+              <span>OAuth Redirect URLs</span><button data-copiar="http://localhost">http://localhost</button>
+              <span>Category</span><b>Broadcaster Suite</b>
+              <span>Client Type</span><b>Public (Público)</b>
+            </div>
+          </li>
+          <li>Aprieta <b>Create</b> (Crear), después <b>Manage</b> (Administrar), y copia el <b>Client ID</b> (ID de cliente).</li>
+        </ol>
+        <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener" class="btn-twitch">Abrir Twitch Developers</a>
       </div>
+      <div class="paso"><b>Paso 2 de 2 · Pega el ID de cliente y conecta</b>
+        <input id="twClientIdGuia" maxlength="40" autocomplete="off" placeholder="Pega aquí el ID de cliente" style="margin-top:6px">
+      </div>
+    </div>
+
+    <button id="twConectar" class="btn-twitch grande">Conectar con Twitch</button>
+    <div class="hint" id="twConectarHint">Se abre Twitch: entras con la cuenta del canal, apretas Autorizar y listo.</div>
+
+    <details style="margin-top:10px">
+      <summary>Opciones</summary>
+      <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:14px"><input type="checkbox" id="twResubs"> Contar también las resubs en las metas</label>
+      <div class="hint">Sin marcar, las resubs se anuncian en el widget pero no suman: las metas cuentan solo subs nuevas y regaladas.</div>
+      <div class="sep"></div>
+      <label>ID de cliente de la app de Twitch</label>
+      <input id="twClientId" maxlength="40" autocomplete="off" placeholder="(vacío = la app que viene con el overlay)">
+      <div class="fila" style="margin-top:6px">
+        <button id="twGuardar">Guardar</button>
+        <button id="twDesconectar" hidden>Desconectar</button>
+      </div>
+      <div class="hint">Seguidores: se cuentan desde el inicio del torneo (30 nov, 17:00) con la lista oficial de Twitch, cada 10 minutos. Subs y canjes: llegan al instante, con el overlay abierto. Lo de Kick se suma a mano.</div>
     </details>
-    <div class="hint">Los seguidores nuevos se cuentan desde el inicio del torneo (30 nov, 17:00) con la lista oficial de Twitch; se revisa cada 10 minutos. Las subs se suman cuando llegan, así que el overlay tiene que estar abierto. Las de Kick se siguen sumando con <b>+ Sub</b>.</div>
+  </details>
+
+  <details class="box" id="memesBox">
+    <summary>Sonidos del chat (canjes de puntos)</summary>
+    <div class="estado"><span class="dot" id="dMemes"></span><span id="tMemes">—</span></div>
+    <div class="estado"><span class="dot" id="dMemesArch"></span><span id="tMemesArch">—</span></div>
+    <div class="hint">En OBS: fuente de navegador <b style="color:#fff">http://localhost:3000/memes</b> de <b style="color:#fff">1920 × 1080</b>, a pantalla completa y encima de todo, con <b style="color:#fff">"Controlar audio mediante OBS"</b> marcado.</div>
+    <button id="mDescargar" style="width:100%;margin-top:6px" hidden>Reintentar la descarga de sonidos</button>
+
+    <div class="sep"></div>
+    <label>Próximas muertes patrocinadas</label>
+    <div id="mCola" style="font-size:14px;min-height:20px">—</div>
+    <div class="fila" style="margin-top:6px">
+      <button id="mMorir">Simular muerte</button>
+      <button id="mVaciar" style="background:#3a2030">Vaciar fila (devolver puntos)</button>
+    </div>
+    <div class="hint"><b>Simular muerte</b> hace lo mismo que una muerte real: usa el primero de la fila o, si no hay nadie, toca un sonido al azar (en la prueba siempre suena).</div>
+
+    <div class="sep"></div>
+    <div class="rango-fila"><label for="mProb" style="margin:0">Al morir sin canjes, suena uno</label><b id="mProbTxt">10%</b></div>
+    <input id="mProb" type="range" min="0" max="50" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
+    <div class="rango-fila"><label for="mVol" style="margin:0">Volumen de los sonidos</label><b id="mVolTxt">70%</b></div>
+    <input id="mVol" type="range" min="0" max="100" step="5" style="width:100%;padding:0;accent-color:var(--amarillo)">
+    <div class="rango-fila"><label for="mTf" style="margin:0">Teamfight perdida: sale el evento</label><b id="mTfTxt">33%</b></div>
+    <input id="mTf" type="range" min="0" max="100" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
+    <div class="rango-fila"><label for="mFalsa" style="margin:0">… y de esas, la versión falsa (pedo)</label><b id="mFalsaTxt">30%</b></div>
+    <input id="mFalsa" type="range" min="0" max="100" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
+    <div class="hint">La teamfight cuenta cuando él y al menos 2 aliados están muertos a la vez. Sale como mucho una vez por partida.</div>
+    <div class="fila" style="margin-top:6px">
+      <button id="mBay">Probar Michael Bay</button>
+      <button id="mBayFalsa">Probar versión falsa</button>
+    </div>
+
+    <div class="sep"></div>
+    <label>Sonidos (toca para probar) · el número es el peso en el sorteo</label>
+    <div class="memes-grid" id="mLista"></div>
+    <div class="hint">Peso <b>0</b> = no sale al azar (solo si alguien lo pide por nombre). El % es la probabilidad real en cada muerte sin canjes.</div>
+    <button id="mPesos" style="width:100%;margin-top:6px">Guardar pesos</button>
+
+    <div class="sep"></div>
+    <label>Canje a mano (Kick o si Twitch falla)</label>
+    <div class="grid2">
+      <input id="mNombre" maxlength="25" placeholder="Nombre del viewer">
+      <select id="mSonido"></select>
+    </div>
+    <div class="fila" style="margin-top:6px">
+      <button id="mAMuerte">💀 A la próxima muerte</button>
+      <button id="mYa">🔊 Sonar ya</button>
+    </div>
+
+    <div class="sep"></div>
+    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:14px"><input type="checkbox" id="mCanjes"> Recompensas de puntos en Twitch</label>
+    <div class="hint">El overlay crea 3 recompensas en el canal: <b>Sonido de muerte (al azar)</b> 1.000, <b>Sonido de muerte (a elección)</b> 2.500 y <b>Sonido ya</b> 3.500 (cooldown de 45 s). El precio y la imagen se pueden cambiar después en Twitch. <b>Sonido ya</b> solo se puede canjear durante una partida, y las de muerte se pausan solas cuando hay 5 en fila.</div>
   </details>
 
   <details class="box" id="riotBox">
@@ -390,31 +482,105 @@
     } catch {}
   }
 
-  // ----- Twitch -----
-  let twConfig = {};
-  function pintarTwitch() {
-    const t = (estado && estado.twitch) || {};
-    const conectado = !!(twConfig.twitch && twConfig.twitch.conectado) || !!t.ok;
-    $('twConectar').textContent = conectado ? 'Volver a autorizar' : 'Conectar con Twitch';
-    $('twDesconectar').hidden = !conectado && !twConfig.twitchActivo;
-    $('twCuenta').textContent = t.canal ? `Canal conectado: ${t.canal}` : '';
-    $('twCodigoBox').hidden = !t.codigo;
-    if (t.codigo) {
-      $('twCodigo').textContent = t.codigo;
-      $('twLink').href = /^https:\/\/(www\.)?twitch\.tv\//.test(t.url || '') ? t.url : 'https://www.twitch.tv/activate';
-      $('twVence').textContent = t.vence ? `El código vence a las ${new Date(t.vence).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}.` : '';
+  // ----- Sonidos del chat -----
+  let memesPintado = '';
+  function pintarMemes(s) {
+    const mi = s.memesInfo; if (!mi) return;
+    const rc = mi.recompensas || {};
+    const tw = s.twitch || {};
+    if (!mi.config.canjes) { dot('dMemes', ''); $('tMemes').textContent = 'Canjes de Twitch apagados (se puede canjear a mano)'; }
+    else { dot('dMemes', rc.ok ? 'on' : tw.ok ? 'warn' : ''); $('tMemes').textContent = 'Canjes: ' + (rc.mensaje || (tw.ok ? 'Revisando…' : 'Twitch no está conectado')); }
+    const listos = mi.lista.filter((x) => x.listo).length;
+    dot('dMemesArch', listos === mi.lista.length ? 'on' : mi.descargando ? 'warn' : 'err');
+    $('tMemesArch').textContent = mi.descargando ? 'Bajando sonidos…' : `Sonidos listos: ${listos} de ${mi.lista.length}${mi.faltan.length ? ' · no se pudo bajar: ' + mi.faltan.join(', ') : ''}`;
+    $('mDescargar').hidden = listos === mi.lista.length || mi.descargando;
+    const cola = (s.memes || {}).cola || [];
+    $('mCola').textContent = cola.length ? cola.map((c, i) => `${i + 1}. ${c.por}${c.sonido ? ' (' + ((mi.lista.find((x) => x.id === c.sonido) || {}).nombre || c.sonido) + ')' : ' (al azar)'}`).join('  ·  ') : 'Nadie en la fila';
+    const c = mi.config;
+    const fijar = (id, v) => { if (document.activeElement !== $(id)) { $(id).value = v; $(id + 'Txt').textContent = v + '%'; } };
+    fijar('mProb', c.probabilidad); fijar('mVol', c.volumen); fijar('mTf', c.teamfight); fijar('mFalsa', c.falsa);
+    $('mCanjes').checked = !!c.canjes;
+    // la lista se arma de nuevo solo si cambió (para no borrar lo que se está escribiendo)
+    const firma = JSON.stringify([mi.lista, c.probabilidad]);
+    if (firma !== memesPintado && !$('mLista').contains(document.activeElement)) {
+      memesPintado = firma;
+      $('mLista').replaceChildren(...mi.lista.map((x) => {
+        const d = document.createElement('div'); d.className = 'meme' + (x.listo ? '' : ' falta');
+        const b = document.createElement('button'); b.textContent = (x.visual ? '🎬 ' : '🔊 ') + x.nombre; b.title = 'Probar ' + x.nombre;
+        b.onclick = () => accion({ tipo: 'memeProbar', id: x.id });
+        const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 20; inp.value = x.peso; inp.dataset.id = x.id;
+        const sm = document.createElement('small');
+        sm.textContent = !x.listo ? 'sin descargar' : x.peso <= 0 ? 'solo a pedido' : mi.total ? `${(c.probabilidad * x.peso / mi.total).toFixed(1).replace('.', ',')} % por muerte` : '—';
+        d.append(b, inp, sm); return d;
+      }));
+      const sel = $('mSonido'), previo = sel.value;
+      sel.replaceChildren(new Option('🎲 Al azar', ''), ...mi.lista.filter((x) => x.listo).map((x) => new Option(x.nombre, x.id)));
+      sel.value = previo;
     }
   }
+  const memesCfg = (patch) => accion({ tipo: 'memesConfig', ...patch });
+  [['mProb', 'probabilidad'], ['mVol', 'volumen'], ['mTf', 'teamfight'], ['mFalsa', 'falsa']].forEach(([id, k]) => {
+    $(id).oninput = () => { $(id + 'Txt').textContent = $(id).value + '%'; };
+    $(id).onchange = () => memesCfg({ [k]: +$(id).value });
+  });
+  $('mCanjes').onchange = () => memesCfg({ canjes: $('mCanjes').checked });
+  $('mPesos').onclick = async () => {
+    const pesos = {}; $('mLista').querySelectorAll('input[data-id]').forEach((i) => { pesos[i.dataset.id] = +i.value || 0; });
+    if (await memesCfg({ pesos })) { memesPintado = ''; aviso('Pesos guardados.'); }
+  };
+  $('mMorir').onclick = () => accion({ tipo: 'memeMorir' });
+  $('mVaciar').onclick = async () => { if (confirm('¿Vaciar la fila? A quienes canjearon en Twitch se les devuelven los puntos.')) await accion({ tipo: 'memeVaciar' }); };
+  $('mDescargar').onclick = () => accion({ tipo: 'memeDescargar' });
+  $('mBay').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'michaelbay' });
+  $('mBayFalsa').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'falsa' });
+  $('mAMuerte').onclick = async () => { if (await accion({ tipo: 'memeCanje', modo: 'muerte', id: $('mSonido').value, nombre: $('mNombre').value })) { aviso('Agregado a la fila.'); $('mNombre').value = ''; } };
+  $('mYa').onclick = async () => { if (await accion({ tipo: 'memeCanje', modo: 'ya', id: $('mSonido').value, nombre: $('mNombre').value })) $('mNombre').value = ''; };
+
+  // ----- Twitch -----
+  let twConfig = {};
+  let twVentana = null; // ventana que se abre al apretar Conectar (se abre al tiro para que el navegador no la bloquee)
+  const tieneApp = () => !!(twConfig.twitchClientId || twConfig.twitchIncluido);
+  function pintarTwitch() {
+    const t = (estado && estado.twitch) || {};
+    const conectado = !!t.ok || !!(twConfig.twitch && twConfig.twitch.conectado && t.activo);
+    const canjes = !!t.canjes;
+    const est = $('twEstado');
+    if (t.ok) { est.className = 'tw-estado ok'; est.textContent = `✓ Conectado a ${t.canal || 'Twitch'}`; }
+    else if (t.codigo) { est.className = 'tw-estado aviso'; est.textContent = 'Esperando que autorices en Twitch…'; }
+    else if (t.activo && t.mensaje) { est.className = 'tw-estado aviso'; est.textContent = t.mensaje; }
+    else { est.className = 'tw-estado'; est.textContent = 'Sin conectar: subs y seguidores se suman a mano.'; }
+    if (t.ok && !canjes) { est.className = 'tw-estado aviso'; est.textContent = `✓ Conectado a ${t.canal || 'Twitch'} · Para los sonidos del chat aprieta "Volver a autorizar" (una sola vez).`; }
+    $('twGuia').hidden = tieneApp() || conectado;
+    $('twConectar').textContent = conectado ? 'Volver a autorizar' : 'Conectar con Twitch';
+    $('twConectarHint').hidden = conectado && canjes;
+    $('twDesconectar').hidden = !conectado && !twConfig.twitchActivo;
+    $('twCodigoBox').hidden = !t.codigo;
+    if (t.codigo) {
+      const url = /^https:\/\/(www\.)?twitch\.tv\//.test(t.url || '') ? t.url : 'https://www.twitch.tv/activate';
+      $('twCodigo').textContent = t.codigo;
+      $('twLink').href = url;
+      $('twVence').textContent = t.vence ? `El código vence a las ${new Date(t.vence).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}.` : '';
+      if (twVentana && !twVentana.closed) { try { twVentana.location.href = url; } catch {} twVentana = null; }
+    }
+  }
+  document.querySelectorAll('[data-copiar]').forEach((b) => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado: ' + b.dataset.copiar); }
+    catch { aviso('Cópialo a mano: ' + b.dataset.copiar); }
+  });
   $('twGuardar').onclick = async () => {
     if (await accion({ tipo: 'configTwitch', clientId: $('twClientId').value, resubs: $('twResubs').checked })) { aviso('Twitch guardado.'); cargarConfig(); }
   };
+  $('twResubs').onchange = () => accion({ tipo: 'configTwitch', resubs: $('twResubs').checked });
   $('twConectar').onclick = async () => {
-    const id = $('twClientId').value.trim();
-    if (id !== (twConfig.twitchClientId || '') && !(await accion({ tipo: 'configTwitch', clientId: id, resubs: $('twResubs').checked }))) return;
-    if (await accion({ tipo: 'twitchConectar' })) { aviso('Pidiendo el código a Twitch…'); cargarConfig(); }
+    const guia = !$('twGuia').hidden ? $('twClientIdGuia').value.trim() : '';
+    if (!$('twGuia').hidden && !guia) { aviso('Primero pega el ID de cliente (paso 2).'); $('twClientIdGuia').focus(); return; }
+    twVentana = window.open('about:blank', '_blank'); // se llena con el link de Twitch apenas llegue el código
+    if (guia && !(await accion({ tipo: 'configTwitch', clientId: guia }))) { twVentana && twVentana.close(); return; }
+    if (await accion({ tipo: 'twitchConectar' })) { aviso('Abriendo Twitch…'); cargarConfig(); }
+    else if (twVentana) twVentana.close();
   };
   $('twDesconectar').onclick = async () => {
-    if (!confirm('¿Desconectar Twitch? Los seguidores y subs se vuelven a sumar a mano.')) return;
+    if (!confirm('¿Desconectar Twitch? Los seguidores y subs se vuelven a sumar a mano, y los canjes se apagan.')) return;
     if (await accion({ tipo: 'twitchDesconectar' })) { aviso('Twitch desconectado.'); cargarConfig(); }
   };
   $('btnRiot').onclick = async () => {
@@ -759,6 +925,7 @@
       $('tTwitch').textContent = 'Twitch: ' + (tw.mensaje || '—') + (tw.ok && tw.errorSeguidores ? ` · recuento de seguidores falló: ${tw.errorSeguidores}` : '');
     }
     pintarTwitch();
+    pintarMemes(s);
 
     // torneo oficial (Aurea)
     const of = s.oficial;

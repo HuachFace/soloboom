@@ -33,6 +33,7 @@
   /* Nuestros overlays: la tarjeta de LP bajo la tarjeta oficial y el widget del torneo en el centro del marco oficial del mapa */
   #fLp { left: 20px; top: 112px; width: 1560px; height: 260px; z-index: 2; }
   #fTorneo { right: 19px; bottom: 82px; width: 340px; height: 200px; z-index: 2; }
+  #fMemes { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 3; pointer-events: none; }
 
   .barra { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 13px; }
   .barra label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -56,6 +57,7 @@
           <div class="oficial" id="ofMapa">Overlay oficial · mapa<small>aurea.gg/overlay/soloboom/map/cuish</small><small>(el widget del torneo va al centro)</small></div>
           <iframe id="fLp" src="/lp" title="Overlay LP" allowtransparency="true"></iframe>
           <iframe id="fTorneo" src="/torneo" title="Widget del torneo" allowtransparency="true"></iframe>
+          <iframe id="fMemes" src="/memes" title="Sonidos del chat" allowtransparency="true" allow="autoplay"></iframe>
         </div>
       </div>
     </div>

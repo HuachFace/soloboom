@@ -47,12 +47,15 @@ El carrusel muestra Posición, Distancia en LP, Avance, Seguidores, Subs, Gracia
 - **Al iniciar el torneo:** en el panel, *Corregir datos* → **Empezar el gráfico del torneo desde ahora**.
 - **Seguidores y subs:** con Twitch conectado se suman solos (ver abajo). Para las subs de Kick o para corregir, usa la caja *Comunidad* del panel: escribe el nombre (opcional) y aprieta **+ Seguidor** o **+ Sub**. El widget lo anuncia con una animación y guarda los últimos 5 nombres. Las metas de subs (solo números) se editan en *Editar metas*. Después de la última meta escrita, el overlay crea la siguiente solo, cada 5 subs (por ejemplo 25, 30, 35…). El paso se cambia en el mismo lugar; con **0** no se crean metas solas y, si además la lista está vacía, se muestra solo el contador. La pantalla Subs muestra los nombres de las 3 últimas personas que se suscribieron. Además, la pantalla **Gracias por la sub** muestra en grande la sub más reciente y las 6 anteriores; aparece con la primera sub que tenga nombre y se puede apagar en el panel.
 
-### Twitch: seguidores y subs automáticos
+### Twitch: subs, seguidores y canjes automáticos
 
-1. Entra a [dev.twitch.tv/console/apps/create](https://dev.twitch.tv/console/apps/create) con cualquier cuenta de Twitch. La cuenta necesita la verificación en dos pasos activada.
-2. Crea la app con estos datos: nombre a elección, URL de redireccionamiento `http://localhost`, categoría **Broadcaster Suite** y tipo de cliente **Público**.
-3. Copia el **Client ID**, pégalo en el panel, en *Twitch (seguidores y subs automáticos)*, y aprieta **Guardar**.
-4. Aprieta **Conectar con Twitch**. El panel muestra un código y un link: ábrelo con la cuenta **del canal** y autoriza. La autorización queda guardada en `data/twitch.json`, solo en este PC.
+En el panel, abre **Twitch (subs, seguidores y canjes)**. El panel te guía paso a paso:
+
+1. **Solo la primera vez, si el panel lo pide:** aprieta **Abrir Twitch Developers**, crea la app con los datos que muestra el panel (cada dato se copia tocándolo) y pega el **Client ID** en el paso 2.
+2. Aprieta **Conectar con Twitch**. Se abre Twitch solo: entra con la cuenta **del canal**, revisa que el código sea el mismo del panel y aprieta **Activar** y **Autorizar**.
+3. Listo: arriba aparece **Twitch: Conectado**. La autorización queda guardada en `data/twitch.json`, solo en este PC.
+
+Si ya estaba conectado de antes, aprieta **Volver a autorizar** una vez para activar los canjes de los sonidos del chat. Los subs y seguidores siguen funcionando aunque no lo hagas.
 
 Qué hace:
 
@@ -86,6 +89,23 @@ El panel lee cada 2 minutos los mismos datos que usa el overlay oficial del torn
 - Cuando el torneo le asigne un puesto, la fila de tu jugador en **Tabla del torneo** se actualiza sola, con su puesto y LP oficiales. Si adelanta o pierde puestos frente a los rivales cargados, ellos se corren un lugar y la pantalla Posición anima el cruce.
 - Los nombres de los rivales se siguen cargando a mano: los datos oficiales no los incluyen.
 - Mientras la cuenta no tenga rango (partidas de clasificación), el torneo no le asigna puesto y el panel lo indica. Apenas aparezca, la tabla se actualiza sola.
+
+### Sonidos del chat (canjes de puntos)
+
+Memes que suenan en el stream: cuando muere, cuando alguien los canjea con puntos del canal y en las teamfights perdidas. Los sonidos vienen con el overlay y se instalan solos con las actualizaciones.
+
+- **Fuente de navegador:** URL `http://localhost:3000/memes`, tamaño **1920 × 1080**, a pantalla completa y **encima de todas las demás fuentes**. Marca **"Controlar audio mediante OBS"**.
+- **Recompensas de Twitch:** con Twitch conectado, el overlay crea solo 3 recompensas en el canal:
+  - **Sonido de muerte (al azar)**, 1.000 puntos: suena un meme en la próxima muerte y el nombre del viewer sale en pantalla.
+  - **Sonido de muerte (a elección)**, 2.500 puntos: igual, pero el viewer escribe cuál. Si escribe uno que no existe, el destino elige por él.
+  - **Sonido ya**, 3.500 puntos, con 45 s de cooldown: suena al instante, para que el chat intente apuntarle al momento justo. Solo se puede canjear durante una partida.
+
+  El precio, el nombre y la imagen se pueden cambiar en Twitch. Las de muerte se pausan solas cuando hay 5 canjes en fila, y **Vaciar fila** devuelve los puntos.
+- **Prioridad:** lo canjeado siempre manda. Si suena un meme al azar y llega uno canjeado, el del azar se corta y suena el canjeado.
+- **Sin canjes:** en cada muerte hay un 10 % de probabilidad de que suene un meme al azar. En una teamfight perdida (él y 2 aliados muertos a la vez) a veces sale **Directed by Michael Bay**, y otras su versión falsa con un pedo. Los porcentajes, el volumen y cuánto sale cada sonido se cambian en el panel.
+- **Kick:** no tiene puntos de canal; usa **Canje a mano** en el panel.
+- **Ver los efectos:** en el panel, toca cualquier sonido para escucharlo. En el navegador, `http://localhost:3000/memes?demo=wasted` muestra un efecto sin sonido (también `youdied`, `fatality`, `gato`, `michaelbay`, `falsa` y `patrocinio`).
+- **Agregar un sonido:** suma una línea en `memes.json` con el link de myinstants; el overlay lo baja solo a `data/memes` al arrancar.
 
 ## 3. Configurar la cuenta del torneo (una vez, y la clave cada día)
 

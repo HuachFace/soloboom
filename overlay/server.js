@@ -26,9 +26,15 @@ function writeJson(file, obj) {
 
 // ---------- Configuración ----------
 const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', auto: false, aureaSlug: 'cuish', aureaActivo: true, rivalesAuto: true,
-  twitchClientId: '', twitchActivo: false, twitchResubs: false, twitchDesde: '2026-11-30T20:00:00.000Z' }; // twitchDesde: inicio del torneo (30 nov, 17:00 de Argentina)
+  twitchClientId: '', twitchActivo: false, twitchResubs: false, twitchDesde: '2026-11-30T20:00:00.000Z', // twitchDesde: inicio del torneo (30 nov, 17:00 de Argentina)
+  // Sonidos del chat: probabilidad (%) de que suene uno al morir sin canjes, volumen (%), pesos por sonido,
+  // probabilidad (%) del evento de teamfight perdida y de que salga la versión falsa
+  memes: { probabilidad: 10, volumen: 70, pesos: {}, teamfight: 33, falsa: 30, canjes: true },
+  memesRecompensas: {} }; // ids de las recompensas de puntos que creó el overlay en Twitch
 let config = { ...DEFAULT_CONFIG };
 try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
+config.memes = { ...DEFAULT_CONFIG.memes, ...(config.memes || {}) };
+if (!config.memes.pesos || typeof config.memes.pesos !== 'object') config.memes.pesos = {};
 writeJson(CONFIG_FILE, config);
 const PORT = Number(process.env.PORT) || config.port;
 const PANTALLAS_WIDGET = ['sTabla', 'sBrechas', 'sAvance', 'sSeg', 'sSubs', 'sMuro', 'sResumen'];
@@ -183,6 +189,7 @@ const DEFAULT_STATE = {
   escala: 1,           // tamaño de la tarjeta de LP  riot: { auto: false, ok: false, mensaje: 'Modo manual', ultimaConsulta: null },
   oficial: null,       // datos oficiales del torneo (Aurea.gg): posición, grupo, rango, LP, W/L...
   rivales: null,       // estado de la tabla automática de rivales: { activo, ok, mensaje, ts }
+  memes: { cola: [], efectos: [] }, // sonidos del chat: cola de muertes patrocinadas (canjes) y últimos efectos lanzados
   version: 0,
 };
 
@@ -195,7 +202,8 @@ state.widget = { ...DEFAULT_STATE.widget, ...state.widget };
 state.evento = null;
 state.alertaSocial = null;
 state.widgetCmd = null;
-state.twitch = { activo: !!config.twitchActivo, ok: false, mensaje: config.twitchActivo ? 'Conectando con Twitch…' : 'Desactivado (seguidores y subs a mano)' };
+state.memes = { cola: Array.isArray(state.memes?.cola) ? state.memes.cola : [], efectos: [] }; // los efectos viejos no se repiten al reiniciar
+state.twitch ={ activo: !!config.twitchActivo, ok: false, mensaje: config.twitchActivo ? 'Conectando con Twitch…' : 'Desactivado (seguidores y subs a mano)' };
 if (state.tabla && typeof state.tabla === 'object') { const t = state.tabla; state.ranking = { yo: t.yo || '', total: t.total || 0, filas: Array.isArray(t.filas) ? t.filas : [], ts: t.ts || 0 }; state.tabla = DEFAULT_STATE.tabla; }
 if (state.ranking) state.ranking = { ...state.ranking, yo: state.ranking.yo || '', total: state.ranking.total || 0, filas: Array.isArray(state.ranking.filas) ? state.ranking.filas : [], ts: state.ranking.ts || 0 };
 if (state.oficial?.slug !== config.aureaSlug) state.oficial = null;
@@ -434,7 +442,7 @@ function applyAction(a) {
       if (!prev) return { error: 'No hay nada que deshacer' };
       // los seguidores y subs que llegaron después (de Twitch o de los botones) no se pierden al deshacer
       const subsPrev = { ...(prev.subs || {}), actuales: (state.subs || {}).actuales || 0, ultimos: (state.subs || {}).ultimos || [] };
-      commit({ ...prev, subs: subsPrev, seguidores: state.seguidores, alertaSocial: state.alertaSocial, ultimoCambio: null, evento: state.evento, partida: state.partida, pentakillsTorneo: state.pentakillsTorneo, riot: state.riot, twitch: state.twitch }, { undoable: false });
+      commit({ ...prev, subs: subsPrev, seguidores: state.seguidores, alertaSocial: state.alertaSocial, ultimoCambio: null, evento: state.evento, partida: state.partida, pentakillsTorneo: state.pentakillsTorneo, riot: state.riot, twitch: state.twitch, memes: state.memes }, { undoable: false });
       return { ok: true };
     }
     case 'configRivales': { // { activo } — tabla automática de rivales
@@ -485,10 +493,47 @@ function applyAction(a) {
       return { ok: true };
     }
     case 'twitchConectar': { // pide un código para autorizar en twitch.tv/activate
-      if (!config.twitchClientId) return { error: 'Primero pega el Client ID de tu app de Twitch y guarda' };
+      if (!clientId()) return { error: 'Primero pega el Client ID de tu app de Twitch y guarda' };
       config.twitchActivo = true;
       writeJson(CONFIG_FILE, config);
       twitch.autorizar();
+      return { ok: true };
+    }
+    case 'memesConfig': { // { probabilidad, volumen, teamfight, falsa, canjes, pesos: { id: n } }
+      const m = config.memes;
+      if (a.probabilidad !== undefined) m.probabilidad = clampInt(a.probabilidad, 0, 100, m.probabilidad);
+      if (a.volumen !== undefined) m.volumen = clampInt(a.volumen, 0, 100, m.volumen);
+      if (a.teamfight !== undefined) m.teamfight = clampInt(a.teamfight, 0, 100, m.teamfight);
+      if (a.falsa !== undefined) m.falsa = clampInt(a.falsa, 0, 100, m.falsa);
+      if (a.canjes !== undefined) m.canjes = !!a.canjes;
+      if (a.pesos && typeof a.pesos === 'object') {
+        for (const [id, p] of Object.entries(a.pesos)) if (memes.existe(id)) m.pesos[id] = clampInt(p, 0, 20, 1);
+      }
+      writeJson(CONFIG_FILE, config);
+      memes.publicar();
+      if (a.canjes !== undefined) memes.recompensas.sincronizar();
+      return { ok: true };
+    }
+    case 'memeProbar': { // { id } suena ya, como prueba · { teamfight: 'michaelbay'|'falsa' }
+      if (a.teamfight) return memes.probarTeamfight(a.teamfight === 'falsa') ? { ok: true } : { error: 'Ese sonido todavía no está descargado' };
+      return memes.lanzarId(a.id, { tipo: 'prueba', por: 'Prueba' }) ? { ok: true } : { error: 'Ese sonido no existe o todavía no está descargado' };
+    }
+    case 'memeCanje': { // canje a mano (Kick o pruebas): { modo: 'muerte'|'ya', id ('' = al azar), nombre }
+      const por = String(a.nombre || '').trim().slice(0, 25) || 'Chat';
+      if (a.modo === 'ya') return memes.lanzarId(a.id || '', { tipo: 'ya', por }) ? { ok: true } : { error: 'Todavía no hay sonidos descargados' };
+      memes.encolar({ sonido: a.id || '', por });
+      return { ok: true };
+    }
+    case 'memeMorir': { // simula una muerte: usa la cola (si hay) o el sorteo del 10 %
+      memes.alMorir(true);
+      return { ok: true };
+    }
+    case 'memeVaciar': { // vacía la cola de muertes y devuelve los puntos a quienes canjearon en Twitch
+      memes.vaciar();
+      return { ok: true };
+    }
+    case 'memeDescargar': {
+      memes.descargar();
       return { ok: true };
     }
     case 'twitchDesconectar': {
@@ -670,15 +715,19 @@ const live = (() => {
       const j = (lista || []).find((x) => [x.riotId, x.riotIdGameName, x.summonerName].some((n) => n && norm(n) === yo));
       if (!j) return {};
       const campeon = j.championName || '';
+      // aliados muertos ahora mismo (incluido él): para detectar una teamfight perdida
+      const aliadosMuertos = (lista || []).filter((x) => x.isDead && (x === j || (j.team && x.team === j.team))).length;
       return j.isDead
-        ? { muerto: true, revive: Date.now() + Math.max(0, Number(j.respawnTimer) || 0) * 1000, campeon }
-        : { muerto: false, revive: 0, campeon };
+        ? { muerto: true, revive: Date.now() + Math.max(0, Number(j.respawnTimer) || 0) * 1000, campeon, aliadosMuertos }
+        : { muerto: false, revive: 0, campeon, aliadosMuertos };
     } catch { return {}; }
   }
 
   // Procesa eventos nuevos. Con silencioso=true solo recalcula contadores (al conectarse a mitad de partida).
   function procesar(eventos, silencioso, extra = {}) {
-    const p = { ...state.partida, ...extra, pruebaMuerte: false };
+    const { aliadosMuertos, ...resto } = extra; // dato para los sonidos del chat: no va al estado
+    const p = { ...state.partida, ...resto, pruebaMuerte: false };
+    let murio = false;
     let alerta = null; // en un mismo lote solo se muestra la alerta más importante
     const prioridad = { muerte: 1, kill: 2, primeraSangre: 3, multikill: 4 };
     const proponer = (tipo, n) => {
@@ -689,7 +738,7 @@ const live = (() => {
       if (e.EventName === 'GameStart') { p.kills = 0; p.muertes = 0; p.asistencias = 0; }
       if (e.EventName === 'ChampionKill') {
         if (norm(e.KillerName) === yo) { p.kills++; proponer('kill', p.kills); }
-        if (norm(e.VictimName) === yo) { p.muertes++; proponer('muerte', p.muertes); }
+        if (norm(e.VictimName) === yo) { p.muertes++; proponer('muerte', p.muertes); murio = true; }
         if ((e.Assisters || []).some((a) => norm(a) === yo)) p.asistencias++;
       }
       if (e.EventName === 'Multikill' && norm(e.KillerName) === yo) proponer('multikill', e.KillStreak);
@@ -698,6 +747,7 @@ const live = (() => {
     }
     setPartida(p);
     if (alerta && !silencioso) emitirEvento(alerta.tipo, alerta.n);
+    if (murio && !silencioso) memes.alMorir(); // sonido del chat: muerte patrocinada o el sorteo
   }
 
   // ¿Quiénes de la partida juegan el torneo? Se compara el Riot ID completo (Nombre#TAG) con la lista de participantes.
@@ -739,14 +789,17 @@ const live = (() => {
         // Si la partida recién empieza no hay nada que recuperar; si ya iba avanzada, recupera sin alertas.
         procesar(evs, true, await estadoMuerte());
         console.log(`  Partida detectada (${nombre}). Leyendo kills en vivo.`);
+        memes.partida(true);
         torneoFirma = '';
         await participantesEnPartida();
       } else {
         const datos = await liveGet(`/liveclientdata/eventdata?eventID=${proximoId}`);
         const nuevos = (datos.Events || []).filter((e) => e.EventID >= proximoId);
         const m = await estadoMuerte();
+        const { aliadosMuertos, ...m2 } = m;
         if (nuevos.length) procesar(nuevos, false, m);
-        else if (m.muerto !== undefined && (m.muerto !== !!state.partida.muerto || Math.abs((m.revive || 0) - (state.partida.revive || 0)) > 1500)) setPartida(m);
+        else if (m2.muerto !== undefined && (m2.muerto !== !!state.partida.muerto || Math.abs((m2.revive || 0) - (state.partida.revive || 0)) > 1500)) setPartida(m2);
+        memes.revisarTeamfight(m);
         if (Date.now() - torneoTs > 60000) await participantesEnPartida(); // por si la lista de jugadores llegó tarde
       }
     } catch {
@@ -754,6 +807,7 @@ const live = (() => {
         enPartida = false;
         setPartida({ enCurso: false, muerto: false, revive: 0 });
         torneoFirma = ''; rivales.enfocar([]);
+        memes.partida(false);
         console.log('  La partida terminó o se cerró el juego.');
       }
     }
@@ -1020,12 +1074,288 @@ const rivales = (() => {
   };
 })();
 
+// ---------- Sonidos del chat (memes) ----------
+// Los mp3 vienen con el overlay en public/memes (se instalan con la actualización). Si a memes.json se le agrega
+// un sonido que no está, se baja solo a data/memes desde su link de myinstants.
+// - Al morir: si alguien canjeó "Sonido de muerte", suena ese; si no, hay un sorteo (10 % por defecto).
+// - "Sonido ya": suena al instante (el viewer intenta apuntarle al momento).
+// - Teamfight perdida (3+ aliados muertos, incluido él): a veces Michael Bay, a veces su versión falsa con un pedo.
+const MEMES_PUBLIC = path.join(PUBLIC_DIR, 'memes');
+const MEMES_DATA = path.join(DATA_DIR, 'memes');
+const COLA_MAX = 5;
+const RECOMPENSAS = {
+  azar: { title: 'Sonido de muerte (al azar)', cost: 1000, input: false,
+    prompt: 'En la próxima muerte suena un meme al azar y tu nombre sale en pantalla.' },
+  eleccion: { title: 'Sonido de muerte (a elección)', cost: 2500, input: true, prompt: 'Suena en la próxima muerte. Escribe uno: ' },
+  ya: { title: 'Sonido ya', cost: 3500, input: true, cooldown: 45, prompt: 'Suena al instante: ¡apúntale al momento justo! Escribe uno: ' },
+};
+
+const memes = (() => {
+  let cat = { sonidos: [], teamfight: [] };
+  try { cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'memes.json'), 'utf8')); } catch (e) { console.log('  No se pudo leer memes.json:', e.message); }
+  const todos = () => [...(cat.sonidos || []), ...(cat.teamfight || [])];
+  const porId = (id) => todos().find((s) => s.id === id);
+  const fuentes = (s) => (Array.isArray(s.fuentes) ? s.fuentes : [s.fuente]).filter(Boolean);
+  const nombreArchivo = (s, i) => `${s.id}${i ? '-' + (i + 1) : ''}.mp3`;
+  let enPartida = false, teamfightUsado = false, muerteRevisada = -1, muertePagada = -1, ultimoN = 0, descargando = false;
+  let faltan = [];
+
+  // Archivos listos de un sonido (rutas web)
+  function archivos(s) {
+    const r = [];
+    fuentes(s).forEach((_, i) => {
+      const f = nombreArchivo(s, i);
+      if (fs.existsSync(path.join(MEMES_PUBLIC, f)) || fs.existsSync(path.join(MEMES_DATA, f))) r.push('/memes/' + f);
+    });
+    return r;
+  }
+
+  async function urlMp3(fuente) {
+    if (/\.mp3(\?|$)/i.test(fuente)) return fuente;
+    const r = await fetch(fuente, { headers: { 'User-Agent': 'Mozilla/5.0 (SoloBoomOverlay)' }, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`respondió ${r.status}`);
+    const html = await r.text();
+    const m = html.match(/property="og:audio" content="([^"]+\.mp3)"/i) || html.match(/data-url="(\/media\/sounds\/[^"]+\.mp3)"/i);
+    if (!m) throw new Error('no se encontró el mp3');
+    return new URL(m[1], fuente).href;
+  }
+
+  async function descargar() {
+    if (descargando) return;
+    descargando = true;
+    const pendientes = [];
+    for (const s of todos()) fuentes(s).forEach((f, i) => {
+      const nombre = nombreArchivo(s, i);
+      if (!fs.existsSync(path.join(MEMES_PUBLIC, nombre)) && !fs.existsSync(path.join(MEMES_DATA, nombre))) pendientes.push({ s, f, nombre });
+    });
+    const fallas = [];
+    for (const p of pendientes) {
+      try {
+        if (!/^https:\/\//i.test(p.f)) throw new Error('link no válido');
+        const url = await urlMp3(p.f);
+        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (SoloBoomOverlay)' }, signal: AbortSignal.timeout(30000) });
+        if (!r.ok) throw new Error(`respondió ${r.status}`);
+        const b = Buffer.from(await r.arrayBuffer());
+        if (b.length < 500 || b.length > 5e6) throw new Error('el archivo no parece un mp3');
+        fs.mkdirSync(MEMES_DATA, { recursive: true });
+        fs.writeFileSync(path.join(MEMES_DATA, p.nombre), b);
+        console.log(`  Sonido descargado: ${p.s.nombre}`);
+      } catch (e) { fallas.push(p.s.nombre); console.log(`  No se pudo bajar el sonido ${p.s.nombre}: ${e.message}`); }
+    }
+    faltan = [...new Set(fallas)];
+    descargando = false;
+    publicar();
+  }
+
+  const peso = (s) => { const p = config.memes.pesos[s.id]; return Number.isFinite(p) ? p : (Number.isFinite(s.peso) ? s.peso : 1); };
+  // Sorteo entre los sonidos con peso > 0 que ya están descargados
+  function elegir() {
+    const lista = (cat.sonidos || []).filter((s) => peso(s) > 0 && archivos(s).length);
+    let x = Math.random() * lista.reduce((t, s) => t + peso(s), 0);
+    for (const s of lista) { x -= peso(s); if (x < 0) return s; }
+    return lista[lista.length - 1] || null;
+  }
+
+  // Lo que escribe el viewer -> sonido (sin tildes, mayúsculas ni espacios; acepta alias y partes del nombre)
+  const limpio = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function buscar(texto) {
+    const t = limpio(texto);
+    if (!t) return null;
+    const lista = (cat.sonidos || []).filter((s) => archivos(s).length);
+    const claves = (s) => [s.id, s.nombre, ...(s.alias || [])].map(limpio).filter(Boolean);
+    return lista.find((s) => claves(s).includes(t))
+      || lista.find((s) => claves(s).some((k) => k.length >= 3 && (t.includes(k) || (t.length >= 3 && k.includes(t)))))
+      || null;
+  }
+
+  // Manda un efecto al overlay de sonidos. extra: { tipo, por, destino, visual }
+  function lanzar(s, extra = {}) {
+    const lista = archivos(s);
+    if (!lista.length) return false;
+    ultimoN = Math.max(Date.now(), ultimoN + 1);
+    const ef = { n: ultimoN, id: s.id, nombre: s.nombre, archivo: lista[Math.floor(Math.random() * lista.length)], visual: s.visual || '',
+      volumen: Number.isFinite(s.volumen) ? s.volumen : 1, maxSeg: s.maxSeg || 6, ...extra };
+    state = { ...state, memes: { ...state.memes, efectos: [...(state.memes.efectos || []), ef].slice(-6) } };
+    broadcast();
+    return true;
+  }
+  function lanzarId(id, extra) {
+    const s = id ? porId(id) || buscar(id) : elegir();
+    return s ? lanzar(s, extra) : false;
+  }
+
+  function setCola(cola) {
+    commit({ ...state, memes: { ...state.memes, cola } }, { undoable: false });
+    recompensas.pausas();
+  }
+  // Canje de "Sonido de muerte": queda en la cola hasta la próxima muerte. sonido '' = al azar (se sortea al morir)
+  function encolar({ sonido = '', por, destino = false, canje = null }) {
+    const cola = [...(state.memes.cola || []), { sonido, por: String(por || 'Chat').slice(0, 25), destino, canje, ts: Date.now() }];
+    setCola(cola);
+  }
+
+  function alMorir(prueba = false) {
+    const cola = state.memes.cola || [];
+    if (cola.length) {
+      muertePagada = (state.partida || {}).muertes || 0; // esta muerte ya tiene su sonido canjeado: manda ese
+      const [c, ...resto] = cola;
+      setCola(resto);
+      const s = (c.sonido && porId(c.sonido)) || elegir();
+      if (s) lanzar(s, { tipo: 'muerte', por: c.por, destino: !!c.destino });
+      if (c.canje) recompensas.completar(c.canje, s ? 'FULFILLED' : 'CANCELED');
+      return;
+    }
+    if (prueba || Math.random() * 100 < config.memes.probabilidad) {
+      const s = elegir();
+      if (s) lanzar(s, { tipo: 'auto' });
+    }
+  }
+
+  // Teamfight perdida: se revisa una vez por muerte y sale como mucho una vez por partida
+  function revisarTeamfight(m) {
+    const muertes = (state.partida || {}).muertes || 0;
+    if (!m || !m.muerto || teamfightUsado || muerteRevisada === muertes || !((m.aliadosMuertos || 0) >= 3)) return;
+    if (muertePagada === muertes) return; // lo canjeado siempre tiene prioridad: no se tapa ni se gasta la teamfight
+    muerteRevisada = muertes;
+    if (Math.random() * 100 >= config.memes.teamfight) return;
+    teamfightUsado = true;
+    probarTeamfight(Math.random() * 100 < config.memes.falsa, 'teamfight');
+  }
+  function probarTeamfight(falsa, tipo = 'prueba') {
+    const s = porId(falsa ? 'pedochico' : 'michaelbay');
+    return s ? lanzar(s, { tipo }) : false;
+  }
+
+  function partida(activa) {
+    if (activa) { teamfightUsado = false; muerteRevisada = -1; muertePagada = -1; }
+    enPartida = activa;
+    recompensas.pausas();
+  }
+
+  // Devuelve los puntos de toda la cola (canjes de Twitch) y la vacía
+  function vaciar() {
+    const cola = state.memes.cola || [];
+    setCola([]);
+    cola.forEach((c) => c.canje && recompensas.completar(c.canje, 'CANCELED'));
+  }
+
+  // ---- Recompensas de puntos del canal (las crea el overlay en Twitch) ----
+  const recompensas = (() => {
+    let manejables = {};  // clave -> true si el overlay la puede pausar y completar
+    let pausadas = {};    // último estado de pausa enviado a Twitch
+    let estado = { ok: false, mensaje: '' };
+    const lista = () => (cat.sonidos || []).filter((s) => archivos(s).length).map((s) => s.id).join(', ');
+    const prompt = (clave) => {
+      const d = RECOMPENSAS[clave];
+      return (d.input ? d.prompt + lista() + '.' : d.prompt).slice(0, 200);
+    };
+    const set = (patch) => { estado = { ...estado, ...patch }; publicar(); };
+
+    async function sincronizar() {
+      if (!config.memes.canjes) { manejables = {}; return set({ ok: false, mensaje: 'Canjes apagados en el panel' }); }
+      if (!twitch.canjesListo()) return set({ ok: false, mensaje: twitch.canjesMotivo() });
+      const b = twitch.canal();
+      try {
+        const mias = (await twitch.helix(`/channel_points/custom_rewards?broadcaster_id=${b}&only_manageable_rewards=true`)).data || [];
+        const ids = { ...(config.memesRecompensas || {}) };
+        manejables = {}; pausadas = {};
+        for (const [clave, d] of Object.entries(RECOMPENSAS)) {
+          let r = mias.find((x) => x.id === ids[clave]) || mias.find((x) => x.title === d.title);
+          if (!r) {
+            const cuerpo = { title: d.title, cost: d.cost, prompt: prompt(clave), is_user_input_required: d.input, is_enabled: true,
+              should_redemptions_skip_request_queue: false, ...(d.cooldown ? { is_global_cooldown_enabled: true, global_cooldown_seconds: d.cooldown } : {}) };
+            try { r = ((await twitch.helix(`/channel_points/custom_rewards?broadcaster_id=${b}`, { method: 'POST', body: JSON.stringify(cuerpo) })).data || [])[0]; }
+            catch (e) {
+              if (!/duplicate/i.test(e.message)) throw e;
+              // ya existe una creada a mano con ese nombre: se usa, pero sin pausarla ni devolver puntos
+              const todas = (await twitch.helix(`/channel_points/custom_rewards?broadcaster_id=${b}`)).data || [];
+              const manual = todas.find((x) => x.title === d.title);
+              if (manual) { ids[clave] = manual.id; continue; }
+              throw e;
+            }
+          } else if (r.prompt !== prompt(clave) && d.input) {
+            // la lista de sonidos cambió: se actualiza el texto (el precio y lo demás se respetan si se cambiaron en Twitch)
+            await twitch.helix(`/channel_points/custom_rewards?broadcaster_id=${b}&id=${r.id}`, { method: 'PATCH', body: JSON.stringify({ prompt: prompt(clave) }) }).catch(() => {});
+          }
+          if (r) { ids[clave] = r.id; manejables[clave] = true; pausadas[clave] = !!r.is_paused; }
+        }
+        config.memesRecompensas = ids;
+        writeJson(CONFIG_FILE, config);
+        const aMano = Object.keys(RECOMPENSAS).filter((k) => !manejables[k]);
+        set({ ok: true, mensaje: aMano.length ? `Recompensas listas (${aMano.length} creadas a mano: no se pausan ni devuelven puntos solas)` : 'Recompensas listas en Twitch' });
+        pausas();
+      } catch (e) {
+        set({ ok: false, mensaje: /affiliate|partner|channel points/i.test(e.message) || e.status === 403 ? 'El canal no tiene puntos de canal (hace falta ser afiliado o partner)' : 'Twitch no aceptó las recompensas: ' + e.message });
+      }
+    }
+
+    // "Sonido ya" solo dentro de una partida; los de muerte se pausan con la cola llena
+    function pausas() {
+      if (!twitch.canjesListo() || !config.memes.canjes) return;
+      const quiero = { azar: (state.memes.cola || []).length >= COLA_MAX, eleccion: (state.memes.cola || []).length >= COLA_MAX, ya: !enPartida };
+      for (const [clave, p] of Object.entries(quiero)) {
+        const id = (config.memesRecompensas || {})[clave];
+        if (!manejables[clave] || !id || pausadas[clave] === p) continue;
+        pausadas[clave] = p;
+        twitch.helix(`/channel_points/custom_rewards?broadcaster_id=${twitch.canal()}&id=${id}`, { method: 'PATCH', body: JSON.stringify({ is_paused: p }) })
+          .catch(() => { pausadas[clave] = undefined; });
+      }
+    }
+
+    function completar(canje, status) {
+      if (!canje || !canje.id || !canje.reward || !Object.values(config.memesRecompensas || {}).includes(canje.reward)) return;
+      const clave = Object.keys(config.memesRecompensas).find((k) => config.memesRecompensas[k] === canje.reward);
+      if (!manejables[clave] || !twitch.canjesListo()) return;
+      twitch.helix(`/channel_points/custom_rewards/redemptions?broadcaster_id=${twitch.canal()}&reward_id=${canje.reward}&id=${canje.id}`,
+        { method: 'PATCH', body: JSON.stringify({ status }) }).catch((e) => console.log('  No se pudo marcar el canje en Twitch:', e.message));
+    }
+
+    // Llega un canje desde Twitch (EventSub)
+    function canje(e) {
+      if (!config.memes.canjes) return;
+      const ids = config.memesRecompensas || {};
+      const rid = e.reward?.id;
+      const clave = Object.keys(RECOMPENSAS).find((k) => ids[k] === rid) || Object.keys(RECOMPENSAS).find((k) => RECOMPENSAS[k].title === e.reward?.title);
+      if (!clave) return;
+      const por = e.user_name || e.user_login || 'Chat';
+      const c = { id: e.id, reward: rid };
+      if (clave === 'azar') return encolar({ por, canje: c });
+      const s = buscar(e.user_input);
+      if (clave === 'eleccion') return encolar({ sonido: s ? s.id : '', por, destino: !s, canje: c });
+      const ok = lanzarId(s ? s.id : '', { tipo: 'ya', por, destino: !s });
+      completar(c, ok ? 'FULFILLED' : 'CANCELED');
+    }
+
+    return { sincronizar, pausas, completar, canje, estado: () => estado };
+  })();
+
+  // Datos para el panel (lista de sonidos, pesos y estado)
+  function publicar() {
+    const lista = (cat.sonidos || []).map((s) => ({ id: s.id, nombre: s.nombre, peso: peso(s), visual: s.visual || '', listo: archivos(s).length > 0 }));
+    const total = lista.filter((s) => s.listo).reduce((t, s) => t + s.peso, 0);
+    state = { ...state, memesInfo: { lista, total, faltan, descargando, config: { ...config.memes }, recompensas: recompensas.estado(), colaMax: COLA_MAX,
+      teamfight: (cat.teamfight || []).map((s) => ({ id: s.id, nombre: s.nombre, listo: archivos(s).length > 0 })) } };
+    broadcast();
+  }
+
+  return { descargar, publicar, alMorir, revisarTeamfight, probarTeamfight, partida, encolar, lanzarId, vaciar, recompensas,
+    canje: (e) => recompensas.canje(e), existe: (id) => !!porId(id) };
+})();
+
 // ---------- Twitch: seguidores y subs automáticos ----------
 // Autorización con código (twitch.tv/activate) para una app "Pública": no hay contraseña de app que guardar.
 // Los avisos llegan en tiempo real por EventSub (WebSocket) y los seguidores se recuentan cada 10 minutos
 // con la lista oficial, así el número queda exacto aunque el PC haya estado apagado.
 const TWITCH_FILE = path.join(DATA_DIR, 'twitch.json');
 const TWITCH_SCOPES = 'moderator:read:followers channel:read:subscriptions';
+// Permiso extra para los sonidos del chat (crear las recompensas, pausarlas y devolver puntos). Es opcional:
+// con una autorización antigua sin este permiso, seguidores y subs siguen funcionando igual.
+const TWITCH_SCOPE_CANJES = 'channel:manage:redemptions';
+const TWITCH_SCOPES_PEDIR = TWITCH_SCOPES + ' ' + TWITCH_SCOPE_CANJES;
+// App de Twitch que viene con el overlay (tipo "Pública": el Client ID no es secreto). Con ella basta apretar
+// "Conectar con Twitch" y autorizar; no hay que crear una app propia. Si en el panel se pegó otro Client ID, manda ese.
+const TWITCH_CLIENT_ID_INCLUIDO = '';
+function clientId() { return config.twitchClientId || TWITCH_CLIENT_ID_INCLUIDO; }
 function setTwitch(patch) {
   state = { ...state, twitch: { ...(state.twitch || {}), ...patch } };
   broadcast();
@@ -1037,12 +1367,13 @@ const twitch = (() => {
   const WS_URL = process.env.TWITCH_WS_URL || 'wss://eventsub.wss.twitch.tv/ws';
   let tok = {};
   try { tok = JSON.parse(fs.readFileSync(TWITCH_FILE, 'utf8')) || {}; } catch {}
+  let tieneCanjes = false, conectado = false;
   let ws = null, keepTimer = null, syncTimer = null, validarTimer = null, reintentoTimer = null, flujo = null, generacion = 0;
   const procesados = [];          // ids de mensajes ya contados (Twitch puede repetir un aviso)
   const seguidoresVistos = new Set();
   const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
   const guardar = () => writeJson(TWITCH_FILE, tok);
-  const listo = () => config.twitchActivo && config.twitchClientId && tok.accessToken;
+  const listo = () => config.twitchActivo && clientId() && tok.accessToken;
 
   async function form(url, datos) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(datos), signal: AbortSignal.timeout(15000) });
@@ -1051,7 +1382,7 @@ const twitch = (() => {
 
   async function refrescar() {
     if (!tok.refreshToken) throw new Error('Falta autorizar Twitch');
-    const { ok, status, j } = await form(ID + '/token', { client_id: config.twitchClientId, grant_type: 'refresh_token', refresh_token: tok.refreshToken });
+    const { ok, status, j } = await form(ID + '/token', { client_id: clientId(), grant_type: 'refresh_token', refresh_token: tok.refreshToken });
     if (!ok) {
       if (status === 400 || status === 401) { tok = {}; guardar(); throw new Error('La autorización de Twitch venció: aprieta "Conectar con Twitch" otra vez'); }
       throw new Error(`Twitch respondió ${status} al renovar la autorización`);
@@ -1061,7 +1392,7 @@ const twitch = (() => {
   }
 
   async function helix(ruta, opciones = {}, reintento = true) {
-    const r = await fetch(HELIX + ruta, { ...opciones, headers: { 'Client-Id': config.twitchClientId, Authorization: 'Bearer ' + tok.accessToken, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
+    const r = await fetch(HELIX + ruta, { ...opciones, headers: { 'Client-Id': clientId(), Authorization: 'Bearer ' + tok.accessToken, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
     if (r.status === 401 && reintento) { await refrescar(); return helix(ruta, opciones, false); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.message || `Twitch respondió ${r.status}`); e.status = r.status; throw e; }
@@ -1075,6 +1406,8 @@ const twitch = (() => {
     const j = await r.json();
     const faltan = TWITCH_SCOPES.split(' ').filter((x) => !(j.scopes || []).includes(x));
     if (faltan.length) throw new Error('Falta un permiso de Twitch: aprieta "Conectar con Twitch" otra vez');
+    tieneCanjes = (j.scopes || []).includes(TWITCH_SCOPE_CANJES);
+    if (!!(state.twitch || {}).canjes !== tieneCanjes) setTwitch({ canjes: tieneCanjes });
     if (tok.userId !== j.user_id || tok.login !== j.login) { tok = { ...tok, userId: j.user_id, login: j.login }; guardar(); }
   }
 
@@ -1084,7 +1417,7 @@ const twitch = (() => {
     const id = {}; flujo = id;
     setTwitch({ activo: true, ok: false, codigo: null, url: null, mensaje: 'Pidiendo un código a Twitch…' });
     (async () => {
-      const { ok, j } = await form(ID + '/device', { client_id: config.twitchClientId, scopes: TWITCH_SCOPES });
+      const { ok, j } = await form(ID + '/device', { client_id: clientId(), scopes: TWITCH_SCOPES_PEDIR });
       if (!ok) throw new Error(/client/i.test(j.message || '') ? 'Twitch no reconoce ese Client ID (revisa que la app sea de tipo "Pública")' : (j.message || 'Twitch no entregó un código'));
       const fin = Date.now() + (j.expires_in || 1800) * 1000;
       let intervalo = (j.interval || 5) * 1000;
@@ -1092,7 +1425,7 @@ const twitch = (() => {
       while (flujo === id && Date.now() < fin) {
         await dormir(intervalo);
         if (flujo !== id) return;
-        const r = await form(ID + '/token', { client_id: config.twitchClientId, scopes: TWITCH_SCOPES, device_code: j.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }).catch(() => null);
+        const r = await form(ID + '/token', { client_id: clientId(), scopes: TWITCH_SCOPES_PEDIR, device_code: j.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }).catch(() => null);
         if (!r) continue;
         if (r.ok) {
           flujo = null;
@@ -1114,7 +1447,7 @@ const twitch = (() => {
   async function iniciar() {
     detener();
     if (!config.twitchActivo) return setTwitch({ activo: false, ok: false, codigo: null, url: null, mensaje: 'Desactivado (seguidores y subs a mano)' });
-    if (!config.twitchClientId) return setTwitch({ activo: true, ok: false, mensaje: 'Falta el Client ID de la app de Twitch' });
+    if (!clientId()) return setTwitch({ activo: true, ok: false, mensaje: 'Falta el Client ID de la app de Twitch' });
     if (!tok.accessToken) return setTwitch({ activo: true, ok: false, mensaje: 'Falta autorizar: aprieta "Conectar con Twitch"' });
     const gen = generacion;
     try {
@@ -1134,6 +1467,7 @@ const twitch = (() => {
 
   function detener() {
     generacion++;
+    conectado = false;
     flujo = null;
     for (const t of [syncTimer, validarTimer]) clearInterval(t);
     for (const t of [keepTimer, reintentoTimer]) clearTimeout(t);
@@ -1198,6 +1532,7 @@ const twitch = (() => {
       ['channel.subscribe', '1', { broadcaster_user_id: b }],
       ['channel.subscription.gift', '1', { broadcaster_user_id: b }],
       ['channel.subscription.message', '1', { broadcaster_user_id: b }],
+      ...(tieneCanjes ? [['channel.channel_points_custom_reward_redemption.add', '1', { broadcaster_user_id: b }]] : []),
     ];
     const fallas = [];
     await Promise.all(tipos.map(([type, version, condition]) =>
@@ -1209,9 +1544,12 @@ const twitch = (() => {
     if (sinSeguidores && sinSubs) { setTwitch({ ok: false, mensaje: 'Twitch no aceptó los avisos: ' + fallas[0][1].message }); return reconectar(); }
     const partes = [sinSeguidores ? 'seguidores a mano' : 'seguidores automáticos', sinSubs ? `subs a mano (${/subscri|affiliate|partner/i.test(fallas.find(([t]) => t.startsWith('channel.sub'))[1].message) ? 'el canal no tiene subs' : 'Twitch no aceptó el aviso'})` : 'subs automáticas'];
     setTwitch({ ok: true, canal: tok.login, mensaje: `Conectado a ${tok.login} · ${partes.join(' · ')}`, ts: Date.now() });
+    conectado = !fallas.some(([t]) => t.startsWith('channel.channel_points'));
+    memes.recompensas.sincronizar();
   }
 
   function avisar(tipo, e) {
+    if (tipo === 'channel.channel_points_custom_reward_redemption.add') return memes.canje(e);
     const nombre = e.user_name || e.user_login || '';
     if (tipo === 'channel.follow') {
       if (e.user_id && seguidoresVistos.has(e.user_id)) return; // dejar de seguir y volver a seguir no cuenta dos veces
@@ -1263,7 +1601,13 @@ const twitch = (() => {
     autorizar,
     reiniciar: () => iniciar(),
     olvidar: () => { detener(); tok = {}; guardar(); seguidoresVistos.clear(); },
-    info: () => ({ conectado: !!tok.accessToken, canal: tok.login || '' }),
+    info: () => ({ conectado: !!tok.accessToken, canal: tok.login || '', canjes: tieneCanjes }),
+    helix: (ruta, opciones) => helix(ruta, opciones),
+    canal: () => tok.userId,
+    canjesListo: () => !!(listo() && tieneCanjes && conectado && tok.userId),
+    canjesMotivo: () => !listo() ? 'Twitch no está conectado (los canjes de Kick se ponen a mano)'
+      : !tieneCanjes ? 'Falta un permiso: aprieta "Volver a autorizar" en Twitch para activar los canjes'
+      : 'Conectando con Twitch…',
   };
 })();
 
@@ -1357,10 +1701,10 @@ setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000
 
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
-const ROUTES = { '/': '/panel.html', '/panel': '/panel.html', '/lp': '/lp.html', '/vista-previa': '/vista-previa.html', '/torneo': '/torneo.html' };
+const ROUTES = { '/': '/panel.html', '/panel': '/panel.html', '/lp': '/lp.html', '/vista-previa': '/vista-previa.html', '/torneo': '/torneo.html', '/memes': '/memes.html' };
 const versionWeb = (() => {
   const hash = require('node:crypto').createHash('sha256');
-  for (const file of ['version.txt', 'server.js', 'public/recargar.js', ...new Set(Object.values(ROUTES).map((p) => 'public' + p))]) {
+  for (const file of ['version.txt', 'server.js', 'memes.json', 'public/recargar.js', ...new Set(Object.values(ROUTES).map((p) => 'public' + p))]) {
     try { hash.update(fs.readFileSync(path.join(ROOT, file))); } catch {}
   }
   return hash.digest('hex');
@@ -1400,7 +1744,7 @@ const server = http.createServer((req, res) => {
   if (p === '/api/config' && req.method === 'GET') {
     // La clave nunca se manda completa al navegador
     return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES), aureaSlug: config.aureaSlug, aureaActivo: config.aureaActivo, rivalesAuto: config.rivalesAuto,
-      twitchClientId: config.twitchClientId, twitchActivo: config.twitchActivo, twitchResubs: config.twitchResubs, twitch: twitch.info() });
+      twitchClientId: config.twitchClientId, twitchIncluido: !!TWITCH_CLIENT_ID_INCLUIDO, twitchActivo: config.twitchActivo, twitchResubs: config.twitchResubs, twitch: twitch.info() });
   }
   if (p === '/api/accion' && req.method === 'POST') {
     // Solo se aceptan cambios desde este mismo PC (evita que otra página web los mande)
@@ -1414,6 +1758,13 @@ const server = http.createServer((req, res) => {
       sendJson(res, r.error ? 400 : 200, { ...r, estado: estadoParaCliente() });
     });
     return;
+  }
+
+  // Sonidos bajados después (no venían con el overlay): data/memes
+  const extra = p.match(/^\/memes\/([a-z0-9-]+\.mp3)$/);
+  if (extra && !fs.existsSync(path.join(MEMES_PUBLIC, extra[1])) && fs.existsSync(path.join(MEMES_DATA, extra[1]))) {
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', ...SEGURIDAD });
+    return fs.createReadStream(path.join(MEMES_DATA, extra[1])).pipe(res);
   }
 
   // Archivos estáticos
@@ -1456,5 +1807,8 @@ server.listen(PORT, '127.0.0.1', () => {
   }
   if (config.rivalesAuto) { setRivales({ activo: true, ok: false, mensaje: 'Leyendo la tabla del torneo…' }); rivales.pronto(8000); }
   if (config.twitchActivo) twitch.reiniciar();
+  memes.publicar();
+  memes.descargar();
+  if (!config.twitchActivo) memes.recompensas.sincronizar();
   if (config.aureaActivo && config.aureaSlug) { setOficial({ activo: true, ok: false, mensaje: 'Conectando con el torneo…' }); aurea.pollSoon(1500); }
 });

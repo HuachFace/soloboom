@@ -8,6 +8,7 @@ const path = require('path');
 const YO = 'Jugador';
 const eventos = [{ EventID: 0, EventName: 'GameStart', EventTime: 0 }];
 let muertoHasta = 0; // para simular el tiempo de respawn
+let aliadosMuertosHasta = 0; // teamfight perdida: dos aliados muertos al mismo tiempo
 const add = (e) => eventos.push({ EventID: eventos.length, EventTime: eventos.length, ...e });
 const kill = (victima) => add({ EventName: 'ChampionKill', KillerName: YO, VictimName: victima, Assisters: [] });
 
@@ -16,6 +17,7 @@ const guion = [
   ['Primera sangre', () => add({ EventName: 'FirstBlood', Recipient: YO })],
   ['Asistencia', () => add({ EventName: 'ChampionKill', KillerName: 'Aliado', VictimName: 'Rival2', Assisters: [YO] })],
   ['Muerte (12 s de respawn)', () => { add({ EventName: 'ChampionKill', KillerName: 'Rival3', VictimName: YO, Assisters: [] }); muertoHasta = Date.now() + 12000; }],
+  ['Teamfight perdida (él y 2 aliados muertos)', () => { const t = Date.now() + 12000; add({ EventName: 'ChampionKill', KillerName: 'Rival1', VictimName: 'Aliado1', Assisters: [] }); add({ EventName: 'ChampionKill', KillerName: 'Rival2', VictimName: 'Aliado2', Assisters: [] }); add({ EventName: 'ChampionKill', KillerName: 'Rival3', VictimName: YO, Assisters: [] }); muertoHasta = t; aliadosMuertosHasta = t; }],
   ['Doble kill', () => { kill('Rival1'); kill('Rival2'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 2 }); }],
   ['Triple kill', () => { kill('Rival3'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 3 }); }],
   ['Quadrakill', () => { kill('Rival4'); add({ EventName: 'Multikill', KillerName: YO, KillStreak: 4 }); }],
@@ -31,7 +33,13 @@ https.createServer({
   if (u.pathname === '/liveclientdata/activeplayername') return res.end(JSON.stringify(YO + '#PRUEBA'));
   if (u.pathname === '/liveclientdata/playerlist') {
     const falta = Math.max(0, (muertoHasta - Date.now()) / 1000);
-    return res.end(JSON.stringify([{ riotId: YO + '#PRUEBA', riotIdGameName: YO, isDead: falta > 0, respawnTimer: falta }]));
+    const aliadoMuerto = Date.now() < aliadosMuertosHasta;
+    return res.end(JSON.stringify([
+      { riotId: YO + '#PRUEBA', riotIdGameName: YO, team: 'ORDER', isDead: falta > 0, respawnTimer: falta },
+      { riotId: 'Aliado1#PRUEBA', riotIdGameName: 'Aliado1', team: 'ORDER', isDead: aliadoMuerto, respawnTimer: 0 },
+      { riotId: 'Aliado2#PRUEBA', riotIdGameName: 'Aliado2', team: 'ORDER', isDead: aliadoMuerto, respawnTimer: 0 },
+      { riotId: 'Rival1#PRUEBA', riotIdGameName: 'Rival1', team: 'CHAOS', isDead: false, respawnTimer: 0 },
+    ]));
   }
   if (u.pathname === '/liveclientdata/eventdata') {
     const desde = Number(u.searchParams.get('eventID') || 0);
@@ -49,7 +57,7 @@ https.createServer({
     const [nombre, fn] = guion[i++];
     fn();
     console.log('  -> ' + nombre);
-    setTimeout(siguiente, nombre.startsWith('Muerte') ? 13000 : (i >= 5 ? 3500 : 5000));
+    setTimeout(siguiente, /^(Muerte|Teamfight)/.test(nombre) ? 13000 : (i >= 5 ? 3500 : 5000));
   };
   setTimeout(siguiente, 6000); // da tiempo a que el servidor detecte la partida
 });
