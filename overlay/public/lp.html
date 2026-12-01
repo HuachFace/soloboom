@@ -567,9 +567,9 @@
     kill:          { titulo: 'Kill',           color: 'var(--verde)',  dur: 1200, sonido: 'kill' },
     primeraSangre: { titulo: 'Primera sangre', color: 'var(--rojo)',   dur: 2800, sonido: 'primera-sangre' },
     muerte:        { titulo: 'Muerte',         color: 'var(--tenue)',  dur: 1800, sonido: 'muerte' },
-    2:             { titulo: 'Doble kill',     color: 'var(--dorado)', dur: 2800, sonido: 'doble' },
-    3:             { titulo: 'Triple kill',    color: 'var(--dorado)', dur: 3200, sonido: 'triple' },
-    4:             { titulo: 'Quadrakill', color: 'var(--dorado)', dur: 3800, sonido: 'cuadruple' },
+    2:             { titulo: 'Doble kill',     color: 'var(--dorado)', dur: 2800, sonido: 'doble', intro: 600 },
+    3:             { titulo: 'Triple kill',    color: 'var(--dorado)', dur: 3200, sonido: 'triple', intro: 600 },
+    4:             { titulo: 'Quadrakill', color: 'var(--dorado)', dur: 3800, sonido: 'cuadruple', intro: 600 },
     5:             { titulo: 'Pentakill',      color: 'var(--fuego)',  dur: 7200, sonido: 'pentakill' },
   };
   function sonar(nombre) {
@@ -706,7 +706,6 @@
         arrancarParticulas();
       });
     }));
-    mostrarTexto(420);
   }
 
   // Triple kill: tres golpes con chispas
@@ -718,7 +717,6 @@
       for (let j = 0; j < 7; j++) chispa(x, j % 2 ? 0 : alto(), j % 2 ? rnd(-2.6, -.5) : rnd(.5, 2.6), rnd(1.5, 3.2));
       arrancarParticulas();
     }));
-    mostrarTexto(560);
   }
 
   // Quadrakill: una luz da la vuelta completa al contorno, soltando chispas
@@ -751,7 +749,6 @@
       for (let j = 0; j < 16; j++) { const [x, y] = puntoContorno(Math.random()); chispa(x, y, rnd(0, 6.28), rnd(1.5, 3.2)); }
       arrancarParticulas();
     });
-    mostrarTexto(dur);
   }
 
   // Pentakill: la tarjeta se quema de izquierda a derecha, salen brasas y aparece PENTAKILL desde las cenizas
@@ -835,17 +832,18 @@
     void c.offsetWidth;
     c.classList.add('evento');
 
-    if (n === 2) animDoble();
-    else if (n === 3) animTriple();
-    else if (n === 4) animCuadruple();
+    // Doble, triple y quadra: primero aparece el nombre ("DOBLE KILL"...) y, ya leído, arrancan los cortes/chispas.
+    // El pentakill tiene su propia secuencia (se quema la tarjeta y sale PENTAKILL de las cenizas).
+    const intro = e.intro || 0;
+    if (n >= 2 && n <= 4) { mostrarTexto(0); despues(intro, [animDoble, animTriple, animCuadruple][n - 2]); }
     else if (n === 5) animPenta(sub);
     else if (ev.tipo === 'kill') animKill();
     else if (ev.tipo === 'muerte') animMuerte(s);
     else if (ev.tipo === 'primeraSangre') animSangre();
     else mostrarTexto(0);
 
-    despues(e.dur, () => c.classList.remove('evento', 'ev-on'));
-    despues(e.dur + 400, () => { $('fx').innerHTML = ''; $('fx').className = 'fx'; });
+    despues(intro + e.dur, () => c.classList.remove('evento', 'ev-on'));
+    despues(intro + e.dur + 400, () => { $('fx').innerHTML = ''; $('fx').className = 'fx'; });
     sonar(e.sonido);
   }
 
