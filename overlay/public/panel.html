@@ -124,8 +124,14 @@
     <div class="hint" id="subProx"></div>
     <details style="margin-top:8px">
       <summary>Editar metas</summary>
-      <label for="subMetas">Una meta por línea, solo el número de subs (ej: <b>20</b>). Déjalo vacío para mostrar solo el contador.</label>
+      <label for="subMetas">Una meta por línea, solo el número de subs (ej: <b>20</b>).</label>
       <textarea id="subMetas" rows="7" style="width:100%;font:inherit;font-size:13px;background:#0d1838;color:#fff;border:1px solid var(--borde);border-radius:8px;padding:8px;box-sizing:border-box"></textarea>
+      <div class="fila" style="align-items:center;margin-top:6px">
+        <label for="subPaso" style="flex:3;margin:0">Después de la última meta, la siguiente se crea sola cada</label>
+        <input id="subPaso" type="number" min="0" max="1000" style="flex:1;text-align:center;font-weight:800">
+        <span style="flex:none;font-size:13px">subs</span>
+      </div>
+      <div class="hint">Ej: con 5, al cumplir la meta de 20 aparece la de 25, después 30… Pon <b>0</b> para no crear metas solas (con la lista vacía y 0, el widget muestra solo el contador).</div>
       <button id="subGuardar" style="width:100%;margin-top:6px">Guardar metas</button>
     </details>
   </div>
@@ -457,7 +463,8 @@
   $('subGuardar').onclick = async () => {
     const metas = $('subMetas').value.split('\n').map((l) => l.split('|')).filter((p) => p[0].trim())
       .map(([n, ...t]) => ({ n: parseInt(n, 10), texto: t.join('|').trim() }));
-    if (await enviarSubs({ metas })) aviso('Metas guardadas.');
+    const paso = Math.max(0, parseInt($('subPaso').value, 10) || 0);
+    if (await enviarSubs({ metas, paso })) aviso('Metas guardadas.');
   };
   $('btnHistorial').onclick = async () => {
     if (!confirm('¿Empezar el gráfico del torneo desde el rango actual? Se borra el historial anterior.')) return;
@@ -661,8 +668,15 @@
     const sub = s.subs || { actuales: 0, metas: [] };
     if (document.activeElement !== $('subN')) $('subN').value = sub.actuales || 0;
     if (document.activeElement !== $('segN')) $('segN').value = (s.seguidores || {}).nuevos || 0;
-    const prox = (sub.metas || []).find((m) => m.n > (sub.actuales || 0));
-    $('subProx').textContent = !(sub.metas || []).length ? 'Sin metas: el widget muestra solo el contador de subs.' : prox ? `Próxima meta: ${prox.n} subs (faltan ${prox.n - (sub.actuales || 0)})` : 'Todas las metas cumplidas 🎉';
+    // misma regla que el widget: metas escritas y, después de la última, una cada `paso` subs
+    const nSubs = sub.actuales || 0, paso = sub.paso === undefined ? 5 : Number(sub.paso) || 0;
+    const escritas = (sub.metas || []).map((m) => m.n).sort((a, b) => a - b), ultimaMeta = escritas.length ? escritas[escritas.length - 1] : 0;
+    const proxN = escritas.find((m) => m > nSubs) ?? (paso > 0 ? ultimaMeta + paso * (Math.floor(Math.max(0, nSubs - ultimaMeta) / paso) + 1) : null);
+    const auto = proxN != null && !escritas.includes(proxN);
+    $('subProx').textContent = proxN == null
+      ? (escritas.length ? 'Todas las metas cumplidas 🎉' : 'Sin metas: el widget muestra solo el contador de subs.')
+      : `Próxima meta: ${proxN} subs (faltan ${proxN - nSubs})${auto ? ` · automática, cada ${paso}` : ''}`;
+    if (!$('subPaso').matches(':focus')) $('subPaso').value = paso;
     if (!$('subMetas').matches(':focus')) $('subMetas').value = (sub.metas || []).map((m) => m.texto ? `${m.n} | ${m.texto}` : `${m.n}`).join('\n');
 
     const wc = s.widget || {};

@@ -69,6 +69,9 @@
   .su-prox { margin-top: 10px; font-size: 13px; font-weight: 700; line-height: 1.3; }
   .su-prox b { color: var(--dorado); }
   .su-sig { margin-top: 6px; font-size: 11px; color: var(--tenue); font-weight: 600; line-height: 1.45; }
+  .su-ult { margin-top: 4px; font-size: 11px; color: var(--tenue); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .su-ult b { color: var(--dorado); font-weight: 700; }
+  #sSubs.contador .su-ult { display: none; }
   .su-cumplida { color: var(--dorado); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; height: 14px; }
   .su-cumplida.go { animation: brilla 1s ease-in-out 3; }
   @keyframes brilla { 50% { color: #fff6d6; text-shadow: 0 0 10px rgba(232,184,74,.9); } }
@@ -204,6 +207,7 @@
       <div class="su-barra"><i id="suBarra"></i></div>
       <div class="su-prox" id="suProx"></div>
       <div class="su-sig" id="suSig"></div>
+      <div class="su-ult" id="suUlt"></div>
       <div class="su-cta" id="suCta">
         <div class="su-cta-n num" id="suCtaN">0</div>
         <div class="su-cta-t">subs nuevas en el torneo</div>
@@ -348,12 +352,27 @@
 
   // ---------- 2. Metas de subs ----------
   let subsPrevias = null;
+  // Metas escritas en el panel y, después de la última, una meta automática cada `paso` subs (5 por defecto; 0 = no)
+  function listaMetas(sub, hasta) {
+    const lista = (sub.metas || []).map((m) => m.n).filter((x) => x > 0).sort((a, b) => a - b);
+    const paso = sub.paso === undefined ? 5 : Number(sub.paso) || 0;
+    if (paso > 0) {
+      const ultima = lista.length ? lista[lista.length - 1] : 0;
+      for (let m = ultima + paso; m <= Math.max(hasta, ultima) + 4 * paso; m += paso) lista.push(m);
+    }
+    return lista.map((x) => ({ n: x }));
+  }
   function pintarSubs(s) {
-    const sub = s.subs || { actuales: 0, metas: [] }, n = sub.actuales || 0, metas = sub.metas || [];
+    const sub = s.subs || { actuales: 0, metas: [] }, n = sub.actuales || 0;
+    const metas = listaMetas(sub, Math.max(n, subsPrevias || 0));
     const prox = metas.find((m) => m.n > n);
     const anterior = [...metas].reverse().find((m) => m.n <= n);
     $('suN').textContent = n;
     $('sSubs').classList.toggle('contador', !metas.length);
+    // últimas 3 personas que se suscribieron
+    const us = (sub.ultimos || []).slice(0, 3), ul = $('suUlt');
+    ul.replaceChildren();
+    if (us.length) { ul.append('Últimas subs: '); us.forEach((x, i) => { const b = document.createElement('b'); b.textContent = x; ul.appendChild(b); if (i < us.length - 1) ul.append(' · '); }); }
     $('suCtaN').textContent = n;
     if (prox) {
       const base = anterior ? anterior.n : 0;

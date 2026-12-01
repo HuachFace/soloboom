@@ -258,6 +258,7 @@ function applyAction(a) {
       const sub = { ...(s.subs || { actuales: 0, metas: [] }) };
       if (a.delta !== undefined) sub.actuales = Math.max(0, sub.actuales + clampInt(a.delta, -100, 100, 0));
       if (a.actuales !== undefined) sub.actuales = clampInt(a.actuales, 0, 100000, sub.actuales);
+      if (a.paso !== undefined) sub.paso = clampInt(a.paso, 0, 1000, 5); // metas automáticas después de la última (0 = no)
       if (Array.isArray(a.metas)) {
         sub.metas = a.metas
           .map((m) => ({ n: clampInt(m.n, 1, 100000, 0), texto: String(m.texto || '').slice(0, 60) }))
