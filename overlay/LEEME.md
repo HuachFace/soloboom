@@ -39,13 +39,13 @@ Con el servidor conectado, ya sea por `iniciar.bat` o en modo automático:
 
 ### Widget del torneo (opcional, va sobre el mapa)
 
-El carrusel muestra Posición, Distancia en LP, Avance, Seguidores, Subs y Resumen según los datos disponibles.
+El carrusel muestra Posición, Distancia en LP, Avance, Seguidores, Subs, Gracias por la sub y Resumen según los datos disponibles.
 
 - **Fuente de navegador:** URL `http://localhost:3000/torneo`, tamaño **340 × 200** (o **680 × 400** para más nitidez). Se ajusta solo al tamaño que le pongas.
 - **Junto al widget oficial del torneo:** duplica la fuente oficial y recórtala en OBS (Alt + arrastrar el borde) para quedarte con la cabecera y la franja de sponsors. Pon este widget al medio. **Antes, revisa en las reglas del torneo que se pueda recortar el widget oficial.**
 - **Controles:** en el panel, abre *Widget del torneo (carrusel)* para saltar a una pantalla, pausar, cambiar la duración o elegir qué pantallas se ven. Si la URL termina en `?segundos=15`, ese valor tiene prioridad sobre la duración del panel.
 - **Al iniciar el torneo:** en el panel, *Corregir datos* → **Empezar el gráfico del torneo desde ahora**.
-- **Seguidores y subs:** con Twitch conectado se suman solos (ver abajo). Para las subs de Kick o para corregir, usa la caja *Comunidad* del panel: escribe el nombre (opcional) y aprieta **+ Seguidor** o **+ Sub**. El widget lo anuncia con una animación y guarda los últimos 5 nombres. Las metas de subs (solo números) se editan en *Editar metas*. Después de la última meta escrita, el overlay crea la siguiente solo, cada 5 subs (por ejemplo 25, 30, 35…). El paso se cambia en el mismo lugar; con **0** no se crean metas solas y, si además la lista está vacía, se muestra solo el contador. La pantalla Subs muestra los nombres de las 3 últimas personas que se suscribieron.
+- **Seguidores y subs:** con Twitch conectado se suman solos (ver abajo). Para las subs de Kick o para corregir, usa la caja *Comunidad* del panel: escribe el nombre (opcional) y aprieta **+ Seguidor** o **+ Sub**. El widget lo anuncia con una animación y guarda los últimos 5 nombres. Las metas de subs (solo números) se editan en *Editar metas*. Después de la última meta escrita, el overlay crea la siguiente solo, cada 5 subs (por ejemplo 25, 30, 35…). El paso se cambia en el mismo lugar; con **0** no se crean metas solas y, si además la lista está vacía, se muestra solo el contador. La pantalla Subs muestra los nombres de las 3 últimas personas que se suscribieron. Además, la pantalla **Gracias por la sub** muestra en grande la sub más reciente y las 6 anteriores; aparece con la primera sub que tenga nombre y se puede apagar en el panel.
 
 ### Twitch: seguidores y subs automáticos
 

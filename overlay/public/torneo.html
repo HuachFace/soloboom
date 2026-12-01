@@ -72,6 +72,15 @@
   .su-ult { margin-top: 4px; font-size: 11px; color: var(--tenue); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .su-ult b { color: var(--dorado); font-weight: 700; }
   #sSubs.contador .su-ult { display: none; }
+
+  /* ----- Muro de subs ----- */
+  #sMuro { display: flex; flex-direction: column; justify-content: center; }
+  .mu-hero { padding-left: 10px; border-left: 3px solid var(--dorado); }
+  .mu-k { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+  .mu-n { margin-top: 2px; font-size: 28px; font-weight: 800; line-height: 1.1; color: var(--dorado); text-shadow: 0 0 16px rgba(232,184,74,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mu-n.nuevo { animation: suSube .9s cubic-bezier(.2,.8,.2,1); }
+  .mu-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 12px; }
+  .mu-lista div { min-width: 0; padding: 4px 9px; border-radius: 4px; background: rgba(255,255,255,.045); font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .su-cumplida { color: var(--dorado); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; height: 14px; }
   .su-cumplida.go { animation: brilla 1s ease-in-out 3; }
   @keyframes brilla { 50% { color: #fff6d6; text-shadow: 0 0 10px rgba(232,184,74,.9); } }
@@ -213,6 +222,12 @@
         <div class="su-cta-t">subs nuevas en el torneo</div>
         <div class="su-cta-u" id="suCtaU"></div>
       </div>
+    </section>
+
+    <!-- 2a. Muro de subs: reconocimiento a quienes se suscribieron -->
+    <section class="slide" data-titulo="Gracias por la sub" id="sMuro">
+      <div class="mu-hero"><div class="mu-k">Sub más reciente</div><div class="mu-n" id="muN"></div></div>
+      <div class="mu-lista" id="muLista"></div>
     </section>
 
     <section class="slide" data-titulo="Posición" id="sTabla">
@@ -401,6 +416,18 @@
     }
     subsPrevias = n;
     return n > 0; // sin subs todavía, la pantalla no aparece
+  }
+
+  // ---------- 2a. Muro de subs ----------
+  let muroPrevio = null;
+  function pintarMuro(s) {
+    const nombres = ((s.subs || {}).ultimos || []).filter(Boolean).slice(0, 7);
+    const [ultimo, ...resto] = nombres;
+    $('muN').textContent = ultimo || '';
+    $('muLista').replaceChildren(...resto.map((n) => { const d = document.createElement('div'); d.textContent = n; return d; }));
+    if (muroPrevio !== null && ultimo && ultimo !== muroPrevio) { $('muN').classList.remove('nuevo'); void $('muN').offsetWidth; $('muN').classList.add('nuevo'); }
+    muroPrevio = ultimo || '';
+    return nombres.length > 0; // aparece con la primera sub que tenga nombre
   }
 
   // ---------- Posición y brechas de LP ----------
@@ -718,6 +745,7 @@
     pintarAvance(s);
     const hayTabla = pintarTabla(s);
     const haySubs = pintarSubs(s);
+    const hayMuro = pintarMuro(s);
     const hayResumen = pintarResumen(s);
     const haySeg = pintarSeguidores(s);
     // configuración del panel
@@ -726,7 +754,7 @@
     $('w').classList.remove('fondo-suave', 'fondo-sin');
     if (cfg.fondo !== 'solido') $('w').classList.add('fondo-' + cfg.fondo);
     const ocultas = cfg.ocultas || [];
-    activas = [...(hayTabla ? ['sTabla'] : []), ...(hayBrechas ? ['sBrechas'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayResumen ? ['sResumen'] : [])]
+    activas = [...(hayTabla ? ['sTabla'] : []), ...(hayBrechas ? ['sBrechas'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayMuro ? ['sMuro'] : []), ...(hayResumen ? ['sResumen'] : [])]
       .filter((id) => !ocultas.includes(id));
     if (!activas.length) activas = ['sAvance']; // siempre queda al menos una pantalla
     if (cambioPausa && actual && activas.includes(actual)) ir(actual); // reinicia el tiempo con la nueva duración / pausa

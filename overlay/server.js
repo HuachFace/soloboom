@@ -31,7 +31,7 @@ let config = { ...DEFAULT_CONFIG };
 try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
 writeJson(CONFIG_FILE, config);
 const PORT = Number(process.env.PORT) || config.port;
-const PANTALLAS_WIDGET = ['sTabla', 'sBrechas', 'sAvance', 'sSeg', 'sSubs', 'sResumen'];
+const PANTALLAS_WIDGET = ['sTabla', 'sBrechas', 'sAvance', 'sSeg', 'sSubs', 'sMuro', 'sResumen'];
 
 // ---------- Rangos ----------
 const TIERS = ['HIERRO', 'BRONCE', 'PLATA', 'ORO', 'PLATINO', 'ESMERALDA', 'DIAMANTE', 'MAESTRO', 'GRAN MAESTRO', 'RETADOR'];
@@ -173,14 +173,14 @@ function registrarPartida(s, gano, lp, now) {
 function sumarSocial({ tipo, nombre = '', contar = true, alerta = true, titulo = '', detalle = '' }) {
   const s = { ...state }, now = Date.now();
   nombre = String(nombre || '').trim().slice(0, 25);
-  const anotarNombre = (lista) => (nombre ? [nombre, ...(lista || []).filter((n) => n !== nombre)].slice(0, 5) : lista || []);
+  const anotarNombre = (lista, max) => (nombre ? [nombre, ...(lista || []).filter((n) => n !== nombre)].slice(0, max) : lista || []);
   if (tipo === 'seguidor') {
     const g = { nuevos: 0, ...(s.seguidores || {}) };
-    if (contar) { g.nuevos = (g.nuevos || 0) + 1; g.ultimos = anotarNombre(g.ultimos); }
+    if (contar) { g.nuevos = (g.nuevos || 0) + 1; g.ultimos = anotarNombre(g.ultimos, 5); }
     s.seguidores = g;
   } else {
     const sub = { actuales: 0, metas: [], ...(s.subs || {}) };
-    if (contar) { sub.actuales = (sub.actuales || 0) + 1; sub.ultimos = anotarNombre(sub.ultimos); sub.ts = now; }
+    if (contar) { sub.actuales = (sub.actuales || 0) + 1; sub.ultimos = anotarNombre(sub.ultimos, 8); sub.ts = now; } // 8 nombres: el muro de subs muestra 7
     s.subs = sub;
   }
   if (alerta) {

@@ -149,6 +149,7 @@
       <button data-wir="sAvance">Avance</button>
       <button data-wir="sSeg">Seguid.</button>
       <button data-wir="sSubs">Subs</button>
+      <button data-wir="sMuro">Gracias</button>
       <button data-wir="sResumen">Resumen</button>
     </div>
     <div class="hint" id="wMostrando">Mostrando: —</div>
@@ -164,6 +165,7 @@
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sAvance"> Avance</label>
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sSeg"> Seguidores</label>
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sSubs"> Subs</label>
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sMuro"> Gracias por la sub</label>
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sResumen"> Resumen</label>
     </div>
     <div class="sep"></div>
@@ -475,12 +477,13 @@
   const enviarWidget = (a) => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widget', ...a }) });
   const ordenWidget = (a) => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widgetCmd', ...a }) });
   document.querySelectorAll('[data-wcmd]').forEach((b) => b.onclick = () => ordenWidget({ accion: b.dataset.wcmd }));
-  const NOMBRES_W = { sTabla: 'Posición', sBrechas: 'Distancia en LP', sAvance: 'Avance', sSeg: 'Seguidores', sSubs: 'Subs', sResumen: 'Resumen' };
+  const NOMBRES_W = { sTabla: 'Posición', sBrechas: 'Distancia en LP', sAvance: 'Avance', sSeg: 'Seguidores', sSubs: 'Subs', sMuro: 'Gracias por la sub', sResumen: 'Resumen' };
   const FALTA_W = {
     sTabla: 'Posición: carga la tabla en "Tabla del torneo" (con el nombre de tu amigo en una fila).',
     sBrechas: 'Distancia en LP: marca a tu amigo y carga al menos un rival con su puesto y sus LP.',
     sSeg: 'Seguidores: aparece con el primer seguidor nuevo (de Twitch o con + Seguidor en Comunidad).',
     sSubs: 'Subs: aparece con la primera sub nueva (de Twitch o con + Sub en Comunidad).',
+    sMuro: 'Gracias por la sub: aparece con la primera sub que tenga nombre (de Twitch o con + Sub escribiendo el nombre).',
     sResumen: 'Resumen: aparece después de la primera partida del torneo.',
   };
   function pantallasDisponibles(s) {
@@ -496,6 +499,7 @@
       sAvance: true,
       sSeg: ((s.seguidores || {}).nuevos || 0) > 0,
       sSubs: ((s.subs || {}).actuales || 0) > 0,
+      sMuro: ((s.subs || {}).ultimos || []).some(Boolean),
       sResumen: partidos === null ? (s.historial || []).some((p) => p.tipo === 'victoria' || p.tipo === 'derrota') : partidos > 0,
     };
     ((s.widget || {}).ocultas || []).forEach((id) => { disp[id] = false; });
