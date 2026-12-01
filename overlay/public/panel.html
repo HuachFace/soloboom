@@ -65,6 +65,42 @@
   .copiar { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 6px 0; font-size: 12px; color: var(--tenue); }
   .copiar button { padding: 4px 8px; font-size: 13px; text-align: left; background: #2a3b73; }
   .copiar b { color: #fff; }
+  .m-alerta { background: #3a2a10; border: 1px solid var(--amarillo); border-radius: 10px; padding: 10px; font-size: 14px; color: #ffe7a6; text-align: center; }
+  .m-alerta b { color: var(--amarillo); }
+  .m-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .m-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #0d1838; font-size: 12px; color: var(--tenue); max-width: 100%; }
+  .m-chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #666; flex: none; }
+  .m-chip.on { color: #c8f7d8; } .m-chip.on::before { background: var(--verde); box-shadow: 0 0 6px var(--verde); }
+  .m-chip.warn::before { background: var(--amarillo); } .m-chip.err::before { background: #ff4d6a; }
+  .m-sec { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; margin: 14px 0 6px; }
+  .m-tag { background: #53fc18; color: #0a1433; border-radius: 4px; padding: 0 5px; font-size: 10px; letter-spacing: 0; }
+  .m-leyenda { font-size: 11px; color: var(--tenue); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .m-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .m-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; min-width: 0; background: #0d1838; border: 1px solid var(--borde); border-radius: 10px; font-weight: 600; }
+  .m-tile .ico { font-size: 24px; line-height: 1; }
+  .m-tile .nom { font-size: 11px; color: #dfe6ff; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-tile .cine { position: absolute; top: 3px; right: 4px; font-size: 10px; }
+  .m-tile .frec { font-size: 10px; color: var(--amarillo); letter-spacing: 1px; min-height: 12px; }
+  .m-tile.sonando { border-color: var(--amarillo); box-shadow: 0 0 10px rgba(255,201,6,.45); }
+  .m-tile.nunca { opacity: .45; } .m-tile.nunca .frec { color: #ff6b81; }
+  .m-cola { display: flex; gap: 6px; flex-wrap: wrap; min-height: 30px; align-items: center; }
+  .m-cola .p { background: #3a1e2a; border: 1px solid rgba(255,77,94,.4); border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+  .m-cola .p small { color: var(--tenue); }
+  .m-cola .vacia { font-size: 13px; color: var(--tenue); }
+  .m-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 6px; }
+  .m-dos > * { min-width: 0; }
+  .m-peligro { background: #3a2030; }
+  .m-ajustes { margin-top: 16px; border-top: 1px solid var(--borde); padding-top: 10px; }
+  .m-switch { display: flex; gap: 8px; align-items: center; color: #fff; font-size: 14px; margin: 0 0 6px; cursor: pointer; }
+  .m-premios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .m-premios div { background: #0d1838; border-radius: 10px; padding: 6px 4px; text-align: center; display: flex; flex-direction: column; gap: 1px; }
+  .m-premios span { font-size: 16px; } .m-premios b { color: var(--amarillo); } .m-premios small { font-size: 10px; color: var(--tenue); }
+  .m-ctrl { display: grid; grid-template-columns: 30px minmax(0, 1fr) 92px; gap: 8px; align-items: center; background: #0d1838; border-radius: 10px; padding: 6px 10px; margin-top: 6px; }
+  .m-ctrl .m-ico { font-size: 20px; text-align: center; }
+  .m-ctrl input[type=range] { width: 100%; padding: 0; accent-color: var(--amarillo); }
+  .m-ctrl > b { font-size: 12px; color: var(--amarillo); text-align: right; }
+  .m-ctrl .m-bay { grid-column: span 2; display: grid; grid-template-columns: 44px 1fr 44px; gap: 6px; }
+  .m-ctrl .m-bay button { padding: 6px; } .m-ctrl .m-bay b { color: var(--amarillo); }
   .memes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .meme { display: grid; grid-template-columns: 1fr 44px; gap: 4px; align-items: center; background: #0d1838; border: 1px solid var(--borde); border-radius: 8px; padding: 4px; }
   .meme button { padding: 6px 6px; font-size: 13px; text-align: left; background: #2a3b73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -282,12 +318,13 @@
               <span>Client Type</span><b>Public (Público)</b>
             </div>
           </li>
-          <li>Aprieta <b>Create</b> (Crear), después <b>Manage</b> (Administrar), y copia el <b>Client ID</b> (ID de cliente).</li>
+          <li>Aprieta <b>Create</b>. En la lista, al lado de tu app, aprieta <b>Manage</b>.</li>
+          <li>Copia el <b>Client ID</b>: un código de unas 30 letras y números, por ejemplo <code>gp762nuuoqcoxypju8c569th9wz7q5</code>. <b>No</b> aprietes "New Secret": no hace falta.</li>
         </ol>
         <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener" class="btn-twitch">Abrir Twitch Developers</a>
       </div>
-      <div class="paso"><b>Paso 2 de 2 · Pega el ID de cliente y conecta</b>
-        <input id="twClientIdGuia" maxlength="40" autocomplete="off" placeholder="Pega aquí el ID de cliente" style="margin-top:6px">
+      <div class="paso"><b>Paso 2 de 2 · Pega el Client ID y conecta</b>
+        <input id="twClientIdGuia" maxlength="40" autocomplete="off" placeholder="Pega aquí el Client ID (ej. gp762nuuoqcoxy…)" style="margin-top:6px">
       </div>
     </div>
 
@@ -310,63 +347,74 @@
   </details>
 
   <details class="box" id="memesBox">
-    <summary>Sonidos del chat (canjes de puntos)</summary>
-    <div class="estado"><span class="dot" id="dMemes"></span><span id="tMemes">—</span></div>
-    <div class="estado"><span class="dot" id="dMemesArch"></span><span id="tMemesArch">—</span></div>
-    <div class="hint">En OBS: fuente de navegador <b style="color:#fff">http://localhost:3000/memes</b> de <b style="color:#fff">1920 × 1080</b>, a pantalla completa y encima de todo, con <b style="color:#fff">"Controlar audio mediante OBS"</b> marcado.</div>
-    <button id="mDescargar" style="width:100%;margin-top:6px" hidden>Reintentar la descarga de sonidos</button>
+    <summary>🔊 Sonidos del chat</summary>
 
-    <div class="sep"></div>
-    <label>Próximas muertes patrocinadas</label>
-    <div id="mCola" style="font-size:14px;min-height:20px">—</div>
-    <div class="fila" style="margin-top:6px">
-      <button id="mMorir">Simular muerte</button>
-      <button id="mVaciar" style="background:#3a2030">Vaciar fila (devolver puntos)</button>
-    </div>
-    <div class="hint"><b>Simular muerte</b> hace lo mismo que una muerte real: usa el primero de la fila o, si no hay nadie, toca un sonido al azar (en la prueba siempre suena).</div>
+    <div class="m-alerta" id="mViejo" hidden>⚠️ <b>Reinicia el overlay</b><br>Cierra y abre <b>iniciar.bat</b>.</div>
 
-    <div class="sep"></div>
-    <div class="rango-fila"><label for="mProb" style="margin:0">Al morir sin canjes, suena uno</label><b id="mProbTxt">10%</b></div>
-    <input id="mProb" type="range" min="0" max="50" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
-    <div class="rango-fila"><label for="mVol" style="margin:0">Volumen de los sonidos</label><b id="mVolTxt">70%</b></div>
-    <input id="mVol" type="range" min="0" max="100" step="5" style="width:100%;padding:0;accent-color:var(--amarillo)">
-    <div class="rango-fila"><label for="mTf" style="margin:0">Teamfight perdida: sale el evento</label><b id="mTfTxt">33%</b></div>
-    <input id="mTf" type="range" min="0" max="100" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
-    <div class="rango-fila"><label for="mFalsa" style="margin:0">… y de esas, la versión falsa (pedo)</label><b id="mFalsaTxt">30%</b></div>
-    <input id="mFalsa" type="range" min="0" max="100" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
-    <div class="hint">La teamfight cuenta cuando él y al menos 2 aliados están muertos a la vez. Sale como mucho una vez por partida.</div>
-    <div class="rango-fila" style="margin-top:8px"><label for="mBayIni" style="margin:0">Michael Bay al morir parte en el segundo</label>
-      <input id="mBayIni" type="number" min="0" max="11" step="0.1" style="padding:4px;text-align:center"></div>
-    <div class="fila" style="margin-top:6px">
-      <button id="mBayIniGuardar">Guardar segundo</button>
-      <button id="mBayMuerte">Probar al morir</button>
-    </div>
-    <div class="hint">Al morir (canjeado, el 10 % o la teamfight) parte en el coro "What I've done…". Con <b>Sonido ya</b> suena completo (11 s). Si no parte justo en el grito, ajusta el segundo y prueba de nuevo.</div>
-    <div class="fila" style="margin-top:6px">
-      <button id="mBay">Probar Michael Bay</button>
-      <button id="mBayFalsa">Probar versión falsa</button>
-    </div>
+    <div id="mTodo">
+      <div class="m-chips">
+        <span class="m-chip" id="mChipArch">—</span>
+        <span class="m-chip" id="mChipTw">—</span>
+      </div>
 
-    <div class="sep"></div>
-    <label>Sonidos (toca para probar) · el número es el peso en el sorteo</label>
-    <div class="memes-grid" id="mLista"></div>
-    <div class="hint">Peso <b>0</b> = no sale al azar (solo si alguien lo pide por nombre). El % es la probabilidad real en cada muerte sin canjes.</div>
-    <button id="mPesos" style="width:100%;margin-top:6px">Guardar pesos</button>
+      <div class="m-sec">▶ Tocar para probar</div>
+      <div class="m-grid" id="mBotones"></div>
 
-    <div class="sep"></div>
-    <label>Canje a mano (Kick o si Twitch falla)</label>
-    <div class="grid2">
-      <input id="mNombre" maxlength="25" placeholder="Nombre del viewer">
-      <select id="mSonido"></select>
-    </div>
-    <div class="fila" style="margin-top:6px">
-      <button id="mAMuerte">💀 A la próxima muerte</button>
-      <button id="mYa">🔊 Sonar ya</button>
-    </div>
+      <div class="m-sec">💀 Próximas muertes pagadas</div>
+      <div class="m-cola" id="mCola"></div>
+      <div class="m-dos">
+        <button id="mMorir" title="Hace lo mismo que una muerte real">💀 Simular muerte</button>
+        <button id="mVaciar" class="m-peligro" title="Vacía la fila y devuelve los puntos de Twitch">↩ Devolver</button>
+      </div>
 
-    <div class="sep"></div>
-    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:14px"><input type="checkbox" id="mCanjes"> Recompensas de puntos en Twitch</label>
-    <div class="hint">El overlay crea 3 recompensas en el canal: <b>Sonido de muerte (al azar)</b> 1.000, <b>Sonido de muerte (a elección)</b> 2.500 y <b>Sonido ya</b> 3.500 (cooldown de 45 s). El precio y la imagen se pueden cambiar después en Twitch. <b>Sonido ya</b> solo se puede canjear durante una partida, y las de muerte se pausan solas cuando hay 5 en fila.</div>
+      <div class="m-sec">✋ Canje a mano <span class="m-tag">Kick</span></div>
+      <div class="m-dos">
+        <input id="mNombre" maxlength="25" placeholder="Nombre">
+        <select id="mSonido"></select>
+      </div>
+      <div class="m-dos">
+        <button id="mAMuerte" title="Suena en la próxima muerte">💀 Al morir</button>
+        <button id="mYa" title="Suena ahora mismo">🔊 Ahora</button>
+      </div>
+
+      <details class="m-ajustes">
+        <summary>⚙ Ajustes</summary>
+
+        <label class="m-switch" title="El overlay crea 3 recompensas de puntos en el canal de Twitch">
+          <input type="checkbox" id="mCanjes"><span>Recompensas de Twitch</span>
+        </label>
+        <div class="m-premios">
+          <div><span>💀🎲</span><b>1.000</b><small>muerte al azar</small></div>
+          <div><span>💀🎯</span><b>2.500</b><small>muerte a elección</small></div>
+          <div><span>🔊⚡</span><b>3.500</b><small>sonido ya</small></div>
+        </div>
+
+        <div class="m-ctrl" title="Volumen de todos los sonidos">
+          <span class="m-ico">🔊</span><input id="mVol" type="range" min="0" max="100" step="5"><b id="mVolTxt">—</b>
+        </div>
+        <div class="m-ctrl" title="Meme gratis cuando muere y nadie pagó (lo pagado siempre manda)">
+          <span class="m-ico">🎲</span><input id="mProb" type="range" min="0" max="50" step="1"><b id="mProbTxt">—</b>
+        </div>
+        <div class="m-ctrl" title="Teamfight perdida: él y 2 aliados muertos a la vez (máximo 1 por partida)">
+          <span class="m-ico">⚔️</span><input id="mTf" type="range" min="0" max="100" step="1"><b id="mTfTxt">—</b>
+        </div>
+        <div class="m-ctrl" title="De esas teamfights, cuántas son la versión falsa con pedo">
+          <span class="m-ico">💨</span><input id="mFalsa" type="range" min="0" max="100" step="1"><b id="mFalsaTxt">—</b>
+        </div>
+        <div class="m-ctrl" title="Al morir, Michael Bay parte en el grito &quot;What I've done&quot;. Con Sonido ya suena completo.">
+          <span class="m-ico">💥</span>
+          <div class="m-bay"><button id="mBayMenos">−</button><button id="mBayProbar">▶ <b id="mBayTxt">—</b></button><button id="mBayMas">+</button></div>
+        </div>
+        <div class="m-dos" style="margin-top:6px">
+          <button id="mBay" title="Prueba el evento de teamfight">⚔️💥 Teamfight</button>
+          <button id="mBayFalsa" title="Prueba la versión falsa">⚔️💨 Falsa</button>
+        </div>
+
+        <div class="m-sec">🎲 Cuánto sale cada uno <span class="m-leyenda">toca para cambiar</span></div>
+        <div class="m-grid" id="mFrecuencias"></div>
+        <div class="m-leyenda" style="margin-top:4px">●●● seguido · ●● normal · ● a veces · ✕ nunca al azar</div>
+      </details>
+    </div>
   </details>
 
   <details class="box" id="riotBox">
@@ -490,65 +538,97 @@
   }
 
   // ----- Sonidos del chat -----
-  let memesPintado = '';
+  // Frecuencia al azar: por dentro es un peso (3 seguido, 2 normal, 1 a veces, 0 nunca)
+  const FREC = { 3: '●●●', 2: '●●', 1: '●', 0: '✕' };
+  const ciclo = (p) => (p >= 3 ? 2 : p === 2 ? 1 : p === 1 ? 0 : 3);
+  const cerca = (p) => (p >= 3 ? 3 : p >= 2 ? 2 : p >= 1 ? 1 : 0);
+  const cada = (pct) => `1 de ${Math.round(100 / pct)}`;
+  const FMT = {
+    mVol: (v) => v + '%',
+    mProb: (v) => (v <= 0 ? 'apagado' : cada(v) + ' muertes'),
+    mTf: (v) => (v <= 0 ? 'apagado' : v >= 100 ? 'siempre' : cada(v) + ' veces'),
+    mFalsa: (v) => (v <= 0 ? 'nunca' : v >= 100 ? 'siempre' : `${Math.round(v / 10)} de 10`),
+  };
+  let memesPintado = '', bayInicio = 5;
+  const tile = (x, extra) => {
+    const b = document.createElement('button'); b.className = 'm-tile'; b.title = x.nombre;
+    b.innerHTML = '<span class="ico"></span><span class="nom"></span>' + (x.visual ? '<span class="cine">🎬</span>' : '') + (extra ? '<span class="frec"></span>' : '');
+    b.querySelector('.ico').textContent = x.icono || '🔊';
+    b.querySelector('.nom').textContent = x.nombre;
+    return b;
+  };
+
   function pintarMemes(s) {
-    const mi = s.memesInfo; if (!mi) return;
-    const rc = mi.recompensas || {};
-    const tw = s.twitch || {};
-    if (!mi.config.canjes) { dot('dMemes', ''); $('tMemes').textContent = 'Canjes de Twitch apagados (se puede canjear a mano)'; }
-    else { dot('dMemes', rc.ok ? 'on' : tw.ok ? 'warn' : ''); $('tMemes').textContent = 'Canjes: ' + (rc.mensaje || (tw.ok ? 'Revisando…' : 'Twitch no está conectado')); }
-    const listos = mi.lista.filter((x) => x.listo).length;
-    dot('dMemesArch', listos === mi.lista.length ? 'on' : mi.descargando ? 'warn' : 'err');
-    $('tMemesArch').textContent = mi.descargando ? 'Bajando sonidos…' : `Sonidos listos: ${listos} de ${mi.lista.length}${mi.faltan.length ? ' · no se pudo bajar: ' + mi.faltan.join(', ') : ''}`;
-    $('mDescargar').hidden = listos === mi.lista.length || mi.descargando;
+    const mi = s.memesInfo;
+    $('mViejo').hidden = !!mi; $('mTodo').hidden = !mi; // sin datos: sigue abierto el servidor de antes de actualizar
+    if (!mi) return;
+    const c = mi.config, rc = mi.recompensas || {}, tw = s.twitch || {};
+    const chip = (id, cls, txt, tip) => { $(id).className = 'm-chip ' + cls; $(id).textContent = txt; $(id).title = tip || ''; };
+    const listos = mi.lista.filter((x) => x.listo);
+    chip('mChipArch', listos.length === mi.lista.length ? 'on' : mi.descargando ? 'warn' : 'err',
+      mi.descargando ? 'Bajando…' : `${listos.length} sonidos`, mi.faltan.length ? 'Faltan: ' + mi.faltan.join(', ') : '');
+    if (!c.canjes) chip('mChipTw', '', 'Twitch apagado');
+    else if (rc.ok) chip('mChipTw', 'on', 'Twitch ✓', rc.mensaje);
+    else chip('mChipTw', tw.ok ? 'warn' : '', tw.ok ? 'Twitch: revisar' : 'Twitch sin conectar', rc.mensaje || '');
+
     const cola = (s.memes || {}).cola || [];
-    $('mCola').textContent = cola.length ? cola.map((c, i) => `${i + 1}. ${c.por}${c.sonido ? ' (' + ((mi.lista.find((x) => x.id === c.sonido) || {}).nombre || c.sonido) + ')' : ' (al azar)'}`).join('  ·  ') : 'Nadie en la fila';
-    const c = mi.config;
-    const fijar = (id, v) => { if (document.activeElement !== $(id)) { $(id).value = v; $(id + 'Txt').textContent = v + '%'; } };
-    fijar('mProb', c.probabilidad); fijar('mVol', c.volumen); fijar('mTf', c.teamfight); fijar('mFalsa', c.falsa);
-    $('mCanjes').checked = !!c.canjes;
-    const bay = mi.lista.find((x) => x.id === 'michaelbay');
-    if (bay && document.activeElement !== $('mBayIni')) $('mBayIni').value = bay.inicioMuerte ?? 0;
-    // la lista se arma de nuevo solo si cambió (para no borrar lo que se está escribiendo)
-    const firma = JSON.stringify([mi.lista, c.probabilidad]);
-    if (firma !== memesPintado && !$('mLista').contains(document.activeElement)) {
-      memesPintado = firma;
-      $('mLista').replaceChildren(...mi.lista.map((x) => {
-        const d = document.createElement('div'); d.className = 'meme' + (x.listo ? '' : ' falta');
-        const b = document.createElement('button'); b.textContent = (x.visual ? '🎬 ' : '🔊 ') + x.nombre; b.title = 'Probar ' + x.nombre;
-        b.onclick = () => accion({ tipo: 'memeProbar', id: x.id });
-        const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 20; inp.value = x.peso; inp.dataset.id = x.id;
-        const sm = document.createElement('small');
-        sm.textContent = !x.listo ? 'sin descargar' : x.peso <= 0 ? 'solo a pedido' : mi.total ? `${(c.probabilidad * x.peso / mi.total).toFixed(1).replace('.', ',')} % por muerte` : '—';
-        d.append(b, inp, sm); return d;
-      }));
-      const sel = $('mSonido'), previo = sel.value;
-      sel.replaceChildren(new Option('🎲 Al azar', ''), ...mi.lista.filter((x) => x.listo).map((x) => new Option(x.nombre, x.id)));
-      sel.value = previo;
+    const por = (id) => mi.lista.find((x) => x.id === id);
+    if (!cola.length) $('mCola').innerHTML = '<span class="vacia">Nadie todavía</span>';
+    else $('mCola').replaceChildren(...cola.map((x) => {
+      const p = document.createElement('span'); p.className = 'p';
+      p.textContent = (x.sonido ? (por(x.sonido) || {}).icono || '🔊' : '🎲') + ' ' + x.por + ' ';
+      return p;
+    }));
+
+    for (const [id, k] of [['mVol', 'volumen'], ['mProb', 'probabilidad'], ['mTf', 'teamfight'], ['mFalsa', 'falsa']]) {
+      if (document.activeElement !== $(id)) { $(id).value = c[k]; $(id + 'Txt').textContent = FMT[id](c[k]); }
     }
+    $('mCanjes').checked = !!c.canjes;
+    const bay = por('michaelbay');
+    if (bay) { bayInicio = bay.inicioMuerte ?? 0; $('mBayTxt').textContent = bayInicio.toFixed(1).replace('.', ',') + ' s'; }
+
+    const firma = JSON.stringify(mi.lista.map((x) => [x.id, x.listo, x.peso, x.icono]));
+    if (firma === memesPintado) return;
+    memesPintado = firma;
+    $('mBotones').replaceChildren(...listos.map((x) => {
+      const b = tile(x);
+      b.onclick = async () => { b.classList.add('sonando'); await accion({ tipo: 'memeProbar', id: x.id }); setTimeout(() => b.classList.remove('sonando'), 1500); };
+      return b;
+    }));
+    const sel = $('mSonido'), previo = sel.value;
+    sel.replaceChildren(new Option('🎲 Al azar', ''), ...listos.map((x) => new Option(`${x.icono || '🔊'} ${x.nombre}`, x.id)));
+    sel.value = previo;
+    $('mFrecuencias').replaceChildren(...listos.map((x) => {
+      const p = cerca(x.peso);
+      const b = tile(x, true);
+      b.classList.toggle('nunca', p === 0);
+      b.querySelector('.frec').textContent = FREC[p];
+      b.onclick = () => memesCfg({ pesos: { [x.id]: ciclo(p) } });
+      return b;
+    }));
   }
+
   const memesCfg = (patch) => accion({ tipo: 'memesConfig', ...patch });
-  [['mProb', 'probabilidad'], ['mVol', 'volumen'], ['mTf', 'teamfight'], ['mFalsa', 'falsa']].forEach(([id, k]) => {
-    $(id).oninput = () => { $(id + 'Txt').textContent = $(id).value + '%'; };
+  [['mVol', 'volumen'], ['mProb', 'probabilidad'], ['mTf', 'teamfight'], ['mFalsa', 'falsa']].forEach(([id, k]) => {
+    $(id).oninput = () => { $(id + 'Txt').textContent = FMT[id](+$(id).value); };
     $(id).onchange = () => memesCfg({ [k]: +$(id).value });
   });
   $('mCanjes').onchange = () => memesCfg({ canjes: $('mCanjes').checked });
-  $('mPesos').onclick = async () => {
-    const pesos = {}; $('mLista').querySelectorAll('input[data-id]').forEach((i) => { pesos[i.dataset.id] = +i.value || 0; });
-    if (await memesCfg({ pesos })) { memesPintado = ''; aviso('Pesos guardados.'); }
-  };
+  const moverBay = (d) => memesCfg({ inicios: { michaelbay: Math.max(0, Math.round((bayInicio + d) * 10) / 10) } });
+  $('mBayMenos').onclick = () => moverBay(-0.5);
+  $('mBayMas').onclick = () => moverBay(0.5);
+  $('mBayProbar').onclick = () => accion({ tipo: 'memeProbar', id: 'michaelbay', comoMuerte: true });
   $('mMorir').onclick = () => accion({ tipo: 'memeMorir' });
-  $('mVaciar').onclick = async () => { if (confirm('¿Vaciar la fila? A quienes canjearon en Twitch se les devuelven los puntos.')) await accion({ tipo: 'memeVaciar' }); };
-  $('mDescargar').onclick = () => accion({ tipo: 'memeDescargar' });
-  $('mBayIniGuardar').onclick = async () => { if (await memesCfg({ inicios: { michaelbay: +$('mBayIni').value || 0 } })) aviso('Segundo guardado.'); };
-  $('mBayMuerte').onclick = async () => {
-    await memesCfg({ inicios: { michaelbay: +$('mBayIni').value || 0 } });
-    accion({ tipo: 'memeProbar', id: 'michaelbay', comoMuerte: true });
-  };
+  $('mVaciar').onclick = async () => { if (confirm('¿Vaciar la fila y devolver los puntos?')) await accion({ tipo: 'memeVaciar' }); };
   $('mBay').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'michaelbay' });
   $('mBayFalsa').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'falsa' });
-  $('mAMuerte').onclick = async () => { if (await accion({ tipo: 'memeCanje', modo: 'muerte', id: $('mSonido').value, nombre: $('mNombre').value })) { aviso('Agregado a la fila.'); $('mNombre').value = ''; } };
-  $('mYa').onclick = async () => { if (await accion({ tipo: 'memeCanje', modo: 'ya', id: $('mSonido').value, nombre: $('mNombre').value })) $('mNombre').value = ''; };
+  const canjeMano = async (modo) => {
+    const nombre = $('mNombre').value.trim();
+    if (!nombre) { aviso('Falta el nombre'); $('mNombre').focus(); return; }
+    if (await accion({ tipo: 'memeCanje', modo, id: $('mSonido').value, nombre })) { aviso(modo === 'ya' ? '🔊 ' + nombre : '💀 ' + nombre + ' en la fila'); $('mNombre').value = ''; }
+  };
+  $('mAMuerte').onclick = () => canjeMano('muerte');
+  $('mYa').onclick = () => canjeMano('ya');
 
   // ----- Twitch -----
   let twConfig = {};

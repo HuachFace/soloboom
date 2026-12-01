@@ -1,26 +1,26 @@
 {
   "_leeme": "Catálogo de sonidos del chat. Los mp3 se bajan solos a data/memes la primera vez (no van en el repositorio). peso: cuánto sale en el sorteo (0 = solo a elección). visual: efecto en pantalla. volumen: 0-1 sobre el volumen normalizado. maxSeg: se corta con fundido. La probabilidad, el volumen y los pesos se ajustan en el panel. inicioMuerte: segundo desde el que suena al morir (canje de muerte, sorteo o teamfight); con \"Sonido ya\" suena completo.",
   "sonidos": [
-    {"id": "oof", "nombre": "Oof", "alias": ["roblox"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/roblox-oof/"},
-    {"id": "wasted", "nombre": "Wasted", "alias": ["gta"], "peso": 2, "visual": "wasted", "maxSeg": 5, "fuente": "https://www.myinstants.com/es/instant/gta-v-wasted/"},
-    {"id": "yoda", "nombre": "Grito de Yoda", "alias": ["lego"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/lego-yoda-death-sound-58846/"},
-    {"id": "plankton", "nombre": "Plankton AUGHHH", "alias": ["augh", "aughhh"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/plankton-aughhhhh-28496/"},
-    {"id": "discord", "nombre": "Salir de Discord", "alias": ["desconectado"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/discord-leave-noise-46083/"},
-    {"id": "windows", "nombre": "Apagado de Windows", "alias": ["xp", "apagado"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/windows-xp-shutdown/"},
-    {"id": "gato", "nombre": "Gato riéndose", "alias": ["cat", "risa"], "peso": 2, "visual": "gato", "maxSeg": 5, "fuentes": ["https://www.myinstants.com/es/instant/cat-laugh-meme-1-15761/", "https://www.myinstants.com/es/instant/cat-laughing-2-36085/"]},
-    {"id": "faaah", "nombre": "FAAAH", "alias": ["fah"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/faaah-63455/"},
-    {"id": "youdied", "nombre": "YOU DIED", "alias": ["darksouls", "souls"], "peso": 1, "visual": "youdied", "maxSeg": 6, "fuente": "https://www.myinstants.com/es/instant/dark-souls-death-67150/"},
-    {"id": "again", "nombre": "You Died Again?", "alias": ["youdiedagain", "otravez"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/you-died-again-9775/"},
-    {"id": "fnaf", "nombre": "FNAF", "alias": ["freddy", "grito"], "peso": 1, "volumen": 0.55, "fuente": "https://www.myinstants.com/es/instant/you-died-fnaf-1-17444/"},
-    {"id": "fatality", "nombre": "Fatality", "alias": ["mortalkombat", "mk"], "peso": 1, "visual": "fatality", "fuente": "https://www.myinstants.com/es/instant/mortal-kombat-fatality/"},
-    {"id": "wilhelm", "nombre": "Wilhelm scream", "alias": ["wilhem"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/wilhelm-scream/"},
-    {"id": "pedo", "nombre": "Pedo", "alias": ["fart", "peo"], "peso": 1, "fuente": "https://www.myinstants.com/media/sounds/perfect-fart.mp3"},
-    {"id": "corneta", "nombre": "Chúpame la corneta", "alias": ["chupame"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/chupame-la-corneta-88512/"},
-    {"id": "peru", "nombre": "Alerta Perú", "alias": ["alerta"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/alerta-peru-95876/"},
-    {"id": "dexter", "nombre": "Dexter", "alias": [], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/dexter-meme-26140/"},
-    {"id": "michaelbay", "nombre": "Directed by Michael Bay", "alias": ["michael", "bay", "explosion"], "peso": 1, "visual": "michaelbay", "maxSeg": 12, "inicioMuerte": 5, "fuente": "https://www.myinstants.com/es/instant/directed-by-michael-bay-14493/"}
+    {"id": "oof", "nombre": "Oof", "alias": ["roblox"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/roblox-oof/", "icono": "😵"},
+    {"id": "wasted", "nombre": "Wasted", "alias": ["gta"], "peso": 2, "visual": "wasted", "maxSeg": 5, "fuente": "https://www.myinstants.com/es/instant/gta-v-wasted/", "icono": "🚔"},
+    {"id": "yoda", "nombre": "Grito de Yoda", "alias": ["lego"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/lego-yoda-death-sound-58846/", "icono": "👽"},
+    {"id": "plankton", "nombre": "Plankton AUGHHH", "alias": ["augh", "aughhh"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/plankton-aughhhhh-28496/", "icono": "🦠"},
+    {"id": "discord", "nombre": "Salir de Discord", "alias": ["desconectado"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/discord-leave-noise-46083/", "icono": "📴"},
+    {"id": "windows", "nombre": "Apagado de Windows", "alias": ["xp", "apagado"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/windows-xp-shutdown/", "icono": "🖥️"},
+    {"id": "gato", "nombre": "Gato riéndose", "alias": ["cat", "risa"], "peso": 2, "visual": "gato", "maxSeg": 5, "fuentes": ["https://www.myinstants.com/es/instant/cat-laugh-meme-1-15761/", "https://www.myinstants.com/es/instant/cat-laughing-2-36085/"], "icono": "😹"},
+    {"id": "faaah", "nombre": "FAAAH", "alias": ["fah"], "peso": 2, "fuente": "https://www.myinstants.com/es/instant/faaah-63455/", "icono": "😱"},
+    {"id": "youdied", "nombre": "YOU DIED", "alias": ["darksouls", "souls"], "peso": 1, "visual": "youdied", "maxSeg": 6, "fuente": "https://www.myinstants.com/es/instant/dark-souls-death-67150/", "icono": "⚔️"},
+    {"id": "again", "nombre": "You Died Again?", "alias": ["youdiedagain", "otravez"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/you-died-again-9775/", "icono": "🔁"},
+    {"id": "fnaf", "nombre": "FNAF", "alias": ["freddy", "grito"], "peso": 1, "volumen": 0.55, "fuente": "https://www.myinstants.com/es/instant/you-died-fnaf-1-17444/", "icono": "🐻"},
+    {"id": "fatality", "nombre": "Fatality", "alias": ["mortalkombat", "mk"], "peso": 1, "visual": "fatality", "fuente": "https://www.myinstants.com/es/instant/mortal-kombat-fatality/", "icono": "🩸"},
+    {"id": "wilhelm", "nombre": "Wilhelm scream", "alias": ["wilhem"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/wilhelm-scream/", "icono": "😫"},
+    {"id": "pedo", "nombre": "Pedo", "alias": ["fart", "peo"], "peso": 1, "fuente": "https://www.myinstants.com/media/sounds/perfect-fart.mp3", "icono": "💨"},
+    {"id": "corneta", "nombre": "Chúpame la corneta", "alias": ["chupame"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/chupame-la-corneta-88512/", "icono": "📯"},
+    {"id": "peru", "nombre": "Alerta Perú", "alias": ["alerta"], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/alerta-peru-95876/", "icono": "🚨"},
+    {"id": "dexter", "nombre": "Dexter", "alias": [], "peso": 1, "fuente": "https://www.myinstants.com/es/instant/dexter-meme-26140/", "icono": "🧪"},
+    {"id": "michaelbay", "nombre": "Directed by Michael Bay", "alias": ["michael", "bay", "explosion"], "peso": 1, "visual": "michaelbay", "maxSeg": 12, "inicioMuerte": 5, "fuente": "https://www.myinstants.com/es/instant/directed-by-michael-bay-14493/", "icono": "💥"}
   ],
   "teamfight": [
-    {"id": "pedochico", "nombre": "Michael Bay (versión falsa)", "visual": "falsa", "fuente": "https://www.myinstants.com/media/sounds/dry-fart.mp3"}
+    {"id": "pedochico", "nombre": "Michael Bay (versión falsa)", "visual": "falsa", "fuente": "https://www.myinstants.com/media/sounds/dry-fart.mp3", "icono": "💨"}
   ]
 }

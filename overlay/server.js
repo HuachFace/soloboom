@@ -1340,7 +1340,7 @@ const memes = (() => {
 
   // Datos para el panel (lista de sonidos, pesos y estado)
   function publicar() {
-    const lista = (cat.sonidos || []).map((s) => ({ id: s.id, nombre: s.nombre, peso: peso(s), visual: s.visual || '', listo: archivos(s).length > 0,
+    const lista = (cat.sonidos || []).map((s) => ({ id: s.id, nombre: s.nombre, icono: s.icono || '🔊', peso: peso(s), visual: s.visual || '', listo: archivos(s).length > 0,
       ...(Number.isFinite(s.inicioMuerte) ? { inicioMuerte: inicioMuerte(s) } : {}) }));
     const total = lista.filter((s) => s.listo).reduce((t, s) => t + s.peso, 0);
     state = { ...state, memesInfo: { lista, total, faltan, descargando, config: { ...config.memes }, recompensas: recompensas.estado(), colaMax: COLA_MAX,
