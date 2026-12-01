@@ -345,7 +345,8 @@
   .mt-cal { display: flex; flex-direction: column; align-items: center; line-height: 1; }
   .mt-cal svg { width: 15px !important; height: 15px !important; color: #e9e6df; filter: drop-shadow(0 0 4px rgba(229,72,77,.8)); }
   .mt-seg { font-size: 16px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-  .mt-cal .mt-seg { margin-top: 1px; }
+  .mt-cal svg { display: none !important; } /* sin calavera: el anillo muestra solo la cuenta regresiva */
+  .mt-cal .mt-seg { font-size: 21px; }
   .mt-lap { display: none; position: relative; width: 36px; height: 44px; margin-top: 2px; border-radius: 15px 15px 3px 3px; flex-direction: column; align-items: center; justify-content: center;
     background: linear-gradient(170deg, #8b909b, #5b606b 60%, #4a4e58); border: 1px solid #2c2f36; box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 3px 6px rgba(0,0,0,.55); }
   .mt-lap::after { content: ''; position: absolute; bottom: -3px; left: -6px; right: -6px; height: 4px; border-radius: 2px; background: #3a3127; }
