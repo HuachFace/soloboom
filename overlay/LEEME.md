@@ -20,7 +20,7 @@ Con el servidor conectado, ya sea por `iniciar.bat` o en modo automático:
 1. En *Fuentes*, haz clic en **+** → **Navegador** → ponle de nombre `Tarjeta LP` → *Aceptar*.
 2. Configúrala así:
    - **URL:** `http://localhost:3000/lp`
-   - **Ancho:** `1240` · **Alto:** `240` (el espacio que sobra es transparente; deja margen para agrandar la tarjeta)
+   - **Ancho:** `1560` · **Alto:** `260` (el espacio que sobra es transparente; deja margen para agrandar la tarjeta)
    - Marca **"Controlar audio mediante OBS"** (para que los sonidos salgan en el stream).
 3. *Aceptar*. Arrastra la tarjeta donde quieras, por ejemplo arriba a la izquierda.
 
@@ -124,7 +124,7 @@ La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El regi
 
 **De dónde sale cada dato:** rango, división y barra, LP y V/D de hoy, racha, el gráfico de Avance y la animación de victoria o derrota salen **siempre de Aurea**, así se ponen al día solos aunque algo se cierre o se reinicie. Aurea se consulta cada 2 minutos, así que la animación de victoria o derrota puede llegar hasta 2 minutos después de la partida. Lo de la partida en vivo sale del juego, al instante: alertas de kill, doble, triple, quadra, penta y primera sangre, K/D/A, y la muerte con la cuenta regresiva del revive. Si Aurea no responde, se usan los datos de Riot de este PC.
 
-**Histórico vs. diario:** solo **Hoy** (LP y V/D del día) vuelve a 0 cada día a las 6:00. El gráfico de Avance, las subs y los seguidores son de todo el torneo y se van sumando. Si el gráfico no parte en el rango con que empezó el torneo, fíjalo en *Corregir datos* → **Rango al empezar el torneo**.
+**Histórico vs. diario:** en la tarjeta, **Hoy** (LP y V/D) y la **racha** son del día: vuelven a 0 cada día a las 6:00 y la racha solo cuenta las partidas de hoy. El gráfico de Avance, las subs y los seguidores son de todo el torneo y se van sumando. Si el gráfico no parte en el rango con que empezó el torneo, fíjalo en *Corregir datos* → **Rango al empezar el torneo**.
 
 ## Cómo se actualiza todo
 
@@ -139,7 +139,7 @@ Si la API de Riot falla, en **Registrar partida a mano** se puede anotar la part
 
 ## Extras
 
-- **Tamaño de la tarjeta:** cámbialo con el control deslizante del panel, **no estirando la fuente en OBS** (se pone borrosa). Con la fuente en 1240 × 240 puedes llegar hasta 200% sin que se corte. Si ya la estiraste: clic derecho en la fuente → *Transformar* → *Restablecer transformación*.
+- **Tamaño de la tarjeta:** cámbialo con el control deslizante del panel, **no estirando la fuente en OBS** (se pone borrosa). Con la fuente en 1560 × 260 puedes llegar hasta 200% sin que se corte. Si ya la estiraste: clic derecho en la fuente → *Transformar* → *Restablecer transformación*.
 - **Sonidos:** pon archivos mp3 en `public\sonidos\` con estos nombres:
   - `kill.mp3`
   - `primera-sangre.mp3`

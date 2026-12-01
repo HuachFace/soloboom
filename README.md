@@ -31,7 +31,7 @@ Abre **[PROMPT-PARA-TU-IA.txt](PROMPT-PARA-TU-IA.txt)**, copia todo el texto y p
 
    | Qué | Cómo |
    |---|---|
-   | Tarjeta de LP | Fuentes → **+** → *Navegador* · URL `http://localhost:3000/lp` · Ancho **1240** · Alto **240** · marcar *Controlar audio mediante OBS* |
+   | Tarjeta de LP | Fuentes → **+** → *Navegador* · URL `http://localhost:3000/lp` · Ancho **1560** · Alto **260** · marcar *Controlar audio mediante OBS* |
    | Panel de control | En OBS Studio, *Docks* → *Docks de navegador personalizados* · Nombre `SoloBoom` · URL `http://localhost:3000/panel`. En Streamlabs Desktop, abre esa URL en tu navegador. |
    | Widget del torneo (opcional) | Fuente *Navegador* · URL `http://localhost:3000/torneo` · Ancho **680** · Alto **400** |
 

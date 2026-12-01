@@ -190,6 +190,7 @@ let state = { ...DEFAULT_STATE };
 try { state = { ...DEFAULT_STATE, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch {}
 delete state.pentakill;
 delete state.estiloMuerte; // opción de prueba que ya no existe (quedó solo la cuenta regresiva)
+delete state.tarjetaTransparencia; // la tarjeta de LP siempre es sólida (la transparencia es solo del carrusel)
 state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
 state.partida = { ...DEFAULT_STATE.partida };
 state.widget = { ...DEFAULT_STATE.widget, ...state.widget };
@@ -316,11 +317,6 @@ function applyAction(a) {
     case 'nuevoDia': {
       s.lpHoy = 0; s.victoriasHoy = 0; s.derrotasHoy = 0; s.racha = 0; s.ultimoCambio = null;
       break;
-    }
-    case 'tarjetaTransparencia': { // { valor } — transparencia del fondo de la tarjeta de LP, en % (0 = sólido)
-      s.tarjetaTransparencia = clampInt(a.valor, 0, 100, s.tarjetaTransparencia || 0);
-      commit(s, { undoable: false });
-      return { ok: true };
     }
     case 'escala': { // tamaño de la tarjeta de LP (control deslizante del panel)
       s.escala = Math.min(2, Math.max(0.5, Number(a.valor) || 1));
@@ -1213,8 +1209,9 @@ function estadoParaCliente() {
   const hoyAurea = oficial && d && u && d.fecha === diaStream()
     ? { wins: Math.max(0, u.wins - d.wins), losses: Math.max(0, u.losses - d.losses), lp: u.valor - d.valor }
     : null;
-  // Racha según las últimas partidas de Aurea (la más reciente primero)
-  const jugadas = (oficial?.lastPlays || []).filter((p) => typeof p.win === 'boolean');
+  // Racha del día según las últimas partidas de Aurea (la más reciente primero): solo cuenta las partidas de hoy
+  const todas = (oficial?.lastPlays || []).filter((p) => typeof p.win === 'boolean');
+  const jugadas = hoyAurea ? todas.slice(0, hoyAurea.wins + hoyAurea.losses) : todas;
   let rachaAurea = 0;
   for (const p of jugadas) {
     if (!rachaAurea) rachaAurea = p.win ? 1 : -1;
@@ -1233,7 +1230,7 @@ function estadoParaCliente() {
   }
   return { ...state, sesionAurea, hoyAurea, rangoVisible,
     hoyVisible: hoyAurea,
-    rachaVisible: jugadas.length ? rachaAurea : null };
+    rachaVisible: hoyAurea || jugadas.length ? rachaAurea : null }; // con datos de hoy: 0 = sin partidas hoy
 }
 
 // ¿Aurea está entregando datos de este jugador? (entonces manda en todo menos lo de la partida en vivo)

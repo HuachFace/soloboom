@@ -24,7 +24,7 @@ PASOS (guíame de a uno y espera a que te confirme antes de seguir)
 3. Doble clic en "overlay\iniciar.bat". Se abre una ventana negra que dice "OVERLAY SOLOBOOM". Si Windows dice "Windows protegió su PC": "Más información" → "Ejecutar de todas formas".
 4. En OBS, agregar la tarjeta: Fuentes → "+" → "Navegador":
    - URL: http://localhost:3000/lp
-   - Ancho 1240, alto 240 (lo que sobra es transparente; no estirar la fuente con las esquinas, el tamaño se cambia desde el panel)
+   - Ancho 1560, alto 260 (lo que sobra es transparente; no estirar la fuente con las esquinas, el tamaño se cambia desde el panel)
    - Marcar "Controlar audio mediante OBS"
 5. En OBS, agregar el panel de control: menú "Docks" → "Docks de navegador personalizados…":
    - Nombre: SoloBoom
