@@ -65,6 +65,31 @@ function rangoDeValor(v) {
   return { tier: TIERS[t], division: DIVISIONS[d], lp: v - t * 400 - d * 100 };
 }
 
+// Aurea corrobora el dato provisional de Riot: cuando Aurea ya tiene la partida (sumó partidas desde que Riot
+// la vio), se borra el provisional y quedan los datos de Aurea, coincidan o no. Si Aurea no la registra en
+// 10 minutos, también se descarta y vuelven a mandar los datos de Aurea.
+function corroborarProvisional(s, o) {
+  const p = s.provisional;
+  if (!p) return;
+  const total = Number.isInteger(o.wins) && Number.isInteger(o.losses) ? o.wins + o.losses : null;
+  if ((total !== null && total > p.aureaTotal) || Date.now() - p.ts > 10 * 60000) s.provisional = null;
+}
+
+// Animación de victoria/derrota: la dispara la primera fuente que se entera de la partida (Riot o Aurea).
+// Si la otra fuente ya la animó hace menos de 5 minutos, es la misma partida y no se repite
+// (una partida dura más que eso; así no importa si a una de las dos se le pasó alguna partida).
+let ultimaAnimacion = null; // { fuente, ts }
+function animarResultado(fuente, nuevas, cambio) {
+  if (!cambio || !nuevas) return null;
+  const ahora = Date.now();
+  if (ultimaAnimacion && ultimaAnimacion.fuente !== fuente && ahora - ultimaAnimacion.ts < 5 * 60000) {
+    ultimaAnimacion = null; // la otra fuente ya la mostró
+    return null;
+  }
+  ultimaAnimacion = { fuente, ts: ahora };
+  return { ...cambio, fuente };
+}
+
 // Avance: arma el historial del torneo con Aurea (rango, LP y partidas jugadas), tenga o no la API de Riot.
 // - Historial vacío: el punto de partida es el rango actual menos el LP de la sesión de Aurea, y el actual va al lado.
 // - Después: cada vez que Aurea suma partidas, agrega un punto con el rango nuevo y avisa a la tarjeta
@@ -95,7 +120,7 @@ function historialDesdeAurea(s, o) {
     // animación de la tarjeta: victoria/derrota con los LP, o ascenso/descenso si cambió de división
     const antes = ladderValue(ultimo.tier, ultimo.division, 0), despues = ladderValue(r.tier, r.division, 0);
     const tipo = despues > antes ? 'ascenso' : despues < antes ? 'descenso' : gano ? 'victoria' : 'derrota';
-    s.ultimoCambio = { tipo, lp: Math.abs(delta), ts: ahora, fuente: 'aurea' };
+    s.ultimoCambio = animarResultado('aurea', nuevas, { tipo, lp: Math.abs(delta), ts: ahora }) || s.ultimoCambio;
   } else return;
   s.historial = h.slice(-600);
 }
@@ -570,9 +595,19 @@ const riot = (() => {
           const bajo = ladderValue(nuevo.tier, nuevo.division, 0) < ladderValue(snap.tier, snap.division, 0);
           if (subio) s.ultimoCambio = { tipo: 'ascenso', lp: Math.abs(delta), ts: ahora };
           if (bajo) s.ultimoCambio = { tipo: 'descenso', lp: Math.abs(delta), ts: ahora };
-          // Con Aurea conectado, el historial (gráfico de Avance) y la animación de victoria/derrota salen de Aurea:
-          // Riot solo actualiza sus contadores locales, que quedan de respaldo.
-          if (aureaManda()) { s.historial = state.historial; s.ultimoCambio = state.ultimoCambio; }
+          // La animación de victoria/derrota la muestra el primero que se entera (Riot o Aurea), una sola vez.
+          const riotPrimero = dv > 0 || dd > 0 ? animarResultado('riot', dv + dd, s.ultimoCambio) : null;
+          if (dv > 0 || dd > 0) s.ultimoCambio = riotPrimero || state.ultimoCambio;
+          else if (aureaManda()) s.ultimoCambio = state.ultimoCambio;
+          // Con Aurea conectado, el gráfico de Avance sale de Aurea: Riot solo actualiza sus contadores de respaldo.
+          if (aureaManda()) s.historial = state.historial;
+          // Dato provisional: Riot se entera antes que Aurea, así que la tarjeta se actualiza al tiro con lo de Riot.
+          // Cuando Aurea registra la partida, sus datos reemplazan a estos (si había diferencia, se corrige sola).
+          if (riotPrimero && aureaManda()) { // si Aurea ya la tenía, no hace falta
+            const ap = state.aureaPartidas || {};
+            s.provisional = { ts: ahora, tier: nuevo.tier, division: nuevo.division, lp: nuevo.lp, wins: Math.max(0, dv), losses: Math.max(0, dd),
+              lpDelta: delta, gano: dv > 0 && (dd === 0 || delta >= 0), aureaTotal: (ap.wins || 0) + (ap.losses || 0) };
+          }
           snap = nuevo;
           commit(s);
         }
@@ -789,6 +824,7 @@ const aurea = (() => {
     }
     historialDesdeAurea(s2, o);
     diaDesdeAurea(s2, o);
+    corroborarProvisional(s2, o);
     state = s2;
     writeJson(STATE_FILE, state);
     broadcast();
@@ -1184,6 +1220,16 @@ function estadoParaCliente() {
     if (!rachaAurea) rachaAurea = p.win ? 1 : -1;
     else if (p.win === rachaAurea > 0) rachaAurea += rachaAurea > 0 ? 1 : -1;
     else break;
+  }
+  // Dato provisional de Riot (la partida que Aurea todavía no registra): se muestra hasta que Aurea lo corrobore.
+  const prov = oficial && state.provisional && Date.now() - state.provisional.ts < 10 * 60000 ? state.provisional : null;
+  if (prov) {
+    let racha = jugadas.length ? rachaAurea : 0;
+    racha = prov.gano ? (racha > 0 ? racha + 1 : 1) : (racha < 0 ? racha - 1 : -1);
+    return { ...state, sesionAurea, hoyAurea, provisionalVisible: true,
+      rangoVisible: { tier: prov.tier, division: prov.division, lp: prov.lp, sinRango: false },
+      hoyVisible: hoyAurea ? { wins: hoyAurea.wins + prov.wins, losses: hoyAurea.losses + prov.losses, lp: hoyAurea.lp + prov.lpDelta } : null,
+      rachaVisible: racha };
   }
   return { ...state, sesionAurea, hoyAurea, rangoVisible,
     hoyVisible: hoyAurea,

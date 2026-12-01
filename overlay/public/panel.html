@@ -693,6 +693,8 @@
     estado = s;
     const rango = s.rangoVisible || s;
     $('rRango').textContent = rango.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (rango.division ? `${rango.tier} ${rango.division}` : rango.tier) + ` · ${rango.lp}`;
+    $('rRango').title = s.provisionalVisible ? 'Dato de Riot: se confirma cuando Aurea registre la partida' : '';
+    if (s.provisionalVisible) $('rRango').textContent += ' ⏳';
     const lpSesion = s.hoyVisible?.lp ?? s.lpHoy;
     $('rHoyLabel').textContent = s.hoyVisible ? 'LP hoy (Aurea)' : 'LP hoy';
     $('rHoy').textContent = (lpSesion > 0 ? '+' : '') + lpSesion;
