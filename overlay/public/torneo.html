@@ -87,6 +87,8 @@
   .ta-filas { --ta-paso: 48px; display: grid; align-content: center; gap: 5px; height: 100%; }
   .ta-f { position: relative; display: grid; grid-template-columns: 62px minmax(0,1fr) auto; align-items: center; gap: 10px; height: calc(var(--ta-paso) - 5px); box-sizing: border-box; padding: 0 12px; border-radius: 5px; border-left: 3px solid transparent; background: rgba(255,255,255,.045); }
   .ta-f .p { color: var(--tenue); font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ta-f .p { display: flex; flex-direction: column; justify-content: center; line-height: 1; }
+  .ta-f .pt { margin-top: 3px; font-size: 10px; font-weight: 700; letter-spacing: .02em; color: var(--tenue); white-space: nowrap; } /* "de 127": total de puestos de la tabla */
   .ta-f .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; }
   .ta-f .l { white-space: nowrap; color: var(--tenue); font-size: 13px; font-weight: 700; }
   .ta-f .l small { margin-left: 3px; font-size: 10px; font-weight: 700; color: var(--tenue); }
@@ -389,7 +391,8 @@
       hayBrechas = false;
       return false;
     }
-    const firma = JSON.stringify([nombre, t.auto, t.tabla, filas]);
+    const total = Number(t.total) > 0 ? Number(t.total) : 0;
+    const firma = JSON.stringify([nombre, t.auto, t.tabla, total, filas]);
     if (tablaPrevia?.firma === firma) return true;
     const titulo = t.auto && t.tabla ? `Posición · ${t.tabla}` : 'Posición';
     $('sTabla').dataset.titulo = titulo;
@@ -411,7 +414,7 @@
       if (desde <= hasta) inicio = Math.max(desde, Math.min(previa.inicio, hasta));
     }
     const cercanos = filas.slice(inicio, inicio + 3);
-    const firmaMarcador = JSON.stringify(cercanos);
+    const firmaMarcador = JSON.stringify([total, cercanos]);
     tablaPrevia = { firma, firmaMarcador, nombre, pos: yo.pos, inicio, filas };
     movimientoTabla = cambio ? { desde: previa, cambio, inicio, cercanos, filas } : null;
 
@@ -420,8 +423,9 @@
         const fila = document.createElement('div');
         fila.dataset.nombre = norm(r.nombre);
         fila.className = r === yo ? 'ta-f yo' : 'ta-f';
-        fila.innerHTML = '<span class="p"></span><span class="ta-identidad"><span class="n"></span><span class="ta-mov" hidden></span></span><span class="l num"><span></span><small>LP</small></span>';
+        fila.innerHTML = '<span class="p"><span class="pn"></span><span class="pt"></span></span><span class="ta-identidad"><span class="n"></span><span class="ta-mov" hidden></span></span><span class="l num"><span></span><small>LP</small></span>';
         ponerPuesto(fila, r.pos);
+        if (r === yo && total >= yo.pos) fila.querySelector('.pt').textContent = `de ${total}`;
         fila.querySelector('.n').textContent = r.nombre;
         fila.querySelector('.l span').textContent = Number.isFinite(r.lp) ? r.lp : '—';
         fila.querySelector('.l small').textContent = r.rango ? `LP · ${r.rango}` : 'LP';
@@ -438,7 +442,7 @@
   }
   function ponerPuesto(fila, pos) {
     const puesto = fila.querySelector('.p');
-    puesto.textContent = '#' + pos;
+    puesto.querySelector('.pn').textContent = '#' + pos;
     puesto.classList.toggle('largo', pos >= 1000);
   }
   function animarTabla(entrando) {
