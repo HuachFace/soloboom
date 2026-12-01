@@ -91,7 +91,7 @@
       <button id="btnUndo">↶ Deshacer</button>
       <button id="btnDia">☀ Nuevo día</button>
     </div>
-    <div class="hint">Aprieta <b>Nuevo día</b> al empezar cada stream para reiniciar tus contadores locales. La tarjeta usa Aurea si LoL está cerrado en este PC.</div>
+    <div class="hint">Los contadores de <b>Hoy</b> se reinician solos cada día a las 6:00 (<b>Nuevo día</b> lo hace a mano). Sin la API de Riot conectada, la tarjeta usa los datos de Aurea aunque LoL esté abierto.</div>
     <div class="msg" id="msg"></div>
   </div>
 
@@ -664,11 +664,12 @@
     estado = s;
     const rango = s.rangoVisible || s;
     $('rRango').textContent = rango.sinRango ? `Clasificación${s.clasificacion != null ? ' ' + s.clasificacion + '/5' : ''}` : (rango.division ? `${rango.tier} ${rango.division}` : rango.tier) + ` · ${rango.lp}`;
-    const lpSesion = s.sesionVisible?.lp ?? s.lpHoy;
-    $('rHoyLabel').textContent = s.sesionVisible ? 'LP sesión' : 'LP hoy';
+    const lpSesion = s.hoyVisible?.lp ?? s.lpHoy;
+    $('rHoyLabel').textContent = s.hoyVisible ? 'LP hoy (Aurea)' : 'LP hoy';
     $('rHoy').textContent = (lpSesion > 0 ? '+' : '') + lpSesion;
     $('rHoy').className = 'v ' + (lpSesion > 0 ? 'pos' : lpSesion < 0 ? 'neg' : '');
-    $('rRacha').textContent = s.racha > 0 ? `🔥 ${s.racha}V` : s.racha <= -3 ? `💀 ${-s.racha}D` : s.racha < 0 ? `🧊 ${-s.racha}D` : '—';
+    const racha = s.rachaVisible ?? s.racha;
+    $('rRacha').textContent = racha > 0 ? `🔥 ${racha}V` : racha <= -3 ? `💀 ${-racha}D` : racha < 0 ? `🧊 ${-racha}D` : '—';
 
     const sub = s.subs || { actuales: 0, metas: [] };
     if (document.activeElement !== $('subN')) $('subN').value = sub.actuales || 0;
@@ -737,7 +738,8 @@
         ...(of.groupPlace ? [[of.grupo ? `Puesto en ${of.grupo}` : 'Puesto en la categoría', `#${of.groupPlace}`]] : []),
         ['Rango oficial', of.rankName ? `${of.rankName}${typeof of.lp === 'number' ? ' · ' + of.lp + ' LP' : ''}` : '—'],
         ['Torneo', `${of.wins || 0}V · ${of.losses || 0}D`],
-        ['Sesión', s.sesionAurea ? `${s.sesionAurea.wins}V · ${s.sesionAurea.losses}D · ${s.sesionAurea.lp} LP` : '—'],
+        ['Hoy', s.hoyAurea ? `${s.hoyAurea.wins}V · ${s.hoyAurea.losses}D · ${s.hoyAurea.lp > 0 ? '+' : ''}${s.hoyAurea.lp} LP` : '—'],
+        ['Sesión (Aurea)', s.sesionAurea ? `${s.sesionAurea.wins}V · ${s.sesionAurea.losses}D · ${s.sesionAurea.lp} LP` : '—'],
         ['Días restantes', of.daysLeft ?? '—'],
       ];
       $('ofDatos').replaceChildren(...filasOf.map(([k, v]) => { const d = document.createElement('div'); const l = document.createElement('div'); l.className = 'k'; l.style.cssText = 'font-size:11px;color:var(--tenue)'; l.textContent = k; const b = document.createElement('b'); b.textContent = v; d.append(l, b); return d; }));

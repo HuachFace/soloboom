@@ -119,8 +119,8 @@ La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El regi
 ## 4. Cada día antes de transmitir
 
 1. Si usas el modo automático, comprueba en el panel que diga **Servidor conectado**. En modo manual, abre **`iniciar.bat`** y déjalo abierto todo el stream.
-2. En el panel, aprieta **☀ Nuevo día**: deja en 0 el LP de hoy, las V/D y la racha.
-3. Si la clave de Riot venció, pega una nueva.
+2. No hace falta reiniciar nada: el LP de **Hoy**, las V/D y la racha vuelven a 0 solos cada día a las 6:00, así un stream que pasa la medianoche cuenta como un solo día. **☀ Nuevo día** sigue sirviendo para reiniciarlos a mano.
+3. Si la clave de Riot venció, pega una nueva. Mientras no haya clave, la tarjeta y el widget usan los datos de Aurea (rango, LP, V/D de hoy, racha y avance), aunque LoL esté abierto.
 
 ## Cómo se actualiza todo
 

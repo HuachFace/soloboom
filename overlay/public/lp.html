@@ -864,16 +864,17 @@
     $('falta').textContent = Math.max(1, 100 - rango.lp); // LP para la siguiente división (Diamante I → Maestro también)
     animateNumber('lp', $('lp'), rango.lp, (v) => `${v} LP`);
 
-    const h = $('lphoy'), sesion = s.sesionVisible;
-    const lpSesion = sesion?.lp ?? s.lpHoy;
-    $('hoyLabel').textContent = sesion ? 'Sesión' : 'Hoy';
-    h.className = 'valor ' + (lpSesion > 0 ? 'pos' : lpSesion < 0 ? 'neg' : '');
-    animateNumber('lphoy', h, lpSesion, (v) => `${signed(v)} LP`);
-    $('v').textContent = `${sesion?.wins ?? s.victoriasHoy}V`;
-    $('d').textContent = `${sesion?.losses ?? s.derrotasHoy}D`;
+    // Hoy: con Riot conectado y LoL abierto, los contadores locales; si no, lo jugado hoy según Aurea
+    const h = $('lphoy'), hoy = s.hoyVisible;
+    const lpHoy = hoy?.lp ?? s.lpHoy;
+    $('hoyLabel').textContent = 'Hoy';
+    h.className = 'valor ' + (lpHoy > 0 ? 'pos' : lpHoy < 0 ? 'neg' : '');
+    animateNumber('lphoy', h, lpHoy, (v) => `${signed(v)} LP`);
+    $('v').textContent = `${hoy?.wins ?? s.victoriasHoy}V`;
+    $('d').textContent = `${hoy?.losses ?? s.derrotasHoy}D`;
 
     // Racha: 3+ victorias = fuego dorado · 3+ derrotas = calavera en rojo
-    const rv = $('rachaval'), rt = $('rachatxt'), r = s.racha;
+    const rv = $('rachaval'), rt = $('rachatxt'), r = s.rachaVisible ?? s.racha;
     rt.className = 'vd' + (r <= -3 ? ' tilt' : '');
     if (r >= 3)       { rv.className = 'valor fuego'; rv.innerHTML = `<span class="ico llamita">🔥</span>${r}`; rt.textContent = 'victorias'; }
     else if (r > 0)   { rv.className = 'valor verde'; rv.textContent = `${r}V`; rt.textContent = r === 1 ? 'victoria' : 'victorias'; }

@@ -52,7 +52,7 @@ MODO AUTOMÁTICO (opcional)
 COSAS IMPORTANTES
 - No me pidas que te pegue mi clave de Riot en el chat: se pega directo en el panel.
 - No me pidas que comparta el archivo data\config.json.
-- Cada día antes de transmitir: comprobar que el panel diga "Servidor conectado", apretar "☀ Nuevo día" y, si venció, pegar una clave nueva de Riot. En modo manual, abrir primero iniciar.bat.
+- Cada día antes de transmitir: comprobar que el panel diga "Servidor conectado", y, si venció, pegar una clave nueva de Riot (los contadores de Hoy se reinician solos a las 6:00; sin clave de Riot se usan los datos de Aurea). En modo manual, abrir primero iniciar.bat.
 - Las fuentes abiertas comprueban cada dos horas si hay una versión nueva y se recargan si cambió. Al volver a abrir la aplicación de streaming, cargan la versión instalada.
 - Si algo falla, pídeme una foto o el texto exacto de la ventana negra de iniciar.bat o del panel, y ayúdame a partir de eso.
 

@@ -315,7 +315,10 @@
     $('avTotal').style.color = total > 0 ? 'var(--verde)' : total < 0 ? 'var(--rojo)' : 'var(--texto)';
     $('avLiga').innerHTML = rango.sinRango ? 'En clasificación' : `${ligaTexto(rango)}<br><span>${rango.lp} LP</span>`;
     $('avInicio').textContent = ini ? `Inicio: ${ini.rango || ligaTexto(ini)}` : '';
-    $('avPartidas').textContent = `${juegos.length} ${juegos.length === 1 ? 'partida registrada' : 'partidas registradas'}`;
+    // con Aurea conectado, el total de partidas del torneo es el oficial (el historial local puede no tenerlas todas)
+    const of = s.oficial, nAurea = of?.activo && Number.isInteger(of.wins) && Number.isInteger(of.losses) ? of.wins + of.losses : null;
+    const nPartidas = nAurea ?? juegos.length;
+    $('avPartidas').textContent = `${nPartidas} ${nPartidas === 1 ? 'partida' : 'partidas'}${nAurea === null ? (nPartidas === 1 ? ' registrada' : ' registradas') : ' en el torneo'}`;
 
     const g = $('grafico');
     if (h.length < 2) { g.style.display = 'none'; $('avVacio').style.display = ''; return; }

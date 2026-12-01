@@ -58,6 +58,45 @@ function rangoAurea(rankName, lp) {
   return { lp, tier, division, rango: division ? `${nombre} ${division}` : nombre, valor: ladderValue(tier, division, lp) };
 }
 
+// Valor de la escalera -> rango (para puntos del historial calculados, como el inicio de la sesión)
+function rangoDeValor(v) {
+  if (v >= 7 * 400) return { tier: 'MAESTRO', division: '', lp: v - 7 * 400 };
+  const t = Math.max(0, Math.floor(v / 400)), d = Math.min(3, Math.floor((v - t * 400) / 100));
+  return { tier: TIERS[t], division: DIVISIONS[d], lp: v - t * 400 - d * 100 };
+}
+
+// Avance sin la API de Riot: arma el historial del torneo con Aurea (rango, LP y partidas jugadas).
+// - Historial vacío: el punto de partida es el rango actual menos el LP de la sesión de Aurea, y el actual va al lado.
+// - Después: cada vez que Aurea suma partidas, agrega un punto con el rango nuevo.
+// Con Riot conectado no hace nada (Riot anota cada partida con más detalle).
+function historialDesdeAurea(s, o) {
+  if (!Number.isInteger(o.wins) || !Number.isInteger(o.losses)) return;
+  const r = rangoAurea(o.rankName, o.lp);
+  if (!r.tier) return;
+  const previo = s.aureaPartidas || null; // { wins, losses } de la lectura anterior de Aurea
+  s.aureaPartidas = { wins: o.wins, losses: o.losses };
+  if (config.auto && state.riot && state.riot.ok) return;
+  const ahora = Date.now();
+  const punto = (tipo, valor, delta, rango) => ({ ts: ahora, tipo, valor, tier: rango.tier, division: rango.division, lp: rango.lp, delta, campeon: '', fuente: 'aurea' });
+  let h = Array.isArray(s.historial) ? [...s.historial] : [];
+  // primera vez con Aurea y sin partidas anotadas (ej. solo un inicio de prueba): parte con los datos oficiales
+  if (!previo && !h.some((p) => p.tipo === 'victoria' || p.tipo === 'derrota' || p.tipo === 'ajuste')) h = [];
+  if (!h.length) {
+    const lpSesion = Number.isFinite((o.session || {}).lp) ? o.session.lp : 0;
+    const inicio = Math.max(0, r.valor - lpSesion);
+    h.push(punto('inicio', inicio, 0, rangoDeValor(inicio)));
+    if (r.valor !== inicio) h.push(punto('ajuste', r.valor, r.valor - inicio, r)); // lo ganado en la sesión, sin detalle por partida
+  } else if (previo && o.wins + o.losses > previo.wins + previo.losses) {
+    const ultimo = h[h.length - 1];
+    const delta = r.valor - (Number.isFinite(ultimo.valor) ? ultimo.valor : r.valor);
+    const nuevas = o.wins + o.losses - previo.wins - previo.losses;
+    // una partida: el resultado sale de Aurea; varias juntas: un solo punto según si subió o bajó
+    const gano = nuevas === 1 ? o.wins > previo.wins : delta >= 0;
+    h.push(punto(gano ? 'victoria' : 'derrota', r.valor, delta, r));
+  } else return;
+  s.historial = h.slice(-600);
+}
+
 // Servidores: plataforma (rango) y región (cuentas y partidas)
 const SERVIDORES = {
   LAS: ['la2', 'americas'], LAN: ['la1', 'americas'], BR: ['br1', 'americas'], NA: ['na1', 'americas'],
@@ -727,6 +766,8 @@ const aurea = (() => {
       const nuevo = { ...r, yo, filas, total: o.total || r.total || 0 };
       if (JSON.stringify(nuevo.filas) !== JSON.stringify(r.filas) || nuevo.yo !== r.yo || nuevo.total !== r.total) s2.ranking = { ...nuevo, ts: Date.now() };
     }
+    historialDesdeAurea(s2, o);
+    diaDesdeAurea(s2, o);
     state = s2;
     writeJson(STATE_FILE, state);
     broadcast();
@@ -1105,10 +1146,62 @@ function estadoParaCliente() {
   const sesionAurea = sesion && [sesion.wins, sesion.losses].every((n) => Number.isInteger(n) && n >= 0) && Number.isFinite(sesion.lp)
     ? { wins: sesion.wins, losses: sesion.losses, lp: sesion.lp }
     : null;
-  const lolLocal = clienteLoLAbierto || live.disponible();
-  const rango = !lolLocal && oficial ? rangoAurea(oficial.rankName, oficial.lp) : null;
+  // Los datos locales (rango, LP de hoy, V/D, racha) solo se llenan con la API de Riot: se usan cuando Riot
+  // está conectado y LoL está abierto en este PC. En cualquier otro caso manda Aurea.
+  const riotOk = !!(config.auto && state.riot && state.riot.ok);
+  const usarLocal = riotOk && (clienteLoLAbierto || live.disponible());
+  const rango = !usarLocal && oficial ? rangoAurea(oficial.rankName, oficial.lp) : null;
   const rangoVisible = rango?.tier ? { tier: rango.tier, division: rango.division, lp: rango.lp, sinRango: false } : null;
-  return { ...state, sesionAurea, sesionVisible: lolLocal ? null : sesionAurea, rangoVisible };
+  // Hoy según Aurea: lo jugado desde el inicio del día del stream (se reinicia solo a las 6:00)
+  const d = state.aureaDia, u = state.aureaUltimo;
+  const hoyAurea = oficial && d && u && d.fecha === diaStream()
+    ? { wins: Math.max(0, u.wins - d.wins), losses: Math.max(0, u.losses - d.losses), lp: u.valor - d.valor }
+    : null;
+  // Racha según las últimas partidas de Aurea (la más reciente primero)
+  const jugadas = (oficial?.lastPlays || []).filter((p) => typeof p.win === 'boolean');
+  let rachaAurea = 0;
+  for (const p of jugadas) {
+    if (!rachaAurea) rachaAurea = p.win ? 1 : -1;
+    else if (p.win === rachaAurea > 0) rachaAurea += rachaAurea > 0 ? 1 : -1;
+    else break;
+  }
+  return { ...state, sesionAurea, hoyAurea, rangoVisible,
+    hoyVisible: usarLocal ? null : hoyAurea,
+    rachaVisible: usarLocal || !jugadas.length ? null : rachaAurea };
+}
+
+// Día del stream: cambia a las 6:00 (hora de este PC), así un stream que pasa la medianoche sigue siendo el mismo día
+function diaStream(ts = Date.now()) {
+  const d = new Date(ts - 6 * 3600000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Guarda el punto de partida del día según Aurea. Lo jugado desde la última lectura de un día anterior cuenta
+// para hoy (aunque el PC haya estado apagado). La primera vez usa la sesión de Aurea para no partir de 0.
+function diaDesdeAurea(s, o) {
+  const r = rangoAurea(o.rankName, o.lp);
+  if (!Number.isInteger(o.wins) || !Number.isInteger(o.losses) || !Number.isFinite(r.valor)) return;
+  const hoy = diaStream(), actual = { wins: o.wins, losses: o.losses, valor: r.valor };
+  if (!s.aureaDia || s.aureaDia.fecha !== hoy) {
+    let base = s.aureaUltimo && Number.isFinite(s.aureaUltimo.valor) ? { wins: s.aureaUltimo.wins, losses: s.aureaUltimo.losses, valor: s.aureaUltimo.valor } : null;
+    if (!base) {
+      const ses = o.session || {};
+      base = [ses.wins, ses.losses].every((n) => Number.isInteger(n) && n >= 0) && Number.isFinite(ses.lp)
+        ? { wins: o.wins - ses.wins, losses: o.losses - ses.losses, valor: r.valor - ses.lp }
+        : actual;
+    }
+    s.aureaDia = { fecha: hoy, ...base };
+  }
+  s.aureaUltimo = actual;
+}
+
+// Los contadores locales del día (LP, V/D y racha de Riot) también se reinician solos al empezar el día
+function revisarDia() {
+  const hoy = diaStream();
+  if (state.diaLocal === hoy) return;
+  const s = { ...state, diaLocal: hoy };
+  if (state.diaLocal) { s.lpHoy = 0; s.victoriasHoy = 0; s.derrotasHoy = 0; s.racha = 0; s.ultimoCambio = null; }
+  commit(s, { undoable: false });
 }
 
 function broadcast() {
@@ -1210,6 +1303,8 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('');
   if (config.auto) riot.pollSoon(1000);
   live.iniciar();
+  revisarDia();
+  setInterval(revisarDia, 60000);
   if (process.platform === 'win32') {
     detectarClienteLoL();
     setInterval(detectarClienteLoL, 10000);
