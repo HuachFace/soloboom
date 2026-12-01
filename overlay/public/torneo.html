@@ -563,9 +563,10 @@
       $('tomaNom').textContent = `+${a.n}`;
       $('tomaSub').textContent = a.nombres.slice(0, 3).join(' · ') + (a.nombres.length > 3 ? ' y más' : '');
     } else {
-      $('tomaTit').textContent = esSub ? 'Nueva suscripción' : 'Nuevo seguidor';
+      $('tomaTit').textContent = a.titulo || (esSub ? 'Nueva suscripción' : 'Nuevo seguidor');
       $('tomaNom').textContent = a.nombre || (esSub ? 'Suscripción' : 'Seguidor');
-      $('tomaSub').textContent = total ? `${esSub ? 'Sub' : 'Seguidor'} #${total} del torneo` : '';
+      // regalos y resubs traen su propio detalle (ej. "Regaló 5 subs"); el número del torneo es para las subs que suman
+      $('tomaSub').textContent = a.detalle || (total && !a.sinTotal ? `${esSub ? 'Sub' : 'Seguidor'} #${total} del torneo` : '');
     }
     t.classList.remove('on', 'fuera'); void t.offsetWidth; t.classList.add('on');
     w.classList.add('alerta');

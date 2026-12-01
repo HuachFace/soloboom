@@ -69,6 +69,15 @@
     <div class="estado"><span class="dot" id="dLive"></span><span id="tLive">Esperando una partida</span></div>
     <div class="estado"><span class="dot" id="dOficial"></span><span id="tOficial">Torneo oficial: —</span></div>
     <div class="estado"><span class="dot" id="dRivales"></span><span id="tRivales">Rivales: —</span></div>
+    <div class="estado"><span class="dot" id="dTwitch"></span><span id="tTwitch">Twitch: —</span></div>
+  </div>
+
+  <div class="box" id="twCodigoBox" hidden style="border-color:#9146ff">
+    <label style="color:#fff;font-size:14px">Autoriza el overlay en Twitch</label>
+    <div class="hint" style="margin-top:4px">Abre el link con la cuenta de Twitch del canal y confirma este código:</div>
+    <div id="twCodigo" style="font-size:30px;font-weight:800;letter-spacing:4px;text-align:center;color:#fff;margin:8px 0"></div>
+    <a id="twLink" target="_blank" rel="noopener" style="display:block;text-align:center;background:#9146ff;color:#fff;border-radius:8px;padding:10px;font-weight:700;text-decoration:none">Abrir Twitch para autorizar</a>
+    <div class="hint" id="twVence"></div>
   </div>
 
   <div class="box resumen">
@@ -223,6 +232,32 @@
     <div class="hint">Es lo que va después de <b>aurea.gg/overlay/soloboom/</b> en el link del overlay oficial. Se consulta cada 2 minutos, igual que el overlay oficial. Su posición se pone sola en "Tabla del torneo"; los rivales se cargan a mano.</div>
   </details>
 
+  <details class="box" id="twitchBox">
+    <summary>Twitch (seguidores y subs automáticos)</summary>
+    <label>Client ID de la app de Twitch</label>
+    <input id="twClientId" maxlength="40" autocomplete="off" placeholder="ej: abc123...">
+    <div class="sep"></div>
+    <label style="display:flex;gap:8px;align-items:center;color:#fff;font-size:14px"><input type="checkbox" id="twResubs"> Contar también las resubs en las metas</label>
+    <div class="hint">Sin marcar, las resubs se anuncian en el widget pero no suman: las metas cuentan solo subs nuevas y regaladas.</div>
+    <div class="sep"></div>
+    <div class="fila">
+      <button id="twConectar" style="background:#9146ff">Conectar con Twitch</button>
+      <button id="twGuardar">Guardar</button>
+    </div>
+    <button id="twDesconectar" style="width:100%;margin-top:6px" hidden>Desconectar Twitch</button>
+    <div class="hint" id="twCuenta"></div>
+    <details style="margin-top:8px">
+      <summary>Cómo sacar el Client ID (una sola vez)</summary>
+      <div class="hint" style="line-height:1.5">
+        1. Entra a <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">dev.twitch.tv/console/apps/create</a> con cualquier cuenta de Twitch (necesita la verificación en dos pasos activada).<br>
+        2. Nombre: el que quieras (ej. <b>Overlay SoloBoom Cuish</b>). URL de redireccionamiento: <b>http://localhost</b>. Categoría: <b>Broadcaster Suite</b>. Tipo de cliente: <b>Público</b>.<br>
+        3. Crea la app, copia el <b>Client ID</b>, pégalo aquí y aprieta <b>Guardar</b>.<br>
+        4. Aprieta <b>Conectar con Twitch</b> y autoriza con la cuenta <b>del canal</b> (la del streamer).
+      </div>
+    </details>
+    <div class="hint">Los seguidores nuevos se cuentan desde el inicio del torneo (30 nov, 17:00) con la lista oficial de Twitch; se revisa cada 10 minutos. Las subs se suman cuando llegan, así que el overlay tiene que estar abierto. Las de Kick se siguen sumando con <b>+ Sub</b>.</div>
+  </details>
+
   <details class="box" id="riotBox">
     <summary>Conexión con Riot (automático)</summary>
     <div class="grid2">
@@ -326,8 +361,39 @@
       $('ofSlug').value = c.aureaSlug || ''; $('ofActivo').checked = !!c.aureaActivo; $('taAuto').checked = !!c.rivalesAuto;
       $('cClave').placeholder = c.tieneClave ? 'Clave guardada ✓ (pega otra para cambiarla)' : 'RGAPI-...';
       if (!c.riotId || !c.tieneClave) $('riotBox').open = true;
+      $('twClientId').value = c.twitchClientId || ''; $('twResubs').checked = !!c.twitchResubs;
+      twConfig = c;
+      pintarTwitch();
     } catch {}
   }
+
+  // ----- Twitch -----
+  let twConfig = {};
+  function pintarTwitch() {
+    const t = (estado && estado.twitch) || {};
+    const conectado = !!(twConfig.twitch && twConfig.twitch.conectado) || !!t.ok;
+    $('twConectar').textContent = conectado ? 'Volver a autorizar' : 'Conectar con Twitch';
+    $('twDesconectar').hidden = !conectado && !twConfig.twitchActivo;
+    $('twCuenta').textContent = t.canal ? `Canal conectado: ${t.canal}` : '';
+    $('twCodigoBox').hidden = !t.codigo;
+    if (t.codigo) {
+      $('twCodigo').textContent = t.codigo;
+      $('twLink').href = /^https:\/\/(www\.)?twitch\.tv\//.test(t.url || '') ? t.url : 'https://www.twitch.tv/activate';
+      $('twVence').textContent = t.vence ? `El código vence a las ${new Date(t.vence).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}.` : '';
+    }
+  }
+  $('twGuardar').onclick = async () => {
+    if (await accion({ tipo: 'configTwitch', clientId: $('twClientId').value, resubs: $('twResubs').checked })) { aviso('Twitch guardado.'); cargarConfig(); }
+  };
+  $('twConectar').onclick = async () => {
+    const id = $('twClientId').value.trim();
+    if (id !== (twConfig.twitchClientId || '') && !(await accion({ tipo: 'configTwitch', clientId: id, resubs: $('twResubs').checked }))) return;
+    if (await accion({ tipo: 'twitchConectar' })) { aviso('Pidiendo el código a Twitch…'); cargarConfig(); }
+  };
+  $('twDesconectar').onclick = async () => {
+    if (!confirm('¿Desconectar Twitch? Los seguidores y subs se vuelven a sumar a mano.')) return;
+    if (await accion({ tipo: 'twitchDesconectar' })) { aviso('Twitch desconectado.'); cargarConfig(); }
+  };
   $('btnRiot').onclick = async () => {
     const j = await accion({ tipo: 'configRiot', riotId: $('cRiotId').value, servidor: $('cServidor').value, apiKey: $('cClave').value, auto: $('cAuto').checked });
     if (j) { $('cClave').value = ''; aviso('Conexión guardada.'); cargarConfig(); }
@@ -406,8 +472,8 @@
   const FALTA_W = {
     sTabla: 'Posición: carga la tabla en "Tabla del torneo" (con el nombre de tu amigo en una fila).',
     sBrechas: 'Brechas de LP: marca a tu amigo y carga al menos un rival con su puesto y sus LP.',
-    sSeg: 'Seguidores: aparece con el primer seguidor nuevo (+ Seguidor en Comunidad).',
-    sSubs: 'Subs: aparece con la primera sub nueva (+ Sub en Comunidad).',
+    sSeg: 'Seguidores: aparece con el primer seguidor nuevo (de Twitch o con + Seguidor en Comunidad).',
+    sSubs: 'Subs: aparece con la primera sub nueva (de Twitch o con + Sub en Comunidad).',
     sResumen: 'Resumen: aparece después de la primera partida del torneo.',
   };
   function pantallasDisponibles(s) {
@@ -632,6 +698,13 @@
     if (!rv || !rv.activo) { dot('dRivales', ''); $('tRivales').textContent = 'Rivales: tabla manual'; }
     else { dot('dRivales', rv.ok ? 'on' : 'err'); $('tRivales').textContent = 'Rivales: ' + (rv.mensaje || '—') + (rv.ts ? ' · ' + hace(rv.ts) : ''); }
     if (rv) $('taAuto').checked = !!rv.activo;
+    const tw = s.twitch;
+    if (!tw || !tw.activo) { dot('dTwitch', ''); $('tTwitch').textContent = 'Twitch: desactivado (seguidores y subs a mano)'; }
+    else {
+      dot('dTwitch', tw.ok ? 'on' : tw.codigo ? '' : 'err');
+      $('tTwitch').textContent = 'Twitch: ' + (tw.mensaje || '—') + (tw.ok && tw.errorSeguidores ? ` · recuento de seguidores falló: ${tw.errorSeguidores}` : '');
+    }
+    pintarTwitch();
 
     // torneo oficial (Aurea)
     const of = s.oficial;

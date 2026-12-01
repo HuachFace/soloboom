@@ -25,7 +25,8 @@ function writeJson(file, obj) {
 }
 
 // ---------- Configuración ----------
-const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', auto: false, aureaSlug: 'cuish', aureaActivo: true, rivalesAuto: true };
+const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', auto: false, aureaSlug: 'cuish', aureaActivo: true, rivalesAuto: true,
+  twitchClientId: '', twitchActivo: false, twitchResubs: false, twitchDesde: '2026-11-30T20:00:00.000Z' }; // twitchDesde: inicio del torneo (30 nov, 17:00 de Argentina)
 let config = { ...DEFAULT_CONFIG };
 try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
 writeJson(CONFIG_FILE, config);
@@ -127,6 +128,7 @@ state.widget = { ...DEFAULT_STATE.widget, ...state.widget };
 state.evento = null;
 state.alertaSocial = null;
 state.widgetCmd = null;
+state.twitch = { activo: !!config.twitchActivo, ok: false, mensaje: config.twitchActivo ? 'Conectando con Twitch…' : 'Desactivado (seguidores y subs a mano)' };
 if (state.tabla && typeof state.tabla === 'object') { const t = state.tabla; state.ranking = { yo: t.yo || '', total: t.total || 0, filas: Array.isArray(t.filas) ? t.filas : [], ts: t.ts || 0 }; state.tabla = DEFAULT_STATE.tabla; }
 if (state.ranking) state.ranking = { ...state.ranking, yo: state.ranking.yo || '', total: state.ranking.total || 0, filas: Array.isArray(state.ranking.filas) ? state.ranking.filas : [], ts: state.ranking.ts || 0 };
 if (state.oficial?.slug !== config.aureaSlug) state.oficial = null;
@@ -164,6 +166,29 @@ function registrarPartida(s, gano, lp, now) {
     s.lpHoy -= lp; s.derrotasHoy += 1; s.racha = s.racha < 0 ? s.racha - 1 : -1;
   }
   s.ultimoCambio = { tipo: gano ? 'victoria' : 'derrota', lp, ts: now };
+}
+
+// Suma un seguidor o una sub (botones del panel o Twitch) y, si corresponde, lo anuncia en el widget.
+// contar: false solo anuncia (ej. resub) · alerta: false solo cuenta (ej. cada sub de un regalo masivo).
+function sumarSocial({ tipo, nombre = '', contar = true, alerta = true, titulo = '', detalle = '' }) {
+  const s = { ...state }, now = Date.now();
+  nombre = String(nombre || '').trim().slice(0, 25);
+  const anotarNombre = (lista) => (nombre ? [nombre, ...(lista || []).filter((n) => n !== nombre)].slice(0, 5) : lista || []);
+  if (tipo === 'seguidor') {
+    const g = { nuevos: 0, ...(s.seguidores || {}) };
+    if (contar) { g.nuevos = (g.nuevos || 0) + 1; g.ultimos = anotarNombre(g.ultimos); }
+    s.seguidores = g;
+  } else {
+    const sub = { actuales: 0, metas: [], ...(s.subs || {}) };
+    if (contar) { sub.actuales = (sub.actuales || 0) + 1; sub.ultimos = anotarNombre(sub.ultimos); sub.ts = now; }
+    s.subs = sub;
+  }
+  if (alerta) {
+    // dos avisos en el mismo milisegundo tendrían la misma marca y el widget mostraría solo uno
+    const ts = Math.max(now, ((state.alertaSocial || {}).ts || 0) + 1);
+    s.alertaSocial = { tipo, nombre, ts, ...(titulo ? { titulo } : {}), ...(detalle ? { detalle } : {}), ...(contar ? {} : { sinTotal: true }) };
+  }
+  commit(s, { undoable: false });
 }
 
 function applyAction(a) {
@@ -246,21 +271,7 @@ function applyAction(a) {
     }
     case 'seguidor': // { nombre } — suma un seguidor nuevo y lo anuncia en el widget
     case 'sub': {    // { nombre } — suma una sub nueva y la anuncia en el widget
-      const nombre = String(a.nombre || '').trim().slice(0, 25);
-      if (a.tipo === 'seguidor') {
-        const g = { ...(s.seguidores || { nuevos: 0, ultimos: [] }) };
-        g.nuevos = (g.nuevos || 0) + 1;
-        if (nombre) g.ultimos = [nombre, ...(g.ultimos || []).filter((n) => n !== nombre)].slice(0, 5);
-        s.seguidores = g;
-      } else {
-        const sub = { ...(s.subs || { actuales: 0, metas: [], ultimos: [] }) };
-        sub.actuales = (sub.actuales || 0) + 1;
-        if (nombre) sub.ultimos = [nombre, ...(sub.ultimos || []).filter((n) => n !== nombre)].slice(0, 5);
-        sub.ts = now;
-        s.subs = sub;
-      }
-      s.alertaSocial = { tipo: a.tipo, nombre, ts: now };
-      commit(s, { undoable: false });
+      sumarSocial({ tipo: a.tipo, nombre: a.nombre });
       return { ok: true };
     }
     case 'seguidoresFijar': { // corrige el número de seguidores nuevos
@@ -339,7 +350,9 @@ function applyAction(a) {
     case 'deshacer': {
       const prev = history.pop();
       if (!prev) return { error: 'No hay nada que deshacer' };
-      commit({ ...prev, ultimoCambio: null, evento: state.evento, partida: state.partida, pentakillsTorneo: state.pentakillsTorneo, riot: state.riot }, { undoable: false });
+      // los seguidores y subs que llegaron después (de Twitch o de los botones) no se pierden al deshacer
+      const subsPrev = { ...(prev.subs || {}), actuales: (state.subs || {}).actuales || 0, ultimos: (state.subs || {}).ultimos || [] };
+      commit({ ...prev, subs: subsPrev, seguidores: state.seguidores, alertaSocial: state.alertaSocial, ultimoCambio: null, evento: state.evento, partida: state.partida, pentakillsTorneo: state.pentakillsTorneo, riot: state.riot, twitch: state.twitch }, { undoable: false });
       return { ok: true };
     }
     case 'configRivales': { // { activo } — tabla automática de rivales
@@ -374,6 +387,33 @@ function applyAction(a) {
       if (cambioCuenta) riot.reset();
       setRiot({ auto: config.auto, ok: false, mensaje: config.auto ? 'Conectando con Riot…' : 'Modo manual' });
       if (config.auto) riot.pollSoon(0);
+      return { ok: true };
+    }
+    case 'configTwitch': { // { clientId, activo, resubs } — seguidores y subs automáticos desde Twitch
+      const clientId = typeof a.clientId === 'string' ? a.clientId.trim() : config.twitchClientId;
+      if (clientId && !/^[a-z0-9]{20,40}$/i.test(clientId)) return { error: 'El Client ID de Twitch no tiene el formato correcto (solo letras y números)' };
+      const cambioApp = clientId !== config.twitchClientId;
+      const cambioActivo = a.activo !== undefined && !!a.activo !== config.twitchActivo;
+      config.twitchClientId = clientId;
+      if (a.activo !== undefined) config.twitchActivo = !!a.activo;
+      if (a.resubs !== undefined) config.twitchResubs = !!a.resubs;
+      writeJson(CONFIG_FILE, config);
+      if (cambioApp) twitch.olvidar(); // la autorización es de la app anterior
+      if (cambioApp || cambioActivo) twitch.reiniciar(); // cambiar "contar resubs" no corta la conexión
+      return { ok: true };
+    }
+    case 'twitchConectar': { // pide un código para autorizar en twitch.tv/activate
+      if (!config.twitchClientId) return { error: 'Primero pega el Client ID de tu app de Twitch y guarda' };
+      config.twitchActivo = true;
+      writeJson(CONFIG_FILE, config);
+      twitch.autorizar();
+      return { ok: true };
+    }
+    case 'twitchDesconectar': {
+      config.twitchActivo = false;
+      writeJson(CONFIG_FILE, config);
+      twitch.olvidar();
+      twitch.reiniciar();
       return { ok: true };
     }
     default:
@@ -809,6 +849,253 @@ const rivales = (() => {
   return { pronto(ms) { clearTimeout(timer); timer = setTimeout(async () => { await ciclo(); loop(); }, ms); } };
 })();
 
+// ---------- Twitch: seguidores y subs automáticos ----------
+// Autorización con código (twitch.tv/activate) para una app "Pública": no hay contraseña de app que guardar.
+// Los avisos llegan en tiempo real por EventSub (WebSocket) y los seguidores se recuentan cada 10 minutos
+// con la lista oficial, así el número queda exacto aunque el PC haya estado apagado.
+const TWITCH_FILE = path.join(DATA_DIR, 'twitch.json');
+const TWITCH_SCOPES = 'moderator:read:followers channel:read:subscriptions';
+function setTwitch(patch) {
+  state = { ...state, twitch: { ...(state.twitch || {}), ...patch } };
+  broadcast();
+}
+
+const twitch = (() => {
+  const ID = process.env.TWITCH_ID_BASE || 'https://id.twitch.tv/oauth2';      // variables solo para pruebas
+  const HELIX = process.env.TWITCH_HELIX_BASE || 'https://api.twitch.tv/helix';
+  const WS_URL = process.env.TWITCH_WS_URL || 'wss://eventsub.wss.twitch.tv/ws';
+  let tok = {};
+  try { tok = JSON.parse(fs.readFileSync(TWITCH_FILE, 'utf8')) || {}; } catch {}
+  let ws = null, keepTimer = null, syncTimer = null, validarTimer = null, reintentoTimer = null, flujo = null, generacion = 0;
+  const procesados = [];          // ids de mensajes ya contados (Twitch puede repetir un aviso)
+  const seguidoresVistos = new Set();
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  const guardar = () => writeJson(TWITCH_FILE, tok);
+  const listo = () => config.twitchActivo && config.twitchClientId && tok.accessToken;
+
+  async function form(url, datos) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(datos), signal: AbortSignal.timeout(15000) });
+    return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) };
+  }
+
+  async function refrescar() {
+    if (!tok.refreshToken) throw new Error('Falta autorizar Twitch');
+    const { ok, status, j } = await form(ID + '/token', { client_id: config.twitchClientId, grant_type: 'refresh_token', refresh_token: tok.refreshToken });
+    if (!ok) {
+      if (status === 400 || status === 401) { tok = {}; guardar(); throw new Error('La autorización de Twitch venció: aprieta "Conectar con Twitch" otra vez'); }
+      throw new Error(`Twitch respondió ${status} al renovar la autorización`);
+    }
+    tok = { ...tok, accessToken: j.access_token, refreshToken: j.refresh_token || tok.refreshToken };
+    guardar();
+  }
+
+  async function helix(ruta, opciones = {}, reintento = true) {
+    const r = await fetch(HELIX + ruta, { ...opciones, headers: { 'Client-Id': config.twitchClientId, Authorization: 'Bearer ' + tok.accessToken, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000) });
+    if (r.status === 401 && reintento) { await refrescar(); return helix(ruta, opciones, false); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.message || `Twitch respondió ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  }
+
+  async function validar(reintento = true) {
+    const r = await fetch(ID + '/validate', { headers: { Authorization: 'OAuth ' + tok.accessToken }, signal: AbortSignal.timeout(15000) });
+    if (r.status === 401 && reintento) { await refrescar(); return validar(false); }
+    if (!r.ok) throw new Error(r.status === 401 ? 'La autorización de Twitch venció: aprieta "Conectar con Twitch" otra vez' : `Twitch respondió ${r.status}`);
+    const j = await r.json();
+    const faltan = TWITCH_SCOPES.split(' ').filter((x) => !(j.scopes || []).includes(x));
+    if (faltan.length) throw new Error('Falta un permiso de Twitch: aprieta "Conectar con Twitch" otra vez');
+    if (tok.userId !== j.user_id || tok.login !== j.login) { tok = { ...tok, userId: j.user_id, login: j.login }; guardar(); }
+  }
+
+  // ---- Autorización con código ----
+  function autorizar() {
+    detener();
+    const id = {}; flujo = id;
+    setTwitch({ activo: true, ok: false, codigo: null, url: null, mensaje: 'Pidiendo un código a Twitch…' });
+    (async () => {
+      const { ok, j } = await form(ID + '/device', { client_id: config.twitchClientId, scopes: TWITCH_SCOPES });
+      if (!ok) throw new Error(/client/i.test(j.message || '') ? 'Twitch no reconoce ese Client ID (revisa que la app sea de tipo "Pública")' : (j.message || 'Twitch no entregó un código'));
+      const fin = Date.now() + (j.expires_in || 1800) * 1000;
+      let intervalo = (j.interval || 5) * 1000;
+      setTwitch({ codigo: j.user_code, url: j.verification_uri, vence: fin, mensaje: 'Esperando que autorices en Twitch…' });
+      while (flujo === id && Date.now() < fin) {
+        await dormir(intervalo);
+        if (flujo !== id) return;
+        const r = await form(ID + '/token', { client_id: config.twitchClientId, scopes: TWITCH_SCOPES, device_code: j.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }).catch(() => null);
+        if (!r) continue;
+        if (r.ok) {
+          flujo = null;
+          tok = { accessToken: r.j.access_token, refreshToken: r.j.refresh_token };
+          guardar();
+          setTwitch({ codigo: null, url: null, vence: null });
+          return iniciar();
+        }
+        const m = r.j.message || '';
+        if (m === 'authorization_pending') continue;
+        if (m === 'slow_down') { intervalo += 5000; continue; }
+        throw new Error(m === 'authorization_declined' ? 'Se rechazó la autorización en Twitch' : 'El código venció: aprieta "Conectar con Twitch" otra vez');
+      }
+      if (flujo === id) throw new Error('El código venció: aprieta "Conectar con Twitch" otra vez');
+    })().catch((e) => { if (flujo !== id) return; flujo = null; setTwitch({ ok: false, codigo: null, url: null, vence: null, mensaje: e.message }); });
+  }
+
+  // ---- Conexión ----
+  async function iniciar() {
+    detener();
+    if (!config.twitchActivo) return setTwitch({ activo: false, ok: false, codigo: null, url: null, mensaje: 'Desactivado (seguidores y subs a mano)' });
+    if (!config.twitchClientId) return setTwitch({ activo: true, ok: false, mensaje: 'Falta el Client ID de la app de Twitch' });
+    if (!tok.accessToken) return setTwitch({ activo: true, ok: false, mensaje: 'Falta autorizar: aprieta "Conectar con Twitch"' });
+    const gen = generacion;
+    try {
+      await validar();
+      if (gen !== generacion) return;
+      setTwitch({ activo: true, ok: false, canal: tok.login, mensaje: `Conectando con el canal ${tok.login}…` });
+      conectar(WS_URL, false);
+      sincronizar();
+      syncTimer = setInterval(sincronizar, 10 * 60000);
+      validarTimer = setInterval(() => validar().catch((e) => { setTwitch({ ok: false, mensaje: e.message }); if (!tok.accessToken) detener(); }), 60 * 60000);
+    } catch (e) {
+      if (gen !== generacion) return;
+      setTwitch({ ok: false, mensaje: e.message });
+      if (tok.accessToken) reintentoTimer = setTimeout(iniciar, 60000); // sin internet: reintenta en 1 minuto
+    }
+  }
+
+  function detener() {
+    generacion++;
+    flujo = null;
+    for (const t of [syncTimer, validarTimer]) clearInterval(t);
+    for (const t of [keepTimer, reintentoTimer]) clearTimeout(t);
+    const viejo = ws; ws = null;
+    if (viejo) try { viejo.close(); } catch {}
+  }
+
+  function vigilar(sock, segundos) { // si Twitch se queda callado más de lo acordado, se reconecta
+    clearTimeout(keepTimer);
+    keepTimer = setTimeout(() => { if (sock === ws) { setTwitch({ ok: false, mensaje: 'Twitch dejó de responder; reconectando…' }); reconectar(); } }, (segundos + 10) * 1000);
+  }
+
+  function reconectar() {
+    const gen = generacion;
+    const viejo = ws; ws = null;
+    if (viejo) try { viejo.close(); } catch {}
+    clearTimeout(reintentoTimer);
+    reintentoTimer = setTimeout(() => { if (gen === generacion && listo()) conectar(WS_URL, false); }, 5000);
+  }
+
+  // migracion: Twitch pide pasar a otra dirección y las suscripciones se conservan
+  function conectar(url, migracion) {
+    const gen = generacion;
+    let sock;
+    try { sock = new WebSocket(url); } catch (e) { setTwitch({ ok: false, mensaje: 'No se pudo abrir la conexión con Twitch' }); return reconectar(); }
+    if (!migracion) ws = sock;
+    let keepalive = 30;
+    sock.onmessage = (ev) => {
+      if (gen !== generacion) return sock.close();
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      const tipo = m.metadata?.message_type;
+      if (tipo === 'session_welcome') {
+        keepalive = m.payload.session.keepalive_timeout_seconds || 30;
+        if (migracion) { const viejo = ws; ws = sock; if (viejo && viejo !== sock) try { viejo.close(); } catch {} }
+        vigilar(sock, keepalive);
+        if (!migracion) suscribir(m.payload.session.id, gen);
+        return;
+      }
+      if (sock !== ws) return;
+      vigilar(sock, keepalive);
+      if (tipo === 'session_reconnect') return conectar(m.payload.session.reconnect_url, true);
+      if (tipo === 'revocation') { setTwitch({ ok: false, mensaje: 'Twitch quitó el permiso: aprieta "Conectar con Twitch" otra vez' }); return; }
+      if (tipo === 'notification') {
+        const id = m.metadata.message_id;
+        if (procesados.includes(id)) return;
+        procesados.push(id); if (procesados.length > 300) procesados.shift();
+        try { avisar(m.payload.subscription.type, m.payload.event || {}); } catch (e) { console.log('Aviso de Twitch no procesado:', e.message); }
+      }
+    };
+    sock.onclose = () => {
+      if (sock !== ws || gen !== generacion) return;
+      setTwitch({ ok: false, mensaje: 'Se cortó la conexión con Twitch; reconectando…' });
+      reconectar();
+    };
+    sock.onerror = () => {}; // el cierre llega después y se reconecta ahí
+  }
+
+  async function suscribir(sesion, gen) {
+    const b = tok.userId;
+    const tipos = [
+      ['channel.follow', '2', { broadcaster_user_id: b, moderator_user_id: b }],
+      ['channel.subscribe', '1', { broadcaster_user_id: b }],
+      ['channel.subscription.gift', '1', { broadcaster_user_id: b }],
+      ['channel.subscription.message', '1', { broadcaster_user_id: b }],
+    ];
+    const fallas = [];
+    await Promise.all(tipos.map(([type, version, condition]) =>
+      helix('/eventsub/subscriptions', { method: 'POST', body: JSON.stringify({ type, version, condition, transport: { method: 'websocket', session_id: sesion } }) })
+        .catch((e) => { if (e.status !== 409) fallas.push([type, e]); })));
+    if (gen !== generacion) return;
+    const sinSeguidores = fallas.some(([t]) => t === 'channel.follow');
+    const sinSubs = fallas.some(([t]) => t.startsWith('channel.sub'));
+    if (sinSeguidores && sinSubs) { setTwitch({ ok: false, mensaje: 'Twitch no aceptó los avisos: ' + fallas[0][1].message }); return reconectar(); }
+    const partes = [sinSeguidores ? 'seguidores a mano' : 'seguidores automáticos', sinSubs ? `subs a mano (${/subscri|affiliate|partner/i.test(fallas.find(([t]) => t.startsWith('channel.sub'))[1].message) ? 'el canal no tiene subs' : 'Twitch no aceptó el aviso'})` : 'subs automáticas'];
+    setTwitch({ ok: true, canal: tok.login, mensaje: `Conectado a ${tok.login} · ${partes.join(' · ')}`, ts: Date.now() });
+  }
+
+  function avisar(tipo, e) {
+    const nombre = e.user_name || e.user_login || '';
+    if (tipo === 'channel.follow') {
+      if (e.user_id && seguidoresVistos.has(e.user_id)) return; // dejar de seguir y volver a seguir no cuenta dos veces
+      if (e.user_id) seguidoresVistos.add(e.user_id);
+      if (Date.parse(e.followed_at) < Date.parse(config.twitchDesde)) return;
+      return sumarSocial({ tipo: 'seguidor', nombre });
+    }
+    if (tipo === 'channel.subscribe') {
+      // las subs regaladas también llegan aquí, una por una: se cuentan sin aviso (el aviso es el del regalo)
+      return sumarSocial({ tipo: 'sub', nombre, alerta: !e.is_gift });
+    }
+    if (tipo === 'channel.subscription.gift') {
+      const n = Number(e.total) || 1;
+      return sumarSocial({ tipo: 'sub', nombre: e.is_anonymous ? 'Anónimo' : nombre, contar: false, titulo: n > 1 ? 'Subs regaladas' : 'Sub regalada', detalle: `Regaló ${n} ${n === 1 ? 'sub' : 'subs'}` });
+    }
+    if (tipo === 'channel.subscription.message') {
+      const meses = Number(e.cumulative_months) || 0;
+      return sumarSocial({ tipo: 'sub', nombre, contar: !!config.twitchResubs, titulo: 'Resub', detalle: meses ? `${meses} meses suscrito` : '' });
+    }
+  }
+
+  // Recuenta los seguidores desde el inicio del torneo con la lista oficial (más nuevos primero).
+  async function sincronizar() {
+    const gen = generacion;
+    try {
+      const desde = Date.parse(config.twitchDesde);
+      let n = 0, cursor = '';
+      const nombres = [];
+      for (let pagina = 0; pagina < 100; pagina++) {
+        const j = await helix(`/channels/followers?broadcaster_id=${encodeURIComponent(tok.userId)}&first=100${cursor ? '&after=' + encodeURIComponent(cursor) : ''}`);
+        const datos = j.data || [];
+        const nuevos = datos.filter((f) => Date.parse(f.followed_at) >= desde);
+        n += nuevos.length;
+        nuevos.forEach((f) => { seguidoresVistos.add(f.user_id); if (nombres.length < 5) nombres.push(String(f.user_name || f.user_login).slice(0, 25)); });
+        if (nuevos.length < datos.length || !j.pagination?.cursor) break;
+        cursor = j.pagination.cursor;
+        await dormir(300);
+      }
+      if (gen !== generacion) return;
+      const g = state.seguidores || {};
+      if (g.nuevos !== n || JSON.stringify(g.ultimos || []) !== JSON.stringify(nombres)) commit({ ...state, seguidores: { ...g, nuevos: n, ultimos: nombres } }, { undoable: false });
+      setTwitch({ seguidoresTs: Date.now(), errorSeguidores: null });
+    } catch (e) {
+      if (gen === generacion) setTwitch({ errorSeguidores: e.message });
+    }
+  }
+
+  return {
+    autorizar,
+    reiniciar: () => iniciar(),
+    olvidar: () => { detener(); tok = {}; guardar(); seguidoresVistos.clear(); },
+    info: () => ({ conectado: !!tok.accessToken, canal: tok.login || '' }),
+  };
+})();
+
 // ---------- Tiempo real (Server-Sent Events) ----------
 const clients = new Set();
 function estadoParaCliente() {
@@ -873,7 +1160,8 @@ const server = http.createServer((req, res) => {
   if (p === '/api/version' && req.method === 'GET') return sendJson(res, 200, { version: versionWeb });
   if (p === '/api/config' && req.method === 'GET') {
     // La clave nunca se manda completa al navegador
-    return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES), aureaSlug: config.aureaSlug, aureaActivo: config.aureaActivo, rivalesAuto: config.rivalesAuto });
+    return sendJson(res, 200, { riotId: config.riotId, servidor: config.servidor, auto: config.auto, tieneClave: !!config.apiKey, servidores: Object.keys(SERVIDORES), aureaSlug: config.aureaSlug, aureaActivo: config.aureaActivo, rivalesAuto: config.rivalesAuto,
+      twitchClientId: config.twitchClientId, twitchActivo: config.twitchActivo, twitchResubs: config.twitchResubs, twitch: twitch.info() });
   }
   if (p === '/api/accion' && req.method === 'POST') {
     // Solo se aceptan cambios desde este mismo PC (evita que otra página web los mande)
@@ -926,5 +1214,6 @@ server.listen(PORT, '127.0.0.1', () => {
     setInterval(detectarClienteLoL, 10000);
   }
   if (config.rivalesAuto) { setRivales({ activo: true, ok: false, mensaje: 'Leyendo la tabla del torneo…' }); rivales.pronto(8000); }
+  if (config.twitchActivo) twitch.reiniciar();
   if (config.aureaActivo && config.aureaSlug) { setOficial({ activo: true, ok: false, mensaje: 'Conectando con el torneo…' }); aurea.pollSoon(1500); }
 });

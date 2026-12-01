@@ -45,7 +45,20 @@ El carrusel muestra Posición, Brechas de LP, Avance, Seguidores, Subs y Resumen
 - **Junto al widget oficial del torneo:** duplica la fuente oficial y recórtala en OBS (Alt + arrastrar el borde) para quedarte con la cabecera y la franja de sponsors. Pon este widget al medio. **Antes, revisa en las reglas del torneo que se pueda recortar el widget oficial.**
 - **Controles:** en el panel, abre *Widget del torneo (carrusel)* para saltar a una pantalla, pausar, cambiar la duración o elegir qué pantallas se ven. Si la URL termina en `?segundos=15`, ese valor tiene prioridad sobre la duración del panel.
 - **Al iniciar el torneo:** en el panel, *Corregir datos* → **Empezar el gráfico del torneo desde ahora**.
-- **Seguidores y subs:** en el panel, caja *Comunidad*: escribe el nombre (opcional) y aprieta **+ Seguidor** o **+ Sub**. El widget lo anuncia con una animación y guarda los últimos 5 nombres. Las metas de subs (solo números) se editan en *Editar metas*; si está vacío, se muestra solo el contador.
+- **Seguidores y subs:** con Twitch conectado se suman solos (ver abajo). Para las subs de Kick o para corregir, usa la caja *Comunidad* del panel: escribe el nombre (opcional) y aprieta **+ Seguidor** o **+ Sub**. El widget lo anuncia con una animación y guarda los últimos 5 nombres. Las metas de subs (solo números) se editan en *Editar metas*; si está vacío, se muestra solo el contador.
+
+### Twitch: seguidores y subs automáticos
+
+1. Entra a [dev.twitch.tv/console/apps/create](https://dev.twitch.tv/console/apps/create) con cualquier cuenta de Twitch. La cuenta necesita la verificación en dos pasos activada.
+2. Crea la app con estos datos: nombre a elección, URL de redireccionamiento `http://localhost`, categoría **Broadcaster Suite** y tipo de cliente **Público**.
+3. Copia el **Client ID**, pégalo en el panel, en *Twitch (seguidores y subs automáticos)*, y aprieta **Guardar**.
+4. Aprieta **Conectar con Twitch**. El panel muestra un código y un link: ábrelo con la cuenta **del canal** y autoriza. La autorización queda guardada en `data/twitch.json`, solo en este PC.
+
+Qué hace:
+
+- **Seguidores:** cuenta los seguidores nuevos desde el inicio del torneo (30 nov, 17:00) con la lista oficial de Twitch y la revisa cada 10 minutos. Si alguien deja de seguir, deja de contar. Este recuento reemplaza lo que se sume con **+ Seguidor**.
+- **Subs:** suma cada sub nueva y cada sub regalada en cuanto llega. Un regalo de varias subs suma todas y muestra un solo aviso con el nombre de quien regaló. Las resubs se anuncian, pero solo suman si marcas *Contar también las resubs*. Las subs que lleguen con el overlay cerrado no se cuentan: súmalas con **+ Sub**.
+- Si se corta internet, se reconecta solo. Si Twitch pide autorizar de nuevo, el panel lo avisa en la línea *Twitch*.
 
 #### Posición y Brechas de LP
 
