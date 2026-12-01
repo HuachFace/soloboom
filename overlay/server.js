@@ -700,6 +700,32 @@ const live = (() => {
     if (alerta && !silencioso) emitirEvento(alerta.tipo, alerta.n);
   }
 
+  // ¿Quiénes de la partida juegan el torneo? Se compara el Riot ID completo (Nombre#TAG) con la lista de participantes.
+  let torneoFirma = '', torneoTs = 0;
+  async function participantesEnPartida() {
+    torneoTs = Date.now();
+    try {
+      const lista = await liveGet('/liveclientdata/playerlist');
+      const yoJ = (lista || []).find((x) => [x.riotId, x.riotIdGameName, x.summonerName].some((n) => n && norm(n) === yo));
+      const completo = (n) => String(n || '').trim().toLowerCase();
+      const porId = new Map(rivales.cuentas().map((p) => [completo(p.riotId), p]));
+      const encontrados = [];
+      for (const x of lista || []) {
+        if (x === yoJ) continue;
+        const id = x.riotId && x.riotId.includes('#') ? x.riotId : (x.riotIdGameName && x.riotIdTagLine ? `${x.riotIdGameName}#${x.riotIdTagLine}` : '');
+        const p = id ? porId.get(completo(id)) : null;
+        if (!p || p.slug === config.aureaSlug) continue;
+        encontrados.push({ uid: p.uid || null, nombre: p.nombre, aliado: !!(yoJ && x.team && x.team === yoJ.team), campeon: x.championName || '' });
+      }
+      const firma = JSON.stringify(encontrados);
+      if (firma !== torneoFirma) {
+        torneoFirma = firma;
+        if (encontrados.length) console.log(`  En la partida juegan del torneo: ${encontrados.map((e) => e.nombre).join(', ')}`);
+        rivales.enfocar(encontrados);
+      }
+    } catch {}
+  }
+
   async function tick() {
     try {
       if (!enPartida) {
@@ -713,17 +739,21 @@ const live = (() => {
         // Si la partida recién empieza no hay nada que recuperar; si ya iba avanzada, recupera sin alertas.
         procesar(evs, true, await estadoMuerte());
         console.log(`  Partida detectada (${nombre}). Leyendo kills en vivo.`);
+        torneoFirma = '';
+        await participantesEnPartida();
       } else {
         const datos = await liveGet(`/liveclientdata/eventdata?eventID=${proximoId}`);
         const nuevos = (datos.Events || []).filter((e) => e.EventID >= proximoId);
         const m = await estadoMuerte();
         if (nuevos.length) procesar(nuevos, false, m);
         else if (m.muerto !== undefined && (m.muerto !== !!state.partida.muerto || Math.abs((m.revive || 0) - (state.partida.revive || 0)) > 1500)) setPartida(m);
+        if (Date.now() - torneoTs > 60000) await participantesEnPartida(); // por si la lista de jugadores llegó tarde
       }
     } catch {
       if (enPartida) {
         enPartida = false;
         setPartida({ enCurso: false, muerto: false, revive: 0 });
+        torneoFirma = ''; rivales.enfocar([]);
         console.log('  La partida terminó o se cerró el juego.');
       }
     }
@@ -876,15 +906,50 @@ const rivales = (() => {
   const ARCHIVO = path.join(ROOT, 'torneo', 'participantes-las-high-elo.json');
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const shardDe = (uid) => [...uid.slice(0, 6)].reduce((t, c) => t + c.charCodeAt(0), 0) % 16;
-  let lista = null, tabla = '', timer = null, pausaHasta = 0;
+  let lista = null, todos = [], tabla = '', timer = null, pausaHasta = 0;
   const detalles = new Map(); // uid -> { version, lp }
+  let ultimo = null;          // última lectura del feed: { con (con puesto), ts }
+  let enfocados = [];         // participantes que están en la partida de tu jugador: [{ uid, nombre, aliado, campeon }]
+  let cola = Promise.resolve(); // las consultas a Aurea van de a una
 
   function cargarLista() {
     try {
       const j = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8'));
-      lista = (j.participantes || []).filter((p) => p.uid && p.nombre);
+      todos = (j.participantes || []).filter((p) => p.nombre);
+      lista = todos.filter((p) => p.uid); // sin id del torneo no se puede leer su puesto
       tabla = j.tabla || '';
-    } catch { lista = []; }
+    } catch { lista = []; todos = []; }
+  }
+  async function detalle(p) { // LP de un participante, solo si cambió su versión (como el overlay oficial)
+    const c = detalles.get(p.uid);
+    if (c && c.version === p.f.version) return;
+    try {
+      const d = await get(`/api/soloboom/overlays/detail/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.f.version)}`);
+      detalles.set(p.uid, { version: p.f.version, ...rangoAurea(d.rankName, d.lp) });
+    } catch (e) { if (Date.now() < pausaHasta) throw e; }
+    await espera(400);
+  }
+  function filaDe(p) {
+    const d = detalles.get(p.uid);
+    const vigente = d && d.version === p.f.version;
+    return { pos: p.pos, nombre: p.nombre.slice(0, 32), lp: vigente ? d.lp : null, rango: vigente ? d.rango : '', valor: vigente ? d.valor : null };
+  }
+  // Participantes del torneo en la partida actual: su puesto y LP comparados con tu jugador (va en state.partida.torneo)
+  async function armarEnPartida() {
+    if (!enfocados.length) return;
+    const quienes = enfocados;
+    const con = ultimo ? ultimo.con : [];
+    const yo = con.find((p) => p.slug === config.aureaSlug);
+    if (yo) await detalle(yo);
+    const filas = [];
+    for (const e of quienes) {
+      const p = e.uid && con.find((x) => x.uid === e.uid);
+      if (p) await detalle(p);
+      filas.push({ ...(p ? filaDe(p) : { pos: null, nombre: e.nombre.slice(0, 32), lp: null, rango: '', valor: null }), aliado: e.aliado, campeon: e.campeon });
+    }
+    if (quienes !== enfocados || !(state.partida || {}).enCurso) return; // la partida cambió o terminó mientras se consultaba
+    state = { ...state, partida: { ...state.partida, torneo: { yo: yo ? filaDe(yo) : null, filas, ts: Date.now() } } };
+    broadcast();
   }
   async function get(ruta) {
     const r = await fetch(BASE + ruta, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
@@ -907,44 +972,52 @@ const rivales = (() => {
       }
       const con = lista.map((p) => ({ ...p, f: feed.get(p.uid.slice(0, 6)) })).filter((p) => p.f && (p.f.place ?? p.f.groupPlace) != null);
       const yoSlug = config.aureaSlug;
+      const total = todos.length;
       if (!con.length) {
-        return setRivales({ activo: true, ok: true, mensaje: `Leyendo ${lista.length} participantes de ${tabla} · aún nadie tiene puesto oficial`, ts: Date.now() });
+        return setRivales({ activo: true, ok: true, mensaje: `Leyendo ${total} participantes de ${tabla} · aún nadie tiene puesto oficial`, ts: Date.now() });
       }
       // orden oficial: el puesto general del torneo; el puesto dentro de la tabla es el orden entre sus participantes
       con.sort((a, b) => (a.f.place ?? a.f.groupPlace) - (b.f.place ?? b.f.groupPlace));
       con.forEach((p, i) => { p.pos = i + 1; });
+      ultimo = { con, ts: Date.now() };
       const yo = con.find((p) => p.slug === yoSlug);
       const elegidos = new Map();
       for (const p of con) if (p.pos <= 6 || (yo && Math.abs(p.pos - yo.pos) <= 3)) elegidos.set(p.uid, p);
       // LP: solo de los que se muestran, y solo si cambió su versión (como el overlay oficial)
-      for (const p of elegidos.values()) {
-        const c = detalles.get(p.uid);
-        if (c && c.version === p.f.version) continue;
-        try {
-          const d = await get(`/api/soloboom/overlays/detail/${encodeURIComponent(p.uid)}/${encodeURIComponent(p.f.version)}`);
-          detalles.set(p.uid, { version: p.f.version, ...rangoAurea(d.rankName, d.lp) });
-        } catch (e) { if (Date.now() < pausaHasta) throw e; }
-        await espera(400);
-      }
-      const filas = [...elegidos.values()].sort((a, b) => a.pos - b.pos).map((p) => {
-        const d = detalles.get(p.uid);
-        const vigente = d && d.version === p.f.version;
-        return { pos: p.pos, nombre: p.nombre.slice(0, 32), lp: vigente ? d.lp : null, rango: vigente ? d.rango : '', valor: vigente ? d.valor : null };
-      });
+      for (const p of elegidos.values()) await detalle(p);
+      const filas = [...elegidos.values()].sort((a, b) => a.pos - b.pos).map(filaDe);
       const r = state.ranking || {};
-      const nuevo = { yo: yo ? yo.nombre : (r.yo || ''), total: lista.length, tabla, filas, auto: true };
+      const nuevo = { yo: yo ? yo.nombre : (r.yo || ''), total, tabla, filas, auto: true };
       if (JSON.stringify([nuevo.yo, nuevo.total, nuevo.tabla, nuevo.filas]) !== JSON.stringify([r.yo, r.total, r.tabla, r.filas]) || !r.auto) {
         state = { ...state, ranking: { ...nuevo, ts: Date.now() } };
         writeJson(STATE_FILE, state);
       }
       setRivales({ activo: true, ok: true, ts: Date.now(),
-        mensaje: `Tabla automática · ${con.length} de ${lista.length} con puesto${yo ? ` · ${yo.nombre} #${yo.pos}` : ' · tu jugador aún sin puesto'}` });
+        mensaje: `Tabla automática · ${con.length} de ${total} con puesto${yo ? ` · ${yo.nombre} #${yo.pos}` : ' · tu jugador aún sin puesto'}` });
+      await armarEnPartida();
     } catch (err) {
       setRivales({ activo: true, ok: false, mensaje: err.message || 'Error al leer la tabla', ts: Date.now() });
     }
   }
-  function loop() { clearTimeout(timer); timer = setTimeout(async () => { await ciclo(); loop(); }, 150000 + Math.random() * 15000); }
-  return { pronto(ms) { clearTimeout(timer); timer = setTimeout(async () => { await ciclo(); loop(); }, ms); } };
+  const enCola = (fn) => (cola = cola.then(fn, fn));
+  function loop() { clearTimeout(timer); timer = setTimeout(async () => { await enCola(ciclo); loop(); }, 150000 + Math.random() * 15000); }
+  function pronto(ms) { clearTimeout(timer); timer = setTimeout(async () => { await enCola(ciclo); loop(); }, ms); }
+  return {
+    pronto,
+    // Todas las cuentas de LoL de los participantes (para reconocerlos dentro de la partida)
+    cuentas() { if (!lista) cargarLista(); return todos.filter((p) => p.riotId); },
+    // Participantes en la partida actual. Con la tabla leída hace poco basta pedir su LP; si no, se lee todo de nuevo.
+    enfocar(jugadores) {
+      enfocados = jugadores;
+      if (!jugadores.length) {
+        if ((state.partida || {}).torneo) { state = { ...state, partida: { ...state.partida, torneo: null } }; broadcast(); }
+        return;
+      }
+      if (!config.rivalesAuto) return;
+      if (ultimo && Date.now() - ultimo.ts < 4 * 60000) enCola(() => armarEnPartida().catch(() => {}));
+      else pronto(500);
+    },
+  };
 })();
 
 // ---------- Twitch: seguidores y subs automáticos ----------
@@ -1214,7 +1287,7 @@ function estadoParaCliente() {
     : null;
   // Racha del día según las últimas partidas de Aurea (la más reciente primero): solo cuenta las partidas de hoy
   const todas = (oficial?.lastPlays || []).filter((p) => typeof p.win === 'boolean');
-  const jugadas = hoyAurea ? todas.slice(0, hoyAurea.wins + hoyAurea.losses) : todas;
+  const jugadas = hoyAurea ? todas.slice(0, hoyAurea.wins + hoyAurea.losses) : []; // sin el inicio del día todavía, no se cuentan partidas de ayer
   let rachaAurea = 0;
   for (const p of jugadas) {
     if (!rachaAurea) rachaAurea = p.win ? 1 : -1;

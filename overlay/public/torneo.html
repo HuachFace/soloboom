@@ -115,6 +115,14 @@
   .ta-mov { flex: none; font-size: 11px; font-weight: 800; white-space: nowrap; }
   .ta-mov.sube { color: var(--verde); } .ta-mov.baja { color: var(--rojo); }
   #sTabla[data-animacion="sin"] { transition: none; }
+  /* En esta partida: participantes del torneo que juegan con o contra tu jugador */
+  .ta-identidad.apilada { flex-direction: column; align-items: flex-start; gap: 3px; }
+  .ta-identidad.apilada .n { max-width: 100%; }
+  .ta-lado { flex: none; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; padding: 2px 6px; border-radius: 4px; }
+  .ta-lado.aliado { color: #7cc4ff; background: rgba(90,169,255,.14); }
+  .ta-lado.rival { color: var(--rojo); background: color-mix(in srgb, var(--rojo) 14%, transparent); }
+  .ta-f .dif { display: block; font-size: 10px; font-weight: 800; text-align: right; }
+  .ta-f .dif.arriba { color: var(--rojo); } .ta-f .dif.abajo { color: var(--verde); }
   @media (prefers-reduced-motion: reduce) { #sTabla, #sBrechas { transition: none; } }
 
   /* ----- Brechas de LP ----- */
@@ -441,7 +449,62 @@
   let tablaPrevia = null, movimientoTabla = null, hayBrechas = false;
   const norm = (t) => String(t || '').trim().toLowerCase();
   const conMovimiento = () => cfg.animacionPos !== 'sin' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // En esta partida: si juegan otros participantes del torneo (aliados o rivales), Posición los compara con tu jugador.
+  // Si no hay nadie del torneo en la partida, la tabla queda como siempre.
+  let partidaFirma = '';
+  function pintarEnPartida(s, ep) {
+    const t = s.ranking || {};
+    const total = Number(t.total) > 0 ? Number(t.total) : 0;
+    const yo = { ...ep.yo, yo: true };
+    // como mucho 2 participantes más (caben 3 filas): los más cercanos en la tabla a tu jugador
+    const otros = ep.filas.slice().sort((a, b) => (a.pos == null) - (b.pos == null) || Math.abs(a.pos - yo.pos) - Math.abs(b.pos - yo.pos)).slice(0, 2);
+    const filas = [yo, ...otros].sort((a, b) => (a.pos == null) - (b.pos == null) || a.pos - b.pos);
+    const titulo = ep.filas.length > 1 ? `En esta partida · ${ep.filas.length} del torneo` : 'En esta partida';
+    $('sTabla').dataset.titulo = titulo;
+    if (actual === 'sTabla') $('titulo').textContent = titulo;
+    const firma = JSON.stringify([total, filas]);
+    if (firma === partidaFirma) return true;
+    partidaFirma = firma;
+    tablaPrevia = movimientoTabla = null; // al volver a la tabla normal se dibuja de cero
+    const campo = Number.isFinite(yo.valor) ? 'valor' : 'lp';
+    $('taFilas').replaceChildren(...filas.map((r) => {
+      const fila = document.createElement('div');
+      fila.dataset.nombre = norm(r.nombre);
+      fila.className = r.yo ? 'ta-f yo' : 'ta-f';
+      fila.innerHTML = '<span class="p"><span class="pn"></span><span class="pt"></span></span><span class="ta-identidad"><span class="n"></span></span><span class="l num"><span></span><small>LP</small></span>';
+      if (r.pos != null) ponerPuesto(fila, r.pos); else fila.querySelector('.pn').textContent = '—';
+      if (r.yo && total >= r.pos) fila.querySelector('.pt').textContent = `de ${total}`;
+      fila.querySelector('.n').textContent = r.nombre;
+      if (!r.yo) {
+        const lado = document.createElement('span');
+        lado.className = 'ta-lado ' + (r.aliado ? 'aliado' : 'rival');
+        lado.textContent = (r.aliado ? 'Aliado' : 'Rival') + (r.campeon ? ' · ' + r.campeon : '');
+        fila.querySelector('.ta-identidad').classList.add('apilada');
+        fila.querySelector('.ta-identidad').append(lado);
+      }
+      fila.querySelector('.l span').textContent = Number.isFinite(r.lp) ? r.lp : '—';
+      fila.querySelector('.l small').textContent = r.rango ? `LP · ${r.rango}` : 'LP';
+      // cuánto le saca (o le falta) a tu jugador
+      if (!r.yo && Number.isFinite(r[campo]) && Number.isFinite(yo[campo]) && r[campo] !== yo[campo]) {
+        const d = r[campo] - yo[campo];
+        const dif = document.createElement('small');
+        dif.className = 'dif ' + (d > 0 ? 'arriba' : 'abajo');
+        dif.textContent = d > 0 ? `+${d} LP arriba` : `${-d} LP abajo`;
+        fila.querySelector('.l').append(dif);
+      }
+      return fila;
+    }));
+    return true;
+  }
+  function enPartidaTorneo(s) {
+    const p = s.partida || {}, ep = p.torneo;
+    return p.enCurso && ep && ep.yo && ep.yo.pos != null && (ep.filas || []).length ? ep : null;
+  }
+
   function pintarTabla(s) {
+    const ep = enPartidaTorneo(s);
+    if (ep) return pintarEnPartida(s, ep);
+    partidaFirma = '';
     const t = s.ranking || {}, filas = t.filas || [];
     const nombre = norm(t.yo);
     const i = filas.findIndex((r) => nombre && norm(r.nombre) === nombre);
