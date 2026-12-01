@@ -35,7 +35,7 @@ Con el servidor conectado, ya sea por `iniciar.bat` o en modo automático:
 1. En el panel, abre **Probar alertas** y aprieta **Kill** o **¡PENTAKILL!**. La tarjeta en OBS tiene que mostrar el evento.
 2. Con el LoL cerrado, haz doble clic en **`simular-partida.bat`**. Simula una partida completa y la tarjeta muestra cada kill en vivo.
 
-> Las fuentes abiertas comprueban cada dos horas si la versión instalada cambió y se recargan si detectan un cambio. Si usas Streamlabs Desktop, agrega las mismas URL como **Fuentes de navegador** y abre el panel en tu navegador.
+> Las fuentes abiertas comprueban cada 30 segundos (en este mismo PC, sin internet) si se instaló una versión nueva y se recargan solas si cambió. Si usas Streamlabs Desktop, agrega las mismas URL como **Fuentes de navegador** y abre el panel en tu navegador.
 
 ### Widget del torneo (opcional, va sobre el mapa)
 
@@ -110,9 +110,9 @@ Cada vez que abres `iniciar.bat` con OBS Studio y Streamlabs Desktop cerrados, e
 2. Si todavía falta `activar-automatico.bat` en tu carpeta del overlay, abre `iniciar.bat` para descargar esta versión. Después vuelve a cerrar su ventana.
 3. Haz doble clic en **`activar-automatico.bat`** desde tu carpeta habitual del overlay. Cuando confirme la activación, cierra esa ventana y abre tu aplicación de streaming.
 
-Windows inicia el overlay en segundo plano al iniciar tu sesión y lo vuelve a abrir si se cierra. Consulta la rama `estable` al arrancar y luego cada dos horas. Si encuentra una versión nueva mientras OBS Studio o Streamlabs Desktop está abierto, espera a que cierres la aplicación. Luego instala la actualización y reinicia el servidor. Al volver a abrir tu aplicación de streaming, las fuentes cargan la versión instalada.
+Windows inicia el overlay en segundo plano al iniciar tu sesión y lo vuelve a abrir si se cierra. Consulta la rama `estable` al arrancar, **al terminar cada partida** y cada dos horas. Si hay una versión nueva, la instala **entre partidas**, aunque OBS Studio o Streamlabs Desktop esté abierto: nunca con una partida en curso (desde la pantalla de carga hasta salir de ella) y solo cuando LoL lleva al menos 20 segundos sin partida. La tarjeta y el widget se apagan unos segundos mientras se reinicia el servidor y luego se recargan solos con la versión nueva.
 
-Si ya tenías el modo automático activo antes de este cambio, la tarea toma el intervalo de dos horas la próxima vez que inicies sesión en Windows después de instalar la actualización.
+Si ya tenías el modo automático activo antes de este cambio, la instalación entre partidas empieza a funcionar cuando se instale esta versión (con OBS cerrado, como antes) y después reinicies el PC una vez.
 
 La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El registro está en `data\automatico.log`.
 

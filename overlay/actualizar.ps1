@@ -12,6 +12,21 @@ function Test-SoloBoomStreamingApp {
     return [bool](Get-Process -Name 'obs64', 'obs32', 'obs', 'Streamlabs Desktop', 'Streamlabs OBS' -ErrorAction SilentlyContinue)
 }
 
+# "League of Legends.exe" solo existe mientras hay una partida (desde la pantalla de carga hasta salir de ella).
+# El cliente (lobby, selección de campeón) es otro programa y no cuenta.
+function Test-SoloBoomEnPartida {
+    return [bool](Get-Process -Name 'League of Legends' -ErrorAction SilentlyContinue)
+}
+
+# El servidor del overlay que ya escucha en el puerto (por ejemplo, después de que esta tarea se reinició sola).
+function Get-SoloBoomServidorActivo([int]$port) {
+    $con = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $con) { return $null }
+    $info = Get-CimInstance Win32_Process -Filter "ProcessId = $($con.OwningProcess)" -ErrorAction SilentlyContinue
+    if (-not $info -or $info.Name -ne 'node.exe' -or $info.CommandLine -notmatch 'server\.js') { return $null }
+    return Get-Process -Id $con.OwningProcess -ErrorAction SilentlyContinue
+}
+
 function Get-SoloBoomVersion {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $info = Invoke-RestMethod -Uri 'https://api.github.com/repos/HuachFace/soloboom/commits/estable' -Headers @{ 'User-Agent' = 'soloboom-overlay'; 'Cache-Control' = 'no-cache' } -TimeoutSec 8 -ErrorAction Stop

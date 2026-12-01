@@ -45,8 +45,11 @@
   /* opciones de apariencia (panel) */
   .w.sin-barra .timer { display: none; }
   .w.sin-puntos .puntos { display: none; }
-  .w.fondo-suave { background: linear-gradient(160deg, rgba(14,16,24,.72), rgba(26,30,42,.66)); }
-  .w.fondo-sin { background: transparent; border-color: transparent; }
+  /* Transparencia del fondo (control del panel): --alfa 1 = sólido, 0 = sin fondo.
+     El texto sigue sólido y, con fondo transparente, lleva una sombra para leerse sobre el juego. */
+  .w { --alfa: 1; background: linear-gradient(160deg, rgb(14 16 24 / var(--alfa)), rgb(26 30 42 / var(--alfa))); border-color: rgb(255 255 255 / calc(.07 * var(--alfa))); }
+  .w.transparente { text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.7); }
+  .w.transparente .su-barra, .w.transparente .ta-f, .w.transparente .br-duelo article, .w.transparente .re-c, .w.transparente .mu-lista div { background-color: rgb(10 12 18 / calc(.55 - .5 * var(--alfa))); }
 
   /* ----- Avance ----- */
   .av-top { display: flex; align-items: flex-end; justify-content: space-between; }
@@ -278,7 +281,7 @@
   const capital = (t) => t.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
   const params = new URLSearchParams(location.search);
   const durUrl = parseFloat(params.get('segundos')); // ?segundos=40 en la URL manda sobre el panel
-  let cfg = { duracion: 25, pausado: false, ocultas: [], barra: true, puntos: true, fondo: 'solido', animacionPos: 'completa', divisiones: true };
+  let cfg = { duracion: 25, pausado: false, ocultas: [], barra: true, puntos: true, fondo: 'solido', transparencia: 40, animacionPos: 'completa', divisiones: true };
   const DURms = () => (durUrl || cfg.duracion || 25) * 1000;
 
   // ---------- Escala automática al tamaño de la fuente ----------
@@ -754,8 +757,10 @@
     // configuración del panel
     $('w').classList.toggle('sin-barra', !cfg.barra);
     $('w').classList.toggle('sin-puntos', !cfg.puntos);
-    $('w').classList.remove('fondo-suave', 'fondo-sin');
-    if (cfg.fondo !== 'solido') $('w').classList.add('fondo-' + cfg.fondo);
+    // transparencia del fondo: 0 = sólido … 100 = sin fondo (las versiones anteriores usaban "fondo": sólido/suave/sin)
+    const transp = Number.isFinite(cfg.transparencia) ? cfg.transparencia : cfg.fondo === 'sin' ? 100 : cfg.fondo === 'suave' ? 30 : 0;
+    $('w').style.setProperty('--alfa', String((100 - Math.min(100, Math.max(0, transp))) / 100));
+    $('w').classList.toggle('transparente', transp >= 30);
     const ocultas = cfg.ocultas || [];
     activas = [...(hayTabla ? ['sTabla'] : []), ...(hayBrechas ? ['sBrechas'] : []), 'sAvance', ...(haySeg ? ['sSeg'] : []), ...(haySubs ? ['sSubs'] : []), ...(hayMuro ? ['sMuro'] : []), ...(hayResumen ? ['sResumen'] : [])]
       .filter((id) => !ocultas.includes(id));

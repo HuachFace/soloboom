@@ -138,7 +138,8 @@ const DEFAULT_STATE = {
     ocultas: [],         // pantallas apagadas del carrusel
     barra: true,         // barra de tiempo abajo
     puntos: true,        // puntitos arriba a la derecha
-    fondo: 'solido',     // 'solido' | 'suave' | 'sin'
+    fondo: 'solido',     // antiguo: 'solido' | 'suave' | 'sin' (ahora manda "transparencia")
+    transparencia: 40,   // transparencia del fondo del widget, en %: 0 = sólido, 100 = sin fondo
     animacionPos: 'completa',
     divisiones: true,
   },
@@ -288,6 +289,11 @@ function applyAction(a) {
       s.lpHoy = 0; s.victoriasHoy = 0; s.derrotasHoy = 0; s.racha = 0; s.ultimoCambio = null;
       break;
     }
+    case 'tarjetaTransparencia': { // { valor } — transparencia del fondo de la tarjeta de LP, en % (0 = sólido)
+      s.tarjetaTransparencia = clampInt(a.valor, 0, 100, s.tarjetaTransparencia || 0);
+      commit(s, { undoable: false });
+      return { ok: true };
+    }
     case 'escala': { // tamaño de la tarjeta de LP (control deslizante del panel)
       s.escala = Math.min(2, Math.max(0.5, Number(a.valor) || 1));
       commit(s, { undoable: false });
@@ -326,6 +332,7 @@ function applyAction(a) {
       if (a.barra !== undefined) w.barra = !!a.barra;
       if (a.puntos !== undefined) w.puntos = !!a.puntos;
       if (['solido', 'suave', 'sin'].includes(a.fondo)) w.fondo = a.fondo;
+      if (a.transparencia !== undefined) w.transparencia = clampInt(a.transparencia, 0, 100, w.transparencia ?? 40);
       if (['completa', 'suave', 'sin'].includes(a.animacionPos)) w.animacionPos = a.animacionPos;
       if (typeof a.divisiones === 'boolean') w.divisiones = a.divisiones;
       s.widget = w;

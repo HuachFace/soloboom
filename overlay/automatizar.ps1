@@ -37,17 +37,34 @@ $server = $null
 $pending = ''
 $nextCheck = [DateTime]::MinValue
 $port = Get-SoloBoomPort
+# Las actualizaciones se instalan entre partidas (aunque OBS esté abierto): nunca con una partida en curso,
+# y solo cuando LoL lleva al menos 20 segundos sin partida. Al terminar cada partida se revisa GitHub.
+$enPartidaAntes = Test-SoloBoomEnPartida
+$libreDesde = if ($enPartidaAntes) { $null } else { [DateTime]::UtcNow }
 while ($true) {
     if ($server -and $server.HasExited) {
         Write-SoloBoomLog ("El servidor se cerro con codigo {0}." -f $server.ExitCode)
         $server.Dispose()
         $server = $null
     }
-    # Si otra instancia ya sirve este puerto, espera a que se cierre.
-    if (-not $server -and -not (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
-        $server = Start-SoloBoomServer
-        Write-SoloBoomLog 'Servidor iniciado.'
+    if (-not $server) {
+        # Si el servidor del overlay ya está corriendo (esta tarea se reinició sola), lo sigue usando.
+        $existente = Get-SoloBoomServidorActivo $port
+        if ($existente) {
+            $server = $existente
+            Write-SoloBoomLog 'Servidor existente retomado.'
+        } elseif (-not (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
+            $server = Start-SoloBoomServer
+            Write-SoloBoomLog 'Servidor iniciado.'
+        }
     }
+    $enPartida = Test-SoloBoomEnPartida
+    if ($enPartidaAntes -and -not $enPartida) {
+        Write-SoloBoomLog 'Termino una partida: revisando actualizaciones.'
+        $nextCheck = [DateTime]::UtcNow
+    }
+    if ($enPartida) { $libreDesde = $null } elseif (-not $libreDesde) { $libreDesde = [DateTime]::UtcNow }
+    $enPartidaAntes = $enPartida
     if ([DateTime]::UtcNow -ge $nextCheck) {
         $nextCheck = [DateTime]::UtcNow.AddHours(2)
         try {
@@ -58,23 +75,32 @@ while ($true) {
             Write-SoloBoomLog "No se pudo consultar GitHub: $($_.Exception.Message)"
         }
     }
-    if ($pending -and $server -and -not (Test-SoloBoomStreamingApp)) {
+    $entrePartidas = -not $enPartida -and $libreDesde -and ([DateTime]::UtcNow - $libreDesde).TotalSeconds -ge 20
+    if ($pending -and $server -and $entrePartidas) {
         $update = $null
         try {
             $update = Get-SoloBoomUpdate $pending
-            if (-not (Test-SoloBoomStreamingApp)) {
+            if (-not (Test-SoloBoomEnPartida)) {
+                $scriptAntes = (Get-FileHash -LiteralPath $PSCommandPath).Hash
                 if (-not $server.HasExited) {
                     Stop-Process -InputObject $server -ErrorAction Stop
                     if (-not $server.WaitForExit(5000)) { throw 'El servidor no se cerro a tiempo.' }
                 }
                 $server.Dispose()
                 $server = $null
-                if (-not (Test-SoloBoomStreamingApp)) {
+                try {
                     Install-SoloBoomUpdate $update
-                    Write-SoloBoomLog "Version instalada: $pending."
+                    Write-SoloBoomLog "Version instalada entre partidas: $pending."
                     $pending = ''
+                } finally {
+                    $server = Start-SoloBoomServer
                 }
-                $server = Start-SoloBoomServer
+                # Si la actualización cambió este mismo script, termina: Windows lo vuelve a abrir en menos de
+                # un minuto con la versión nueva y retoma el servidor que acaba de arrancar.
+                if ((Get-FileHash -LiteralPath $PSCommandPath).Hash -ne $scriptAntes) {
+                    Write-SoloBoomLog 'La tarea se reinicia para usar la version nueva.'
+                    exit 0
+                }
             }
         } catch {
             Write-SoloBoomLog "No se pudo actualizar: $($_.Exception.Message)"

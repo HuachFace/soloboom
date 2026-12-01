@@ -47,13 +47,13 @@ WIDGET DEL TORNEO (opcional)
 
 MODO AUTOMÁTICO (opcional)
 - Con mi aplicación de streaming y el servidor cerrados, ejecuto "activar-automatico.bat" una vez en mi carpeta del overlay. Si el archivo todavía no aparece, abro "iniciar.bat" para bajar la actualización y luego cierro su ventana antes de activar el modo automático.
-- Windows abrirá el overlay al iniciar mi sesión y consultará la rama estable cada dos horas. Si OBS Studio o Streamlabs Desktop está abierto, la instalación espera a que lo cierre.
+- Windows abrirá el overlay al iniciar mi sesión y consultará la rama estable al terminar cada partida y cada dos horas. La instalación se hace entre partidas (nunca con una partida en curso), aunque OBS Studio o Streamlabs Desktop esté abierto: la tarjeta y el widget se apagan unos segundos y se recargan solos.
 
 COSAS IMPORTANTES
 - No me pidas que te pegue mi clave de Riot en el chat: se pega directo en el panel.
 - No me pidas que comparta el archivo data\config.json.
 - Cada día antes de transmitir: comprobar que el panel diga "Servidor conectado", y, si venció, pegar una clave nueva de Riot (los contadores de Hoy se reinician solos a las 6:00; sin clave de Riot se usan los datos de Aurea). En modo manual, abrir primero iniciar.bat.
-- Las fuentes abiertas comprueban cada dos horas si hay una versión nueva y se recargan si cambió. Al volver a abrir la aplicación de streaming, cargan la versión instalada.
+- Las fuentes abiertas comprueban cada 30 segundos (en este mismo PC) si se instaló una versión nueva y se recargan solas si cambió.
 - Si algo falla, pídeme una foto o el texto exacto de la ventana negra de iniciar.bat o del panel, y ayúdame a partir de eso.
 
 Empecemos por el paso 1.

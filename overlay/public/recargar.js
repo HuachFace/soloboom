@@ -19,5 +19,6 @@
     }
   }
 
-  setInterval(comprobarVersion, 2 * 60 * 60 * 1000);
+  // Consulta a este mismo PC (sin internet). Solo recarga cuando se instaló una versión nueva entre partidas.
+  setInterval(comprobarVersion, 30 * 1000);
 })();
