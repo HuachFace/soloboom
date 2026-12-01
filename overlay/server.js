@@ -1182,7 +1182,7 @@ const memes = (() => {
     // Al morir (canje de muerte, sorteo o teamfight) algunos sonidos parten más adelante; "Sonido ya" y las pruebas, completos
     const alMorir = extra.tipo === 'muerte' || extra.tipo === 'auto' || extra.tipo === 'teamfight' || extra.comoMuerte;
     const ef = { n: ultimoN, id: s.id, nombre: s.nombre, archivo: lista[Math.floor(Math.random() * lista.length)], visual: s.visual || '',
-      volumen: Number.isFinite(s.volumen) ? s.volumen : 1, maxSeg: s.maxSeg || 6, desde: alMorir ? inicioMuerte(s) : 0, ...extra };
+      volumen: Number.isFinite(s.volumen) ? s.volumen : 1, maxSeg: s.maxSeg || 6, desde: alMorir ? inicioMuerte(s) : 0, inicio: inicioMuerte(s), ...extra };
     delete ef.comoMuerte;
     state = { ...state, memes: { ...state.memes, efectos: [...(state.memes.efectos || []), ef].slice(-6) } };
     broadcast();

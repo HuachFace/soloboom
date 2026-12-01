@@ -21,12 +21,15 @@
   @keyframes barraInAbajo { 0% { transform: translateY(100%); } 8% { transform: translateY(0); } 90% { transform: translateY(0); } 100% { transform: translateY(100%); } }
   .bay .destello { position: absolute; inset: 0; background: #fff; opacity: 0; animation: destello 1.2s ease-out .45s forwards; }
   @keyframes destello { 0% { opacity: 0; } 8% { opacity: .95; } 100% { opacity: 0; } }
-  .bay .credito { position: absolute; z-index: 3; left: 0; right: 0; bottom: 30px; text-align: center; color: #fff; opacity: 0; animation: credito var(--dur, 7s) ease forwards; }
+  .bay .credito { position: absolute; z-index: 3; left: 0; right: 0; bottom: 30px; text-align: center; color: #fff; opacity: 0;
+    /* entra en el "done" del coro (--entra, lo calcula el script) y se va al final */
+    animation: creditoIn .66s ease var(--entra, 2.1s) forwards, creditoOut calc(var(--dur, 7s) * .12) ease calc(var(--dur, 7s) * .88) forwards; }
   .bay .credito .dir { font: italic 500 54px 'Cinzel', 'Times New Roman', serif; letter-spacing: 2px; }
   .bay .credito .prod { font: 600 22px 'Inter', sans-serif; color: #c9ccd6; margin-top: 2px; letter-spacing: .08em; text-transform: uppercase; }
-  @keyframes credito { 0%, 30% { opacity: 0; } 40% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes creditoIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes creditoOut { from { opacity: 1; } to { opacity: 0; } }
   .bay.falsa .credito .dir { font-size: 20px; color: #8a8f9c; letter-spacing: 0; }
-  .bay.falsa .credito { animation-name: creditoFalso; }
+  .bay.falsa .credito { animation: creditoFalso var(--dur, 7s) ease forwards; }
   @keyframes creditoFalso { 0%, 34% { opacity: 0; } 42% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
   .bay .tension { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255, 140, 40, 0) 30%, rgba(255, 120, 20, .22)); opacity: 0; animation: tension 1.3s ease-in forwards; }
   @keyframes tension { 0% { opacity: 0; } 90% { opacity: 1; } 100% { opacity: 0; } }
@@ -125,7 +128,12 @@ function visual(ef, msAudio = 0) {
   if (!d) return { ms: 0, quitar() {} };
   let ms = DURACION[v] || 4000;
   // Michael Bay dura lo mismo que su audio: completo (~11 s) o desde el coro (~6 s)
-  if (v === 'michaelbay' && msAudio > 0) { ms = Math.max(6000, msAudio + 300); d.style.setProperty('--dur', ms + 'ms'); }
+  if (v === 'michaelbay' && msAudio > 0) {
+    ms = Math.max(6000, msAudio + 300); d.style.setProperty('--dur', ms + 'ms');
+    // el texto entra en el "done" del coro: ~2 s después de donde empieza el coro, venga completo o desde el coro
+    const entra = Math.max(0, (ef.inicio ?? 0) - (ef.desde || 0)) + 1.98;
+    d.style.setProperty('--entra', entra.toFixed(2) + 's');
+  }
   capa.appendChild(d);
   const quitar = () => { d.remove(); capa.classList.remove('temblor', 'tiembla-chico'); };
   setTimeout(quitar, ms + 200);
