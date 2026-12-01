@@ -306,7 +306,8 @@
     const rango = s.rangoVisible || s; // mismo rango que la tarjeta: Aurea si LoL está cerrado en este PC
     const h = (s.historial || []).filter((p) => typeof p.valor === 'number');
     const primera = h[1];
-    if (h[0]?.tipo === 'inicio' && ['victoria', 'derrota'].includes(primera?.tipo) && Number.isFinite(primera.delta)) {
+    // (si el rango inicial del torneo se fijó a mano en el panel, se respeta tal cual)
+    if (h[0]?.tipo === 'inicio' && !h[0].fijado && ['victoria', 'derrota'].includes(primera?.tipo) && Number.isFinite(primera.delta)) {
       // El primer resultado medido fija el punto de partida, incluso si hubo un rango provisional.
       const valor = primera.valor - primera.delta;
       if (valor >= 0 && valor !== h[0].valor) h[0] = { ...h[0], valor, rango: nombreDeValor(valor) };

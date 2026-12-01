@@ -65,17 +65,16 @@ function rangoDeValor(v) {
   return { tier: TIERS[t], division: DIVISIONS[d], lp: v - t * 400 - d * 100 };
 }
 
-// Avance sin la API de Riot: arma el historial del torneo con Aurea (rango, LP y partidas jugadas).
+// Avance: arma el historial del torneo con Aurea (rango, LP y partidas jugadas), tenga o no la API de Riot.
 // - Historial vacío: el punto de partida es el rango actual menos el LP de la sesión de Aurea, y el actual va al lado.
-// - Después: cada vez que Aurea suma partidas, agrega un punto con el rango nuevo.
-// Con Riot conectado no hace nada (Riot anota cada partida con más detalle).
+// - Después: cada vez que Aurea suma partidas, agrega un punto con el rango nuevo y avisa a la tarjeta
+//   (victoria/derrota o ascenso/descenso).
 function historialDesdeAurea(s, o) {
   if (!Number.isInteger(o.wins) || !Number.isInteger(o.losses)) return;
   const r = rangoAurea(o.rankName, o.lp);
   if (!r.tier) return;
   const previo = s.aureaPartidas || null; // { wins, losses } de la lectura anterior de Aurea
   s.aureaPartidas = { wins: o.wins, losses: o.losses };
-  if (config.auto && state.riot && state.riot.ok) return;
   const ahora = Date.now();
   const punto = (tipo, valor, delta, rango) => ({ ts: ahora, tipo, valor, tier: rango.tier, division: rango.division, lp: rango.lp, delta, campeon: '', fuente: 'aurea' });
   let h = Array.isArray(s.historial) ? [...s.historial] : [];
@@ -93,6 +92,10 @@ function historialDesdeAurea(s, o) {
     // una partida: el resultado sale de Aurea; varias juntas: un solo punto según si subió o bajó
     const gano = nuevas === 1 ? o.wins > previo.wins : delta >= 0;
     h.push(punto(gano ? 'victoria' : 'derrota', r.valor, delta, r));
+    // animación de la tarjeta: victoria/derrota con los LP, o ascenso/descenso si cambió de división
+    const antes = ladderValue(ultimo.tier, ultimo.division, 0), despues = ladderValue(r.tier, r.division, 0);
+    const tipo = despues > antes ? 'ascenso' : despues < antes ? 'descenso' : gano ? 'victoria' : 'derrota';
+    s.ultimoCambio = { tipo, lp: Math.abs(delta), ts: ahora, fuente: 'aurea' };
   } else return;
   s.historial = h.slice(-600);
 }
@@ -374,6 +377,14 @@ function applyAction(a) {
       s.ranking = t;
       break;
     }
+    case 'inicioTorneo': { // { tier, division, lp } — rango con que empezó el torneo: primer punto del gráfico de Avance
+      if (!TIERS.includes(a.tier)) return { error: 'Liga no válida' };
+      const division = hasDivisions(a.tier) ? (DIVISIONS.includes(a.division) ? a.division : 'IV') : '';
+      const lp = clampInt(a.lp, 0, 3000, 0);
+      const resto = (Array.isArray(s.historial) ? s.historial : []).filter((p, i) => !(i === 0 && p.tipo === 'inicio'));
+      s.historial = [{ ts: resto.length ? resto[0].ts - 1 : now, tipo: 'inicio', valor: ladderValue(a.tier, division, lp), tier: a.tier, division, lp, delta: 0, campeon: '', fijado: true }, ...resto];
+      break;
+    }
     case 'reiniciarHistorial': { // empieza el gráfico del torneo desde el rango actual
       s.historial = [];
       anotar(s, 'inicio', 0);
@@ -559,6 +570,9 @@ const riot = (() => {
           const bajo = ladderValue(nuevo.tier, nuevo.division, 0) < ladderValue(snap.tier, snap.division, 0);
           if (subio) s.ultimoCambio = { tipo: 'ascenso', lp: Math.abs(delta), ts: ahora };
           if (bajo) s.ultimoCambio = { tipo: 'descenso', lp: Math.abs(delta), ts: ahora };
+          // Con Aurea conectado, el historial (gráfico de Avance) y la animación de victoria/derrota salen de Aurea:
+          // Riot solo actualiza sus contadores locales, que quedan de respaldo.
+          if (aureaManda()) { s.historial = state.historial; s.ultimoCambio = state.ultimoCambio; }
           snap = nuevo;
           commit(s);
         }
@@ -1153,11 +1167,10 @@ function estadoParaCliente() {
   const sesionAurea = sesion && [sesion.wins, sesion.losses].every((n) => Number.isInteger(n) && n >= 0) && Number.isFinite(sesion.lp)
     ? { wins: sesion.wins, losses: sesion.losses, lp: sesion.lp }
     : null;
-  // Los datos locales (rango, LP de hoy, V/D, racha) solo se llenan con la API de Riot: se usan cuando Riot
-  // está conectado y LoL está abierto en este PC. En cualquier otro caso manda Aurea.
-  const riotOk = !!(config.auto && state.riot && state.riot.ok);
-  const usarLocal = riotOk && (clienteLoLAbierto || live.disponible());
-  const rango = !usarLocal && oficial ? rangoAurea(oficial.rankName, oficial.lp) : null;
+  // Aurea manda en rango, división, LP y V/D de hoy, racha y avance: son los datos oficiales y se recuperan solos
+  // si algo se cierra o se reinicia. Los datos del juego (kills, K/D/A, muerte y revive) siguen siendo locales.
+  // Los contadores locales de Riot solo se muestran si Aurea no tiene datos.
+  const rango = oficial ? rangoAurea(oficial.rankName, oficial.lp) : null;
   const rangoVisible = rango?.tier ? { tier: rango.tier, division: rango.division, lp: rango.lp, sinRango: false } : null;
   // Hoy según Aurea: lo jugado desde el inicio del día del stream (se reinicia solo a las 6:00)
   const d = state.aureaDia, u = state.aureaUltimo;
@@ -1173,8 +1186,13 @@ function estadoParaCliente() {
     else break;
   }
   return { ...state, sesionAurea, hoyAurea, rangoVisible,
-    hoyVisible: usarLocal ? null : hoyAurea,
-    rachaVisible: usarLocal || !jugadas.length ? null : rachaAurea };
+    hoyVisible: hoyAurea,
+    rachaVisible: jugadas.length ? rachaAurea : null };
+}
+
+// ¿Aurea está entregando datos de este jugador? (entonces manda en todo menos lo de la partida en vivo)
+function aureaManda() {
+  return !!(config.aureaActivo && state.oficial && state.oficial.activo && state.oficial.ok && state.oficial.slug === config.aureaSlug);
 }
 
 // Día del stream: cambia a las 6:00 (hora de este PC), así un stream que pasa la medianoche sigue siendo el mismo día
@@ -1203,6 +1221,7 @@ function diaDesdeAurea(s, o) {
 }
 
 // Los contadores locales del día (LP, V/D y racha de Riot) también se reinician solos al empezar el día
+// Solo "Hoy" vuelve a 0: las subs, los seguidores y el gráfico de Avance son del torneo completo y se van sumando.
 function revisarDia() {
   const hoy = diaStream();
   if (state.diaLocal === hoy) return;

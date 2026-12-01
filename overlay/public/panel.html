@@ -327,6 +327,15 @@
       <div style="display:flex;align-items:flex-end"><button id="btnGuardar" style="width:100%">Guardar cambios</button></div>
     </div>
     <div class="sep"></div>
+    <label>Rango al empezar el torneo (primer punto del gráfico de Avance)</label>
+    <div class="grid4">
+      <div style="grid-column: span 2"><select id="iTier"></select></div>
+      <div><select id="iDiv"><option>IV</option><option>III</option><option>II</option><option>I</option></select></div>
+      <div><input id="iLp" type="number" min="0" placeholder="LP"></div>
+    </div>
+    <button id="btnInicio" style="width:100%;margin-top:6px">Fijar rango inicial del torneo</button>
+    <div class="hint" id="iActual">El gráfico es de todo el torneo y no se reinicia por día. Úsalo si el punto de partida no es el rango con que empezó el 30 de noviembre.</div>
+    <div class="sep"></div>
     <button id="btnHistorial" style="width:100%">Empezar el gráfico del torneo desde ahora</button>
     <div class="hint">Úsalo una vez al inicio del torneo (después de las pruebas): el gráfico y el resumen parten desde el rango actual.</div>
     <div class="hint">Con la conexión a Riot activa, el rango y el LP se corrigen solos en la próxima partida. <b>En clasificación</b> (antes de la 5ª partida) Riot no entrega el rango provisional: si lo pones aquí (ej. Bronce I), se mantiene hasta que Riot dé el oficial.</div>
@@ -342,7 +351,8 @@
   };
   let estado = null;
 
-  TIERS.forEach(t => { const o = document.createElement('option'); o.textContent = t; $('fTier').appendChild(o); });
+  TIERS.forEach(t => { const o = document.createElement('option'); o.textContent = t; $('fTier').appendChild(o); $('iTier').appendChild(o.cloneNode(true)); });
+  $('iTier').onchange = () => { $('iDiv').disabled = TIERS.indexOf($('iTier').value) > TIERS.indexOf('DIAMANTE'); };
   ['lpWin','lpLose'].forEach(id => { const v = store.get('soloboom-' + id); if (v) $(id).value = v; });
 
   function aviso(t) { $('msg').textContent = t; clearTimeout(aviso.t); aviso.t = setTimeout(() => $('msg').textContent = '', 4000); }
@@ -483,6 +493,11 @@
       .map(([n, ...t]) => ({ n: parseInt(n, 10), texto: t.join('|').trim() }));
     const paso = Math.max(0, parseInt($('subPaso').value, 10) || 0);
     if (await enviarSubs({ metas, paso })) aviso('Metas guardadas.');
+  };
+  $('btnInicio').onclick = async () => {
+    const t = $('iTier').value, d = $('iDiv').disabled ? '' : $('iDiv').value, lp = Math.max(0, parseInt($('iLp').value, 10) || 0);
+    if (!confirm(`¿El torneo empezó en ${t}${d ? ' ' + d : ''} ${lp} LP? El gráfico de Avance partirá desde ese rango (las partidas ya anotadas se conservan).`)) return;
+    if (await accion({ tipo: 'inicioTorneo', tier: t, division: d, lp })) aviso('Rango inicial del torneo guardado.');
   };
   $('btnHistorial').onclick = async () => {
     if (!confirm('¿Empezar el gráfico del torneo desde el rango actual? Se borra el historial anterior.')) return;
@@ -764,6 +779,12 @@
     }
     $('tLive').textContent = p.enCurso ? `En partida: ${p.kills}/${p.muertes}/${p.asistencias} · kills en vivo activas` : 'Kills en vivo: esperando una partida';
 
+    // punto de partida del gráfico de Avance
+    const ini = (s.historial || [])[0];
+    if (ini && ini.tipo === 'inicio' && ![$('iTier'), $('iDiv'), $('iLp')].includes(document.activeElement)) {
+      $('iTier').value = ini.tier; $('iDiv').value = ini.division || 'IV'; $('iLp').value = ini.lp ?? 0; $('iTier').onchange();
+      $('iActual').textContent = `El gráfico parte en ${ini.tier}${ini.division ? ' ' + ini.division : ''} ${ini.lp ?? 0} LP${ini.fijado ? ' (fijado a mano)' : ini.fuente === 'aurea' ? ' (calculado con la sesión de Aurea)' : ''}. Es de todo el torneo y no se reinicia por día.`;
+    }
     if (document.activeElement !== $('tarTransp')) { $('tarTransp').value = s.tarjetaTransparencia || 0; $('tarTranspTxt').textContent = (s.tarjetaTransparencia || 0) + '%'; }
     if (document.activeElement !== $('escala')) { $('escala').value = s.escala || 1; $('escalaTxt').textContent = Math.round((s.escala || 1) * 100) + '%'; }
     if (!$('corregir').contains(document.activeElement)) {

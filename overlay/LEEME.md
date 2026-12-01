@@ -120,7 +120,11 @@ La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El regi
 
 1. Si usas el modo automático, comprueba en el panel que diga **Servidor conectado**. En modo manual, abre **`iniciar.bat`** y déjalo abierto todo el stream.
 2. No hace falta reiniciar nada: el LP de **Hoy**, las V/D y la racha vuelven a 0 solos cada día a las 6:00, así un stream que pasa la medianoche cuenta como un solo día. **☀ Nuevo día** sigue sirviendo para reiniciarlos a mano.
-3. Si la clave de Riot venció, pega una nueva. Mientras no haya clave, la tarjeta y el widget usan los datos de Aurea (rango, LP, V/D de hoy, racha y avance), aunque LoL esté abierto.
+3. Si la clave de Riot venció, pega una nueva (es opcional: solo sirve de respaldo).
+
+**De dónde sale cada dato:** rango, división y barra, LP y V/D de hoy, racha, el gráfico de Avance y la animación de victoria o derrota salen **siempre de Aurea**, así se ponen al día solos aunque algo se cierre o se reinicie. Aurea se consulta cada 2 minutos, así que la animación de victoria o derrota puede llegar hasta 2 minutos después de la partida. Lo de la partida en vivo sale del juego, al instante: alertas de kill, doble, triple, quadra, penta y primera sangre, K/D/A, y la muerte con la cuenta regresiva del revive. Si Aurea no responde, se usan los datos de Riot de este PC.
+
+**Histórico vs. diario:** solo **Hoy** (LP y V/D del día) vuelve a 0 cada día a las 6:00. El gráfico de Avance, las subs y los seguidores son de todo el torneo y se van sumando. Si el gráfico no parte en el rango con que empezó el torneo, fíjalo en *Corregir datos* → **Rango al empezar el torneo**.
 
 ## Cómo se actualiza todo
 
