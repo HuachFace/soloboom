@@ -103,6 +103,7 @@ Memes que suenan en el stream: cuando muere, cuando alguien los canjea con punto
   El precio, el nombre y la imagen se pueden cambiar en Twitch. Las de muerte se pausan solas cuando hay 5 canjes en fila, y **Vaciar fila** devuelve los puntos.
 - **Prioridad:** lo canjeado siempre manda. Si suena un meme al azar y llega uno canjeado, el del azar se corta y suena el canjeado.
 - **Sin canjes:** en cada muerte hay un 10 % de probabilidad de que suene un meme al azar. En una teamfight perdida (él y 2 aliados muertos a la vez) a veces sale **Directed by Michael Bay**, y otras su versión falsa con un pedo. Los porcentajes, el volumen y cuánto sale cada sonido se cambian en el panel.
+- **Directed by Michael Bay:** también se puede canjear. Con **Sonido ya** suena completo (11 s); cuando suena al morir (canjeado para la muerte, el 10 % o la teamfight) parte en el coro "What I've done…". Ese segundo se ajusta en el panel con **Probar al morir**. Ojo: es una canción de Linkin Park y Twitch puede silenciar esos tramos en los VODs y clips.
 - **Kick:** no tiene puntos de canal; usa **Canje a mano** en el panel.
 - **Ver los efectos:** en el panel, toca cualquier sonido para escucharlo. En el navegador, `http://localhost:3000/memes?demo=wasted` muestra un efecto sin sonido (también `youdied`, `fatality`, `gato`, `michaelbay`, `falsa` y `patrocinio`).
 - **Agregar un sonido:** suma una línea en `memes.json` con el link de myinstants; el overlay lo baja solo a `data/memes` al arrancar.

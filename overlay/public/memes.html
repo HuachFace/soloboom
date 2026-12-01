@@ -82,7 +82,7 @@
   @keyframes risa { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-10px) rotate(4deg); } }
 
   /* ---- Directed by Michael Bay (y su versión falsa) ---- */
-  .bay .barra { position: absolute; z-index: 2; left: 0; right: 0; height: 130px; background: #000; animation: barraIn 7s ease forwards; }
+  .bay .barra { position: absolute; z-index: 2; left: 0; right: 0; height: 130px; background: #000; animation: barraIn var(--dur, 7s) ease forwards; }
   .bay .barra.arriba { top: 0; transform: translateY(-100%); }
   .bay .barra.abajo { bottom: 0; transform: translateY(100%); animation-name: barraInAbajo; }
   @keyframes barraIn { 0% { transform: translateY(-100%); } 8% { transform: translateY(0); } 90% { transform: translateY(0); } 100% { transform: translateY(-100%); } }
@@ -95,7 +95,7 @@
   @keyframes bola { 0% { opacity: 0; transform: scale(.1); } 10% { opacity: 1; } 60% { opacity: .9; } 100% { opacity: 0; transform: scale(1.6); } }
   .bay .humo { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(60,55,50,.75), rgba(40,36,32,.4) 55%, transparent 70%); animation: humo 4.5s ease-out forwards; }
   @keyframes humo { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: .9; } 100% { opacity: 0; transform: scale(1.8) translateY(-80px); } }
-  .bay .credito { position: absolute; z-index: 3; left: 0; right: 0; bottom: 30px; text-align: center; color: #fff; opacity: 0; animation: credito 7s ease forwards; }
+  .bay .credito { position: absolute; z-index: 3; left: 0; right: 0; bottom: 30px; text-align: center; color: #fff; opacity: 0; animation: credito var(--dur, 7s) ease forwards; }
   .bay .credito .dir { font: italic 500 54px 'Cinzel', 'Times New Roman', serif; letter-spacing: 2px; }
   .bay .credito .prod { font: 600 22px 'Inter', sans-serif; color: #c9ccd6; margin-top: 2px; letter-spacing: .08em; text-transform: uppercase; }
   @keyframes credito { 0%, 30% { opacity: 0; } 40% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
@@ -165,12 +165,13 @@ async function sonar(ef, retraso = 0) {
     const g = c.createGain();
     const vol = ganancia * volGeneral * (ef.volumen ?? 1);
     const t0 = c.currentTime + retraso / 1000;
-    const dur = Math.min(buf.duration, ef.maxSeg || 6);
+    const desde = Math.max(0, Math.min(ef.desde || 0, buf.duration - .5)); // al morir algunos parten más adelante (Michael Bay en el coro)
+    const dur = Math.min(buf.duration - desde, ef.maxSeg || 6);
     g.gain.setValueAtTime(vol, t0);
-    if (dur < buf.duration) { g.gain.setValueAtTime(vol, t0 + dur - .4); g.gain.linearRampToValueAtTime(0, t0 + dur); }
+    if (dur < buf.duration - desde) { g.gain.setValueAtTime(vol, t0 + dur - .4); g.gain.linearRampToValueAtTime(0, t0 + dur); }
     const src = c.createBufferSource(); src.buffer = buf;
     src.connect(g); g.connect(limitador);
-    src.start(t0); src.stop(t0 + dur + .05);
+    src.start(t0, desde); src.stop(t0 + dur + .05);
     // parar(): corte rápido con fundido (cuando llega un sonido canjeado)
     const parar = () => { try { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .15); src.stop(t + .2); } catch {} };
     return { ms: dur * 1000 + retraso, parar };
@@ -186,7 +187,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let gatoImg = null; // si se pone una foto en public/memes/gato.png (o data), se usa; si no, emojis
 fetch('/memes/gato.png', { method: 'HEAD' }).then((r) => { if (r.ok) gatoImg = '/memes/gato.png'; }).catch(() => {});
 
-function visual(ef) {
+function visual(ef, msAudio = 0) {
   const v = ef.visual;
   let d;
   if (v === 'wasted') d = el('wasted', '<span>wasted</span>');
@@ -213,8 +214,10 @@ function visual(ef) {
     }
   }
   if (!d) return { ms: 0, quitar() {} };
+  let ms = DURACION[v] || 4000;
+  // Michael Bay dura lo mismo que su audio: completo (~11 s) o desde el coro (~6 s)
+  if (v === 'michaelbay' && msAudio > 0) { ms = Math.max(6000, msAudio + 300); d.style.setProperty('--dur', ms + 'ms'); }
   capa.appendChild(d);
-  const ms = DURACION[v] || 4000;
   const quitar = () => { d.remove(); capa.classList.remove('temblor', 'tiembla-chico'); };
   setTimeout(quitar, ms + 200);
   return { ms, quitar };
@@ -254,8 +257,12 @@ async function reproducir(ef) {
   const yo = { ef, nivel: nivel(ef), parar() {}, quitar() {}, timer: 0, cortado: false };
   actual = yo;
   const retraso = ef.visual === 'falsa' ? 1300 : 0; // la versión falsa: primero la tensión, después el pedo
+  const carga = await cargar(ef.archivo).catch(() => null); // primero el audio, para saber cuánto dura
+  if (actual !== yo) return; // lo cortaron mientras cargaba
+  const desde = carga ? Math.max(0, Math.min(ef.desde || 0, carga.buf.duration - .5)) : 0;
+  const msAudio = carga ? Math.min(carga.buf.duration - desde, ef.maxSeg || 6) * 1000 : 0;
   firma(ef);
-  const v = visual(ef);
+  const v = visual(ef, msAudio);
   yo.quitar = v.quitar;
   const a = await sonar(ef, retraso);
   if (actual !== yo) { a.parar(); return; } // lo cortaron mientras cargaba el audio

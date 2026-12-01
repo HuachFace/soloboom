@@ -335,6 +335,13 @@
     <div class="rango-fila"><label for="mFalsa" style="margin:0">… y de esas, la versión falsa (pedo)</label><b id="mFalsaTxt">30%</b></div>
     <input id="mFalsa" type="range" min="0" max="100" step="1" style="width:100%;padding:0;accent-color:var(--amarillo)">
     <div class="hint">La teamfight cuenta cuando él y al menos 2 aliados están muertos a la vez. Sale como mucho una vez por partida.</div>
+    <div class="rango-fila" style="margin-top:8px"><label for="mBayIni" style="margin:0">Michael Bay al morir parte en el segundo</label>
+      <input id="mBayIni" type="number" min="0" max="11" step="0.1" style="padding:4px;text-align:center"></div>
+    <div class="fila" style="margin-top:6px">
+      <button id="mBayIniGuardar">Guardar segundo</button>
+      <button id="mBayMuerte">Probar al morir</button>
+    </div>
+    <div class="hint">Al morir (canjeado, el 10 % o la teamfight) parte en el coro "What I've done…". Con <b>Sonido ya</b> suena completo (11 s). Si no parte justo en el grito, ajusta el segundo y prueba de nuevo.</div>
     <div class="fila" style="margin-top:6px">
       <button id="mBay">Probar Michael Bay</button>
       <button id="mBayFalsa">Probar versión falsa</button>
@@ -500,6 +507,8 @@
     const fijar = (id, v) => { if (document.activeElement !== $(id)) { $(id).value = v; $(id + 'Txt').textContent = v + '%'; } };
     fijar('mProb', c.probabilidad); fijar('mVol', c.volumen); fijar('mTf', c.teamfight); fijar('mFalsa', c.falsa);
     $('mCanjes').checked = !!c.canjes;
+    const bay = mi.lista.find((x) => x.id === 'michaelbay');
+    if (bay && document.activeElement !== $('mBayIni')) $('mBayIni').value = bay.inicioMuerte ?? 0;
     // la lista se arma de nuevo solo si cambió (para no borrar lo que se está escribiendo)
     const firma = JSON.stringify([mi.lista, c.probabilidad]);
     if (firma !== memesPintado && !$('mLista').contains(document.activeElement)) {
@@ -531,6 +540,11 @@
   $('mMorir').onclick = () => accion({ tipo: 'memeMorir' });
   $('mVaciar').onclick = async () => { if (confirm('¿Vaciar la fila? A quienes canjearon en Twitch se les devuelven los puntos.')) await accion({ tipo: 'memeVaciar' }); };
   $('mDescargar').onclick = () => accion({ tipo: 'memeDescargar' });
+  $('mBayIniGuardar').onclick = async () => { if (await memesCfg({ inicios: { michaelbay: +$('mBayIni').value || 0 } })) aviso('Segundo guardado.'); };
+  $('mBayMuerte').onclick = async () => {
+    await memesCfg({ inicios: { michaelbay: +$('mBayIni').value || 0 } });
+    accion({ tipo: 'memeProbar', id: 'michaelbay', comoMuerte: true });
+  };
   $('mBay').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'michaelbay' });
   $('mBayFalsa').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'falsa' });
   $('mAMuerte').onclick = async () => { if (await accion({ tipo: 'memeCanje', modo: 'muerte', id: $('mSonido').value, nombre: $('mNombre').value })) { aviso('Agregado a la fila.'); $('mNombre').value = ''; } };

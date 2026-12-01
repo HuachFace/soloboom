@@ -29,12 +29,13 @@ const DEFAULT_CONFIG = { port: 3000, riotId: '', servidor: 'LAS', apiKey: '', au
   twitchClientId: '', twitchActivo: false, twitchResubs: false, twitchDesde: '2026-11-30T20:00:00.000Z', // twitchDesde: inicio del torneo (30 nov, 17:00 de Argentina)
   // Sonidos del chat: probabilidad (%) de que suene uno al morir sin canjes, volumen (%), pesos por sonido,
   // probabilidad (%) del evento de teamfight perdida y de que salga la versión falsa
-  memes: { probabilidad: 10, volumen: 70, pesos: {}, teamfight: 33, falsa: 30, canjes: true },
+  memes: { probabilidad: 10, volumen: 70, pesos: {}, inicios: {}, teamfight: 33, falsa: 30, canjes: true },
   memesRecompensas: {} }; // ids de las recompensas de puntos que creó el overlay en Twitch
 let config = { ...DEFAULT_CONFIG };
 try { config = { ...DEFAULT_CONFIG, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) }; } catch {}
 config.memes = { ...DEFAULT_CONFIG.memes, ...(config.memes || {}) };
 if (!config.memes.pesos || typeof config.memes.pesos !== 'object') config.memes.pesos = {};
+if (!config.memes.inicios || typeof config.memes.inicios !== 'object') config.memes.inicios = {};
 writeJson(CONFIG_FILE, config);
 const PORT = Number(process.env.PORT) || config.port;
 const PANTALLAS_WIDGET = ['sTabla', 'sBrechas', 'sAvance', 'sSeg', 'sSubs', 'sMuro', 'sResumen'];
@@ -509,12 +510,16 @@ function applyAction(a) {
       if (a.pesos && typeof a.pesos === 'object') {
         for (const [id, p] of Object.entries(a.pesos)) if (memes.existe(id)) m.pesos[id] = clampInt(p, 0, 20, 1);
       }
+      if (a.inicios && typeof a.inicios === 'object') { // segundo desde el que suena al morir (ej. Michael Bay en el coro)
+        for (const [id, x] of Object.entries(a.inicios)) if (memes.existe(id)) m.inicios[id] = Math.min(60, Math.max(0, Math.round(Number(x) * 10) / 10 || 0));
+      }
       writeJson(CONFIG_FILE, config);
       memes.publicar();
       if (a.canjes !== undefined) memes.recompensas.sincronizar();
       return { ok: true };
     }
-    case 'memeProbar': { // { id } suena ya, como prueba · { teamfight: 'michaelbay'|'falsa' }
+    case 'memeProbar': { // { id } suena ya, como prueba · { id, comoMuerte } como si muriera · { teamfight: 'michaelbay'|'falsa' }
+      if (a.comoMuerte) return memes.lanzarId(a.id, { tipo: 'prueba', por: 'Prueba', comoMuerte: true }) ? { ok: true } : { error: 'Ese sonido no existe o todavía no está descargado' };
       if (a.teamfight) return memes.probarTeamfight(a.teamfight === 'falsa') ? { ok: true } : { error: 'Ese sonido todavía no está descargado' };
       return memes.lanzarId(a.id, { tipo: 'prueba', por: 'Prueba' }) ? { ok: true } : { error: 'Ese sonido no existe o todavía no está descargado' };
     }
@@ -1147,6 +1152,7 @@ const memes = (() => {
     publicar();
   }
 
+  const inicioMuerte = (s) => { const x = config.memes.inicios[s.id]; return Number.isFinite(x) ? x : (Number.isFinite(s.inicioMuerte) ? s.inicioMuerte : 0); };
   const peso = (s) => { const p = config.memes.pesos[s.id]; return Number.isFinite(p) ? p : (Number.isFinite(s.peso) ? s.peso : 1); };
   // Sorteo entre los sonidos con peso > 0 que ya están descargados
   function elegir() {
@@ -1173,8 +1179,11 @@ const memes = (() => {
     const lista = archivos(s);
     if (!lista.length) return false;
     ultimoN = Math.max(Date.now(), ultimoN + 1);
+    // Al morir (canje de muerte, sorteo o teamfight) algunos sonidos parten más adelante; "Sonido ya" y las pruebas, completos
+    const alMorir = extra.tipo === 'muerte' || extra.tipo === 'auto' || extra.tipo === 'teamfight' || extra.comoMuerte;
     const ef = { n: ultimoN, id: s.id, nombre: s.nombre, archivo: lista[Math.floor(Math.random() * lista.length)], visual: s.visual || '',
-      volumen: Number.isFinite(s.volumen) ? s.volumen : 1, maxSeg: s.maxSeg || 6, ...extra };
+      volumen: Number.isFinite(s.volumen) ? s.volumen : 1, maxSeg: s.maxSeg || 6, desde: alMorir ? inicioMuerte(s) : 0, ...extra };
+    delete ef.comoMuerte;
     state = { ...state, memes: { ...state.memes, efectos: [...(state.memes.efectos || []), ef].slice(-6) } };
     broadcast();
     return true;
@@ -1223,7 +1232,7 @@ const memes = (() => {
   }
   function probarTeamfight(falsa, tipo = 'prueba') {
     const s = porId(falsa ? 'pedochico' : 'michaelbay');
-    return s ? lanzar(s, { tipo }) : false;
+    return s ? lanzar(s, { tipo, comoMuerte: true }) : false;
   }
 
   function partida(activa) {
@@ -1331,7 +1340,8 @@ const memes = (() => {
 
   // Datos para el panel (lista de sonidos, pesos y estado)
   function publicar() {
-    const lista = (cat.sonidos || []).map((s) => ({ id: s.id, nombre: s.nombre, peso: peso(s), visual: s.visual || '', listo: archivos(s).length > 0 }));
+    const lista = (cat.sonidos || []).map((s) => ({ id: s.id, nombre: s.nombre, peso: peso(s), visual: s.visual || '', listo: archivos(s).length > 0,
+      ...(Number.isFinite(s.inicioMuerte) ? { inicioMuerte: inicioMuerte(s) } : {}) }));
     const total = lista.filter((s) => s.listo).reduce((t, s) => t + s.peso, 0);
     state = { ...state, memesInfo: { lista, total, faltan, descargando, config: { ...config.memes }, recompensas: recompensas.estado(), colaMax: COLA_MAX,
       teamfight: (cat.teamfight || []).map((s) => ({ id: s.id, nombre: s.nombre, listo: archivos(s).length > 0 })) } };
