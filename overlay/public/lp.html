@@ -327,9 +327,45 @@
   @keyframes gotea { 0% { height: 0; opacity: 1; } 45% { height: calc(var(--largo, 10px) * .7); } 80% { height: var(--largo, 10px); opacity: 1; transform: translateY(0); } 100% { height: var(--largo, 10px); opacity: 0; transform: translateY(10px); } }
 
   /* Muerte: la tarjeta pierde el color (como la pantalla de muerte del LoL) y lo recupera de a poco */
-  .card.gris .emblema, .card.gris .col.jugador, .card.gris .col.hoy, .card.gris .col.racha {
+  .card.gris .emblema > img, .card.gris .emblema > svg, .card.gris .col.jugador, .card.gris .col.hoy, .card.gris .col.racha {
     filter: grayscale(1) brightness(.7); transition-duration: .15s;
   }
+
+  /* Muerte en el emblema: "calavera" (el emblema gira y aparece una calavera con la cuenta regresiva en un anillo)
+     o "lapida" (cae una lápida QEPD con los segundos que faltan). El dato del respawn viene del juego. */
+  .emblema { position: relative; perspective: 300px; }
+  .emblema > img, .emblema > svg { transition: transform .35s ease-in, opacity .35s ease-in, filter .8s ease; }
+  .mt { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  .mt.on { display: flex; }
+  .emblema .mt svg { display: block; }
+  .mt-anillo { position: absolute; width: 48px !important; height: 48px !important; transform: rotate(-90deg); }
+  .mt-anillo circle { fill: none; stroke-width: 3.5; }
+  .mt-fondo { stroke: rgba(255,255,255,.12); }
+  .mt-prog { stroke: var(--rojo); stroke-linecap: round; stroke-dasharray: 131.95; transition: stroke-dashoffset .25s linear; filter: drop-shadow(0 0 3px rgba(229,72,77,.7)); }
+  .mt-cal { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .mt-cal svg { width: 15px !important; height: 15px !important; color: #e9e6df; filter: drop-shadow(0 0 4px rgba(229,72,77,.8)); }
+  .mt-seg { font-size: 16px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  .mt-cal .mt-seg { margin-top: 1px; }
+  .mt-lap { display: none; position: relative; width: 36px; height: 44px; margin-top: 2px; border-radius: 15px 15px 3px 3px; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(170deg, #8b909b, #5b606b 60%, #4a4e58); border: 1px solid #2c2f36; box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 3px 6px rgba(0,0,0,.55); }
+  .mt-lap::after { content: ''; position: absolute; bottom: -3px; left: -6px; right: -6px; height: 4px; border-radius: 2px; background: #3a3127; }
+  .mt-qepd { font-size: 7px; font-weight: 800; letter-spacing: .12em; color: #2b2e35; text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+  .mt-lap .mt-seg { color: #f3f1ec; font-size: 15px; margin-top: 1px; }
+  .mt[data-estilo="lapida"] .mt-cal, .mt[data-estilo="lapida"] .mt-anillo { display: none; }
+  .mt[data-estilo="lapida"] .mt-lap { display: flex; }
+  /* calavera: el emblema gira como moneda y por el otro lado aparece la calavera */
+  .emblema.muerto[data-estilo="calavera"] > img, .emblema.muerto[data-estilo="calavera"] > svg { transform: rotateY(90deg); opacity: 0; }
+  .mt.on[data-estilo="calavera"] { animation: mtGira .4s ease-out .3s backwards; }
+  @keyframes mtGira { from { transform: rotateY(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* lápida: el emblema se hunde y la lápida cae desde arriba con un rebote */
+  .emblema.muerto[data-estilo="lapida"] > img, .emblema.muerto[data-estilo="lapida"] > svg { transform: translateY(8px) scale(.85); opacity: .15; }
+  .mt.on[data-estilo="lapida"] .mt-lap { animation: mtCae .55s cubic-bezier(.3,1.5,.6,1) backwards; }
+  @keyframes mtCae { from { transform: translateY(-46px) rotate(-8deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
+  .mt-seg.ultimos { color: #ffd76a; animation: mtLatido 1s ease-in-out infinite; }
+  @keyframes mtLatido { 50% { transform: scale(1.18); } }
+  /* al revivir, el emblema vuelve con un destello */
+  .emblema.revive > img, .emblema.revive > svg { animation: mtRevive .7s ease-out; }
+  @keyframes mtRevive { 0% { filter: brightness(2.6) drop-shadow(0 0 10px #fff); transform: scale(1.15); } 100% { transform: none; } }
 
   /* Brasas y chispas: pueden salir un poco por fuera de la tarjeta */
   .chispas { position: absolute; left: -30px; top: -30px; width: calc(100% + 60px); height: calc(100% + 60px); pointer-events: none; z-index: 6; }
@@ -347,7 +383,15 @@
       <path d="M32 4 L56 18 L56 46 L32 60 L8 46 L8 18 Z" style="fill: color-mix(in srgb, var(--tier) 18%, #12151f); stroke: var(--tier)" stroke-width="3"/>
       <path d="M32 12 L49 22 L49 42 L32 52 L15 42 L15 22 Z" fill="none" style="stroke: var(--tier)" stroke-opacity=".35" stroke-width="1.5"/>
       <text id="divtxt" x="32" y="39" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-weight="800" font-size="17" style="fill: var(--tier)">?</text>
-    </svg></div>
+    </svg>
+    <div class="mt" id="mt" data-estilo="calavera" aria-hidden="true">
+      <svg class="mt-anillo" viewBox="0 0 48 48"><circle class="mt-fondo" cx="24" cy="24" r="21"/><circle class="mt-prog" id="mtAnillo" cx="24" cy="24" r="21"/></svg>
+      <div class="mt-cal">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2C6.9 2 3 5.6 3 10.3c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h2v-2h2v2h2v-2h2v2h2a1 1 0 0 0 1-1v-2.9c1.8-1.2 3-3.2 3-5.8C21 5.6 17.1 2 12 2ZM8.5 13a2.2 2.2 0 1 1 0-4.4a2.2 2.2 0 0 1 0 4.4Zm7 0a2.2 2.2 0 1 1 0-4.4a2.2 2.2 0 0 1 0 4.4Z"/></svg>
+        <span class="mt-seg num" id="mtSegCal"></span>
+      </div>
+      <div class="mt-lap"><span class="mt-qepd">QEPD</span><span class="mt-seg num" id="mtSegLap"></span></div>
+    </div></div>
 
     <div class="col jugador">
       <div class="label marca" id="tabla">SoloBoom 6</div>
@@ -624,6 +668,44 @@
   }
 
 
+  // Muerte en el emblema: calavera o lápida con los segundos que faltan para revivir (dato real del juego)
+  const MT_CIRC = 2 * Math.PI * 21;
+  let mtTimer = null, mtRevive = 0, mtTotal = 0;
+  function pintarMuerteEmblema(s) {
+    const p = s.partida || {}, mt = $('mt'), em = $('emblema');
+    const estilo = ['calavera', 'lapida', 'gris'].includes(s.estiloMuerte) ? s.estiloMuerte : 'calavera';
+    const activo = !!p.muerto && estilo !== 'gris';
+    if (!activo) {
+      if (mt.classList.contains('on')) { // revivió: el emblema vuelve con un destello
+        mt.classList.remove('on'); em.classList.remove('muerto');
+        em.classList.remove('revive'); void em.offsetWidth; em.classList.add('revive');
+        setTimeout(() => em.classList.remove('revive'), 800);
+      }
+      clearInterval(mtTimer); mtTimer = null; mtRevive = 0;
+      return;
+    }
+    mt.dataset.estilo = estilo; em.dataset.estilo = estilo;
+    const revive = Number(p.revive) || 0;
+    if (!mt.classList.contains('on')) {
+      mtTotal = Math.max(1000, revive - Date.now());
+      mt.classList.add('on'); em.classList.add('muerto');
+    } else if (revive - Date.now() > mtTotal) mtTotal = revive - Date.now(); // el juego alargó el respawn
+    mtRevive = revive;
+    mtTic();
+    if (!mtTimer) mtTimer = setInterval(mtTic, 200);
+  }
+  function mtTic() {
+    const falta = mtRevive - Date.now();
+    const seg = mtRevive ? Math.max(0, Math.ceil(falta / 1000)) : null;
+    for (const id of ['mtSegCal', 'mtSegLap']) {
+      const e = $(id);
+      e.textContent = seg == null ? '' : seg;
+      e.classList.toggle('ultimos', seg != null && seg <= 3 && seg > 0);
+    }
+    const frac = mtRevive && mtTotal ? Math.max(0, Math.min(1, falta / mtTotal)) : 1;
+    $('mtAnillo').style.strokeDashoffset = String(MT_CIRC * (1 - frac));
+  }
+
   // Doble kill: dos cortes de luz cruzan la tarjeta
   function animDoble() {
     [[0, -13, 62], [170, 11, 34]].forEach(([ms, ang, y]) => despues(ms, () => {
@@ -833,6 +915,7 @@
     // mientras está muerto (hasta que reaparece): tarjeta en gris
     if (p.muerto) $('card').classList.add('gris');
     else if (!grisTemporal) $('card').classList.remove('gris');
+    pintarMuerteEmblema(s);
 
     // Kills, muertes y multikills: se muestran dentro de la tarjeta
     if (prev && s.evento && (!prev.evento || prev.evento.ts !== s.evento.ts)) reaccionar(s.evento, s);

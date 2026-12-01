@@ -295,6 +295,14 @@
       <button data-social="seguidor" style="grid-column: span 2;background:#7c5cd6">Seguidor (widget)</button>
       <button data-social="sub" style="grid-column: span 2;background:var(--amarillo);color:var(--navy)">Sub (widget)</button>
     </div>
+    <div class="sep"></div>
+    <label for="estiloMuerte">Al morir, el emblema muestra</label>
+    <select id="estiloMuerte">
+      <option value="calavera">Calavera + cuenta regresiva del respawn</option>
+      <option value="lapida">Lápida QEPD + cuenta regresiva del respawn</option>
+      <option value="gris">Solo la tarjeta en gris</option>
+    </select>
+    <div class="hint">Se aplica al tiro. Aprieta <b>Muerte</b> arriba para verlo (8 segundos de prueba).</div>
     <div class="hint">Las pruebas se ven en la tarjeta y no cambian ningún contador. Para probar la tarjeta de LP, registra una partida a mano y después aprieta Deshacer.</div>
   </details>
 
@@ -460,6 +468,7 @@
   $('socSeg').onclick = () => social('seguidor');
   $('socSub').onclick = () => social('sub');
   $('segN').onchange = () => accion({ tipo: 'seguidoresFijar', nuevos: +$('segN').value });
+  $('estiloMuerte').onchange = async () => { if (await accion({ tipo: 'estiloMuerte', estilo: $('estiloMuerte').value })) aviso('Estilo de muerte guardado.'); };
   $('subMenos').onclick = () => enviarSubs({ delta: -1 });
   $('subN').onchange = () => enviarSubs({ actuales: +$('subN').value });
   $('subGuardar').onclick = async () => {
@@ -681,6 +690,7 @@
       ? (escritas.length ? 'Todas las metas cumplidas 🎉' : 'Sin metas: el widget muestra solo el contador de subs.')
       : `Próxima meta: ${proxN} subs (faltan ${proxN - nSubs})${auto ? ` · automática, cada ${paso}` : ''}`;
     if (!$('subPaso').matches(':focus')) $('subPaso').value = paso;
+    if (!$('estiloMuerte').matches(':focus')) $('estiloMuerte').value = s.estiloMuerte || 'calavera';
     if (!$('subMetas').matches(':focus')) $('subMetas').value = (sub.metas || []).map((m) => m.texto ? `${m.n} | ${m.texto}` : `${m.n}`).join('\n');
 
     const wc = s.widget || {};

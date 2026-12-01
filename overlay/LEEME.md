@@ -129,6 +129,8 @@ La tarea de Windows se llama **SoloBoom Overlay - Arranque automatico**. El regi
 | Kills, muertes, primera sangre, multikills, K/D/A | El LoL los publica en tu PC durante la partida (API oficial de solo lectura, no toca el juego) | Al instante |
 | LP, rango, V/D, racha, subidas y bajadas | API oficial de Riot | Entre 20 y 60 s después de terminar la partida |
 
+**Al morir**, la tarjeta se pone gris y el emblema de la división cambia según lo que elijas en el panel, caja *Probar alertas*: **calavera** (el emblema gira y aparece una calavera con un anillo rojo y los segundos que faltan para revivir), **lápida QEPD** (cae una lápida con los segundos) o **solo gris**. Los segundos son los del respawn real del juego. Al revivir, el emblema vuelve con un destello. Para verlo sin jugar, aprieta **Muerte** en esa misma caja.
+
 Si la API de Riot falla, en **Registrar partida a mano** se puede anotar la partida con VICTORIA o DERROTA. Úsalo solo cuando el modo automático esté apagado o fallando; si no, la partida se cuenta doble.
 
 ## Extras
