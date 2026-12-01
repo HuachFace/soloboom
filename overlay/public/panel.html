@@ -367,16 +367,6 @@
         <button id="mVaciar" class="m-peligro" title="Vacía la fila y devuelve los puntos de Twitch">↩ Devolver</button>
       </div>
 
-      <div class="m-sec">✋ Canje a mano <span class="m-tag">Kick</span></div>
-      <div class="m-dos">
-        <input id="mNombre" maxlength="25" placeholder="Nombre">
-        <select id="mSonido"></select>
-      </div>
-      <div class="m-dos">
-        <button id="mAMuerte" title="Suena en la próxima muerte">💀 Al morir</button>
-        <button id="mYa" title="Suena ahora mismo">🔊 Ahora</button>
-      </div>
-
       <details class="m-ajustes">
         <summary>⚙ Ajustes</summary>
 
@@ -567,7 +557,7 @@
     const listos = mi.lista.filter((x) => x.listo);
     chip('mChipArch', listos.length === mi.lista.length ? 'on' : mi.descargando ? 'warn' : 'err',
       mi.descargando ? 'Bajando…' : `${listos.length} sonidos`, mi.faltan.length ? 'Faltan: ' + mi.faltan.join(', ') : '');
-    if (!c.canjes) chip('mChipTw', '', 'Twitch apagado');
+    if (!c.canjes) chip('mChipTw', '', 'Recompensas apagadas');
     else if (rc.ok) chip('mChipTw', 'on', 'Twitch ✓', rc.mensaje);
     else chip('mChipTw', tw.ok ? 'warn' : '', tw.ok ? 'Twitch: revisar' : 'Twitch sin conectar', rc.mensaje || '');
 
@@ -595,9 +585,6 @@
       b.onclick = async () => { b.classList.add('sonando'); await accion({ tipo: 'memeProbar', id: x.id }); setTimeout(() => b.classList.remove('sonando'), 1500); };
       return b;
     }));
-    const sel = $('mSonido'), previo = sel.value;
-    sel.replaceChildren(new Option('🎲 Al azar', ''), ...listos.map((x) => new Option(`${x.icono || '🔊'} ${x.nombre}`, x.id)));
-    sel.value = previo;
     $('mFrecuencias').replaceChildren(...listos.map((x) => {
       const p = cerca(x.peso);
       const b = tile(x, true);
@@ -622,14 +609,6 @@
   $('mVaciar').onclick = async () => { if (confirm('¿Vaciar la fila y devolver los puntos?')) await accion({ tipo: 'memeVaciar' }); };
   $('mBay').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'michaelbay' });
   $('mBayFalsa').onclick = () => accion({ tipo: 'memeProbar', teamfight: 'falsa' });
-  const canjeMano = async (modo) => {
-    const nombre = $('mNombre').value.trim();
-    if (!nombre) { aviso('Falta el nombre'); $('mNombre').focus(); return; }
-    if (await accion({ tipo: 'memeCanje', modo, id: $('mSonido').value, nombre })) { aviso(modo === 'ya' ? '🔊 ' + nombre : '💀 ' + nombre + ' en la fila'); $('mNombre').value = ''; }
-  };
-  $('mAMuerte').onclick = () => canjeMano('muerte');
-  $('mYa').onclick = () => canjeMano('ya');
-
   // ----- Twitch -----
   let twConfig = {};
   let twVentana = null; // ventana que se abre al apretar Conectar (se abre al tiro para que el navegador no la bloquee)

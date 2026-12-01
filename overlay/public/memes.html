@@ -13,74 +13,6 @@
   .lienzo { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: top left; pointer-events: none; }
   .capa { position: absolute; inset: 0; }
 
-  /* ---- Cartel de muerte patrocinada (mientras haya canjes en cola) ---- */
-  #patrocinio {
-    position: absolute; left: 50%; top: 96px; transform: translate(-50%, -20px); opacity: 0;
-    display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 14px; border-radius: 999px;
-    background: rgba(14, 16, 24, .9); border: 1px solid rgba(255, 77, 94, .45); box-shadow: 0 0 22px rgba(255, 77, 94, .22), 0 6px 20px rgba(0,0,0,.4);
-    font-size: 24px; font-weight: 600; white-space: nowrap; transition: opacity .5s, transform .5s;
-  }
-  #patrocinio.on { opacity: 1; transform: translate(-50%, 0); }
-  #patrocinio .cal { font-size: 30px; animation: latido 1.6s ease-in-out infinite; }
-  #patrocinio b { color: #fff; font-weight: 800; }
-  #patrocinio .mas { color: #ff9aa5; font-size: 20px; }
-  @keyframes latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
-
-  /* ---- Tarjetita de quién lo canjeó ---- */
-  #firma {
-    position: absolute; left: 50%; top: 160px; transform: translate(-50%, -12px) scale(.96); opacity: 0;
-    padding: 12px 24px; border-radius: 14px; background: rgba(14, 16, 24, .92); border: 1px solid rgba(255,255,255,.1);
-    box-shadow: 0 8px 26px rgba(0,0,0,.45); text-align: center; font-size: 28px; font-weight: 800; white-space: nowrap;
-    transition: opacity .35s, transform .35s;
-  }
-  #firma.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  #firma small { display: block; font-size: 18px; font-weight: 600; color: #aab1c2; margin-top: 2px; }
-  #firma .nom { color: var(--dorado); }
-
-  /* ---- Wasted (GTA) ---- */
-  .wasted { background: rgba(40, 40, 44, 0); animation: gris 4.2s ease forwards; display: flex; align-items: center; justify-content: center; }
-  .wasted span {
-    font: 400 230px Impact, 'Arial Black', sans-serif; color: #c4161c; letter-spacing: 4px;
-    -webkit-text-stroke: 5px #000; text-shadow: 0 8px 30px rgba(0,0,0,.6); opacity: 0; transform: scale(1.25);
-    animation: wastedTxt 4.2s ease forwards; animation-delay: .6s;
-  }
-  @keyframes gris { 0% { background: rgba(40,40,44,0); } 15% { background: rgba(40,40,44,.55); } 85% { background: rgba(40,40,44,.55); } 100% { background: rgba(40,40,44,0); } }
-  @keyframes wastedTxt { 0% { opacity: 0; transform: scale(1.25); } 10% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
-
-  /* ---- YOU DIED (Dark Souls) ---- */
-  .youdied { display: flex; align-items: center; justify-content: center; }
-  .youdied::before {
-    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 230px; transform: translateY(-50%);
-    background: linear-gradient(180deg, transparent, rgba(0,0,0,.82) 25%, rgba(0,0,0,.82) 75%, transparent); opacity: 0;
-    animation: aparece 5.5s ease forwards;
-  }
-  .youdied span {
-    position: relative; font: 500 150px 'Cinzel', 'Times New Roman', serif; color: #a3171b; letter-spacing: 10px; opacity: 0;
-    animation: youdiedTxt 5.5s ease forwards;
-  }
-  @keyframes aparece { 0% { opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes youdiedTxt { 0% { opacity: 0; letter-spacing: 6px; transform: scale(.98); } 35% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; letter-spacing: 16px; transform: scale(1.04); } }
-
-  /* ---- FATALITY (Mortal Kombat) ---- */
-  .fatality { display: flex; align-items: center; justify-content: center; }
-  .fatality span {
-    font: 400 210px Impact, 'Arial Black', sans-serif; letter-spacing: 6px; opacity: 0;
-    background: linear-gradient(180deg, #ffe27a, #ff7a1a 45%, #b3120c); -webkit-background-clip: text; background-clip: text; color: transparent;
-    -webkit-text-stroke: 3px #2a0400; filter: drop-shadow(0 10px 24px rgba(0,0,0,.7));
-    animation: fatal 3.6s cubic-bezier(.2,1.4,.4,1) forwards;
-  }
-  @keyframes fatal { 0% { opacity: 0; transform: translateY(-500px) scale(1.4); } 18% { opacity: 1; transform: translateY(0) scale(1); }
-    22% { transform: translateY(-10px); } 26% { transform: translateY(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.06); } }
-
-  /* ---- Gato riéndose ---- */
-  .gato { display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 420px 300px 0; }
-  .gato .cuadro { position: relative; animation: gatoIn 4.4s cubic-bezier(.2,1.5,.4,1) forwards; transform-origin: bottom center; }
-  .gato img { width: 380px; height: auto; border-radius: 18px; border: 4px solid #fff; box-shadow: 0 12px 30px rgba(0,0,0,.55); display: block; }
-  .gato .emoji { font-size: 230px; line-height: 1; filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)); animation: risa .28s ease-in-out infinite alternate; }
-  .gato .dedo { position: absolute; left: calc(50% - 55px); bottom: -70px; font-size: 110px; animation: risa .28s ease-in-out infinite alternate-reverse; }
-  @keyframes gatoIn { 0% { transform: scale(0) rotate(-20deg); opacity: 0; } 12% { transform: scale(1) rotate(0); opacity: 1; } 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(.6); opacity: 0; } }
-  @keyframes risa { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-10px) rotate(4deg); } }
-
   /* ---- Directed by Michael Bay (y su versión falsa) ---- */
   .bay .barra { position: absolute; z-index: 2; left: 0; right: 0; height: 130px; background: #000; animation: barraIn var(--dur, 7s) ease forwards; }
   .bay .barra.arriba { top: 0; transform: translateY(-100%); }
@@ -89,12 +21,6 @@
   @keyframes barraInAbajo { 0% { transform: translateY(100%); } 8% { transform: translateY(0); } 90% { transform: translateY(0); } 100% { transform: translateY(100%); } }
   .bay .destello { position: absolute; inset: 0; background: #fff; opacity: 0; animation: destello 1.2s ease-out .45s forwards; }
   @keyframes destello { 0% { opacity: 0; } 8% { opacity: .95; } 100% { opacity: 0; } }
-  .bay .bola { position: absolute; border-radius: 50%; opacity: 0; mix-blend-mode: screen;
-    background: radial-gradient(circle, #fff7d1 0%, #ffd24a 18%, #ff7a1a 42%, rgba(190, 40, 10, .7) 62%, transparent 72%);
-    animation: bola 2.2s ease-out forwards; }
-  @keyframes bola { 0% { opacity: 0; transform: scale(.1); } 10% { opacity: 1; } 60% { opacity: .9; } 100% { opacity: 0; transform: scale(1.6); } }
-  .bay .humo { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(60,55,50,.75), rgba(40,36,32,.4) 55%, transparent 70%); animation: humo 4.5s ease-out forwards; }
-  @keyframes humo { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: .9; } 100% { opacity: 0; transform: scale(1.8) translateY(-80px); } }
   .bay .credito { position: absolute; z-index: 3; left: 0; right: 0; bottom: 30px; text-align: center; color: #fff; opacity: 0; animation: credito var(--dur, 7s) ease forwards; }
   .bay .credito .dir { font: italic 500 54px 'Cinzel', 'Times New Roman', serif; letter-spacing: 2px; }
   .bay .credito .prod { font: 600 22px 'Inter', sans-serif; color: #c9ccd6; margin-top: 2px; letter-spacing: .08em; text-transform: uppercase; }
@@ -115,8 +41,6 @@
 <body>
 <div class="lienzo" id="lienzo">
   <div class="capa" id="efectos"></div>
-  <div id="patrocinio"><span class="cal">💀</span><span id="patTxt"></span></div>
-  <div id="firma"></div>
 </div>
 <div id="activar">Haz clic aquí para escuchar los sonidos (en OBS suenan solos)</div>
 <script>
@@ -180,34 +104,19 @@ async function sonar(ef, retraso = 0) {
 $('activar').onclick = () => { audio().resume(); $('activar').style.display = 'none'; };
 
 // ---------- Visuales ----------
-const DURACION = { wasted: 4300, youdied: 5600, fatality: 3700, gato: 4500, michaelbay: 7100, falsa: 6000 };
+const DURACION = { michaelbay: 7100, falsa: 6000 };
 const el = (cls, html = '') => { const d = document.createElement('div'); d.className = 'capa ' + cls; d.innerHTML = html; return d; };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let gatoImg = null; // si se pone una foto en public/memes/gato.png (o data), se usa; si no, emojis
-fetch('/memes/gato.png', { method: 'HEAD' }).then((r) => { if (r.ok) gatoImg = '/memes/gato.png'; }).catch(() => {});
-
 function visual(ef, msAudio = 0) {
   const v = ef.visual;
+  // Solo Michael Bay tiene animación: barras negras, destello, "Directed by Michael Bay" y "Producido por" (si alguien pagó)
   let d;
-  if (v === 'wasted') d = el('wasted', '<span>wasted</span>');
-  else if (v === 'youdied') d = el('youdied', '<span>YOU DIED</span>');
-  else if (v === 'fatality') d = el('fatality', '<span>FATALITY</span>');
-  else if (v === 'gato') d = el('gato', `<div class="cuadro">${gatoImg ? `<img src="${gatoImg}" alt="">` : '<div class="emoji">😹</div>'}<div class="dedo">👉</div></div>`);
-  else if (v === 'michaelbay' || v === 'falsa') {
+  if (v === 'michaelbay' || v === 'falsa') {
     const falsa = v === 'falsa';
     d = el('bay' + (falsa ? ' falsa' : ''), `<div class="barra arriba"></div><div class="barra abajo"></div>${falsa ? '<div class="tension"></div>' : '<div class="destello"></div>'}
       <div class="credito"><div class="dir">Directed by Michael Bay</div>${ef.por ? `<div class="prod">Producido por ${esc(ef.por)}</div>` : ''}</div>`);
     if (!falsa) {
-      // explosiones y humo repartidos por la pantalla
-      const bolas = [[960, 560, 900, 0], [520, 420, 620, 180], [1420, 470, 680, 260], [760, 760, 520, 420], [1240, 780, 560, 520], [300, 700, 460, 650], [1650, 300, 420, 760]];
-      for (const [x, y, t, delay] of bolas) {
-        const b = document.createElement('div'); b.className = 'bola';
-        b.style.cssText = `left:${x - t / 2}px;top:${y - t / 2}px;width:${t}px;height:${t}px;animation-delay:${delay + 450}ms`;
-        const h = document.createElement('div'); h.className = 'humo';
-        h.style.cssText = `left:${x - t * .6}px;top:${y - t * .6}px;width:${t * 1.2}px;height:${t * 1.2}px;animation-delay:${delay + 900}ms`;
-        d.append(h, b);
-      }
       setTimeout(() => { capa.classList.remove('temblor'); void capa.offsetWidth; capa.classList.add('temblor'); }, 450);
     } else {
       setTimeout(() => { capa.classList.remove('tiembla-chico'); void capa.offsetWidth; capa.classList.add('tiembla-chico'); }, 300);
@@ -221,21 +130,6 @@ function visual(ef, msAudio = 0) {
   const quitar = () => { d.remove(); capa.classList.remove('temblor', 'tiembla-chico'); };
   setTimeout(quitar, ms + 200);
   return { ms, quitar };
-}
-
-// ---------- Firma: quién lo canjeó ----------
-let firmaT = 0;
-function firma(ef) {
-  let titulo = '';
-  if (ef.tipo === 'muerte') titulo = `💀 Muerte patrocinada por <span class="nom">${esc(ef.por)}</span>`;
-  else if (ef.tipo === 'ya') titulo = `🔊 <span class="nom">${esc(ef.por)}</span>`;
-  else if (ef.tipo === 'prueba') titulo = `🔊 Prueba`;
-  else return;
-  const sub = ef.destino ? `${esc(ef.nombre)} · el destino eligió por ti` : esc(ef.nombre);
-  $('firma').innerHTML = `${titulo}<small>${sub}</small>`;
-  $('firma').classList.add('on');
-  clearTimeout(firmaT);
-  firmaT = setTimeout(() => $('firma').classList.remove('on'), 3800);
 }
 
 // ---------- Prioridad: lo canjeado siempre manda ----------
@@ -261,7 +155,6 @@ async function reproducir(ef) {
   if (actual !== yo) return; // lo cortaron mientras cargaba
   const desde = carga ? Math.max(0, Math.min(ef.desde || 0, carga.buf.duration - .5)) : 0;
   const msAudio = carga ? Math.min(carga.buf.duration - desde, ef.maxSeg || 6) * 1000 : 0;
-  firma(ef);
   const v = visual(ef, msAudio);
   yo.quitar = v.quitar;
   const a = await sonar(ef, retraso);
@@ -294,17 +187,11 @@ function render(s) {
   if (visto === null) visto = Math.max(0, ...efectos.map((e) => e.n)); // al abrir no se repiten efectos viejos
   for (const ef of efectos) if (ef.n > visto) { visto = ef.n; llega(ef); }
 
-  const cola = m.cola || [];
-  if (cola.length) {
-    $('patTxt').innerHTML = `Próxima muerte patrocinada por <b>${esc(cola[0].por)}</b>${cola.length > 1 ? ` <span class="mas">· ${cola.length - 1} más en fila</span>` : ''}`;
-    $('patrocinio').classList.add('on');
-  } else $('patrocinio').classList.remove('on');
 }
 
-// ?demo=wasted (o youdied, fatality, gato, michaelbay, falsa, patrocinio): muestra el efecto sin sonido, para revisarlo en el navegador
+// ?demo=michaelbay (o falsa): muestra la animación sin sonido, para revisarla en el navegador
 const demo = new URLSearchParams(location.search).get('demo');
-if (demo === 'patrocinio') render({ memes: { cola: [{ por: 'TungTungFan' }, { por: 'Otro' }], efectos: [] } });
-else if (demo) { firma({ tipo: 'muerte', por: 'TungTungFan', nombre: 'Demo' }); visual({ visual: demo, por: 'TungTungFan' }); }
+if (demo) visual({ visual: demo, por: 'TungTungFan' });
 
 if (!demo) {
   const es = new EventSource('/eventos');
