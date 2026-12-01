@@ -57,7 +57,7 @@
           <div class="oficial" id="ofMapa">Overlay oficial · mapa<small>aurea.gg/overlay/soloboom/map/cuish</small><small>(el widget del torneo va al centro)</small></div>
           <iframe id="fLp" src="/lp" title="Overlay LP" allowtransparency="true"></iframe>
           <iframe id="fTorneo" src="/torneo" title="Widget del torneo" allowtransparency="true"></iframe>
-          <iframe id="fMemes" src="/memes" title="Sonidos del chat" allowtransparency="true" allow="autoplay"></iframe>
+          <iframe id="fMemes" title="Sonidos del chat" allowtransparency="true" allow="autoplay" hidden></iframe>
         </div>
       </div>
     </div>
@@ -67,6 +67,8 @@
   const wrap = document.getElementById('wrap'), esc = document.getElementById('esc');
   function ajustar() { const k = Math.min(wrap.clientWidth / 1920, wrap.clientHeight / 1080); esc.style.transform = `scale(${k})`; esc.style.margin = `${(1080 * k - 1080) / 2}px ${(1920 * k - 1920) / 2}px`; }
   addEventListener('resize', ajustar); ajustar();
+  // La capa de sonidos solo se carga si el servidor ya la tiene (un servidor abierto antes de actualizar responde 404 y taparía todo)
+  fetch('/memes', { method: 'HEAD' }).then((r) => { if (r.ok) { const f = document.getElementById('fMemes'); f.src = '/memes'; f.hidden = false; } }).catch(() => {});
   const ver = document.getElementById('verOficiales');
   try { ver.checked = localStorage.getItem('vp-oficiales') !== '0'; } catch {}
   const aplicar = () => { esc.classList.toggle('sin-oficiales', !ver.checked); try { localStorage.setItem('vp-oficiales', ver.checked ? '1' : '0'); } catch {} };
