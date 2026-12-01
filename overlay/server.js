@@ -112,9 +112,7 @@ const DEFAULT_STATE = {
     filas: [],         // [{ pos, nombre, lp }]
     ts: 0,
   },
-  escala: 1,           // tamaño de la tarjeta de LP
-  estiloMuerte: 'calavera', // al morir, el emblema muestra: 'calavera' | 'lapida' | 'gris' (solo gris)
-  riot: { auto: false, ok: false, mensaje: 'Modo manual', ultimaConsulta: null },
+  escala: 1,           // tamaño de la tarjeta de LP  riot: { auto: false, ok: false, mensaje: 'Modo manual', ultimaConsulta: null },
   oficial: null,       // datos oficiales del torneo (Aurea.gg): posición, grupo, rango, LP, W/L...
   rivales: null,       // estado de la tabla automática de rivales: { activo, ok, mensaje, ts }
   version: 0,
@@ -123,6 +121,7 @@ const DEFAULT_STATE = {
 let state = { ...DEFAULT_STATE };
 try { state = { ...DEFAULT_STATE, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch {}
 delete state.pentakill;
+delete state.estiloMuerte; // opción de prueba que ya no existe (quedó solo la cuenta regresiva)
 state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
 state.partida = { ...DEFAULT_STATE.partida };
 state.widget = { ...DEFAULT_STATE.widget, ...state.widget };
@@ -249,12 +248,6 @@ function applyAction(a) {
     case 'nuevoDia': {
       s.lpHoy = 0; s.victoriasHoy = 0; s.derrotasHoy = 0; s.racha = 0; s.ultimoCambio = null;
       break;
-    }
-    case 'estiloMuerte': { // { estilo } — qué muestra el emblema mientras está muerto
-      if (!['calavera', 'lapida', 'gris'].includes(a.estilo)) return { error: 'Estilo desconocido' };
-      s.estiloMuerte = a.estilo;
-      commit(s, { undoable: false });
-      return { ok: true };
     }
     case 'escala': { // tamaño de la tarjeta de LP (control deslizante del panel)
       s.escala = Math.min(2, Math.max(0.5, Number(a.valor) || 1));
