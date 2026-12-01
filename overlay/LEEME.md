@@ -39,7 +39,7 @@ Con el servidor conectado, ya sea por `iniciar.bat` o en modo automático:
 
 ### Widget del torneo (opcional, va sobre el mapa)
 
-El carrusel muestra Posición, Brechas de LP, Avance, Seguidores, Subs y Resumen según los datos disponibles.
+El carrusel muestra Posición, Distancia en LP, Avance, Seguidores, Subs y Resumen según los datos disponibles.
 
 - **Fuente de navegador:** URL `http://localhost:3000/torneo`, tamaño **340 × 200** (o **680 × 400** para más nitidez). Se ajusta solo al tamaño que le pongas.
 - **Junto al widget oficial del torneo:** duplica la fuente oficial y recórtala en OBS (Alt + arrastrar el borde) para quedarte con la cabecera y la franja de sponsors. Pon este widget al medio. **Antes, revisa en las reglas del torneo que se pueda recortar el widget oficial.**
@@ -60,18 +60,18 @@ Qué hace:
 - **Subs:** suma cada sub nueva y cada sub regalada en cuanto llega. Un regalo de varias subs suma todas y muestra un solo aviso con el nombre de quien regaló. Las resubs se anuncian, pero solo suman si marcas *Contar también las resubs*. Las subs que lleguen con el overlay cerrado no se cuentan: súmalas con **+ Sub**.
 - Si se corta internet, se reconecta solo. Si Twitch pide autorizar de nuevo, el panel lo avisa en la línea *Twitch*.
 
-#### Posición y Brechas de LP
+#### Posición y Distancia en LP
 
 1. En el panel, abre **Tabla del torneo (posición y rivales)**. Copia el puesto, el nombre y los LP de la tabla oficial en cada fila.
 2. Marca con **★** la fila de tu jugador. Agrega una fila para el rival de arriba y otra para el de abajo, si están en la tabla.
 3. Para mostrar la referencia del **Top 5**, agrega el puesto **#5** si tu jugador va del #6 hacia abajo, o el **#6** si ya está en el Top 5. Si esa persona ya está entre los rivales directos, usa la misma fila.
-4. Pulsa **Actualizar tabla**. Puedes abrir **Posición** o **Brechas LP** desde los botones del carrusel.
+4. Pulsa **Actualizar tabla**. Puedes abrir **Posición** o **Distancia LP** desde los botones del carrusel.
 
 **Posición** muestra hasta tres jugadores cercanos. Cuando actualizas los puestos y tu jugador adelanta o pierde un lugar frente a un rival cargado, sus filas se cruzan. Puedes ajustar el efecto en **Animación de Posición**.
 
-**Brechas de LP** muestra los LP para igualar al #5 o la ventaja sobre el #6, según el puesto de tu jugador. También muestra la diferencia con sus rivales directos cargados. Si falta el #5 o el #6, usa las diferencias con los rivales que ingresaste. Aparece cuando tienes al menos un rival con un puesto distinto al de tu jugador.
+**Distancia en LP** muestra en grande cuántos LP le faltan para entrar al Top 5 (en dorado) o cuánta ventaja le saca al #6 (en verde), según el puesto de tu jugador. Abajo muestra al rival justo de arriba (▲, cuánto le falta para alcanzarlo) y al de abajo (▼, cuánta ventaja le saca). Si están en distintas divisiones, la distancia suma los 100 LP de cada división. Si falta el #5 o el #6, usa las diferencias con los rivales que ingresaste. Aparece cuando tienes al menos un rival con un puesto distinto al de tu jugador.
 
-Actualiza estas filas con la tabla oficial cuando cambien los puestos o los LP. La API de Riot alimenta la tarjeta y el gráfico de Avance. Posición y Brechas usan los datos que guardas en **Tabla del torneo**.
+Actualiza estas filas con la tabla oficial cuando cambien los puestos o los LP. La API de Riot alimenta la tarjeta y el gráfico de Avance. Posición y Distancia en LP usan los datos que guardas en **Tabla del torneo**.
 
 **Tabla automática (recomendada).** En **Tabla del torneo**, deja marcada **Tabla automática desde el torneo**. El programa lee cada ~2,5 minutos los datos oficiales de los 127 participantes de LAS · High Elo (lista en `torneo/participantes-las-high-elo.json`) y arma solo la tabla: Top 6 y los 3 de arriba y abajo de tu jugador, con sus LP. No hay que pegar ni escribir nada. Si entra o sale alguien del grupo, hay que actualizar esa lista.
 

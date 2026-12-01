@@ -139,7 +139,7 @@
     </div>
     <div style="margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px">
       <button data-wir="sTabla">Posición</button>
-      <button data-wir="sBrechas">Brechas LP</button>
+      <button data-wir="sBrechas">Distancia LP</button>
       <button data-wir="sAvance">Avance</button>
       <button data-wir="sSeg">Seguid.</button>
       <button data-wir="sSubs">Subs</button>
@@ -154,7 +154,7 @@
     <label>Pantallas visibles</label>
     <div class="fila" id="wVisibles" style="gap:4px 12px;font-size:13px">
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sTabla"> Posición</label>
-      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sBrechas"> Brechas de LP</label>
+      <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sBrechas"> Distancia en LP</label>
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sAvance"> Avance</label>
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sSeg"> Seguidores</label>
       <label style="display:flex;gap:5px;align-items:center;color:#fff;font-size:13px;flex:none"><input type="checkbox" data-wvis="sSubs"> Subs</label>
@@ -468,10 +468,10 @@
   const enviarWidget = (a) => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widget', ...a }) });
   const ordenWidget = (a) => fetch('/api/accion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'widgetCmd', ...a }) });
   document.querySelectorAll('[data-wcmd]').forEach((b) => b.onclick = () => ordenWidget({ accion: b.dataset.wcmd }));
-  const NOMBRES_W = { sTabla: 'Posición', sBrechas: 'Brechas de LP', sAvance: 'Avance', sSeg: 'Seguidores', sSubs: 'Subs', sResumen: 'Resumen' };
+  const NOMBRES_W = { sTabla: 'Posición', sBrechas: 'Distancia en LP', sAvance: 'Avance', sSeg: 'Seguidores', sSubs: 'Subs', sResumen: 'Resumen' };
   const FALTA_W = {
     sTabla: 'Posición: carga la tabla en "Tabla del torneo" (con el nombre de tu amigo en una fila).',
-    sBrechas: 'Brechas de LP: marca a tu amigo y carga al menos un rival con su puesto y sus LP.',
+    sBrechas: 'Distancia en LP: marca a tu amigo y carga al menos un rival con su puesto y sus LP.',
     sSeg: 'Seguidores: aparece con el primer seguidor nuevo (de Twitch o con + Seguidor en Comunidad).',
     sSubs: 'Subs: aparece con la primera sub nueva (de Twitch o con + Sub en Comunidad).',
     sResumen: 'Resumen: aparece después de la primera partida del torneo.',

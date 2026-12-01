@@ -103,18 +103,24 @@
   @media (prefers-reduced-motion: reduce) { #sTabla, #sBrechas { transition: none; } }
 
   /* ----- Brechas de LP ----- */
-  .br { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
-  .br article { min-width: 0; }
-  .br-hero { padding-left: 10px; border-left: 3px solid var(--dorado); }
-  .br-hero .br-n { color: var(--dorado); font-size: 38px; line-height: 1; }
-  .br-n { white-space: nowrap; font-size: 19px; font-weight: 800; }
+  /* Brechas: "falta" = el rival tiene más LP (dorado, es la meta) · "ventaja" = tiene menos (verde) · "empate" = gris */
+  .br { display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .br article { min-width: 0; --br-c: var(--texto); }
+  .br article.falta { --br-c: var(--dorado); }
+  .br article.ventaja { --br-c: var(--verde); }
+  .br article.empate { --br-c: var(--texto); }
+  .br-hero { padding-left: 10px; border-left: 3px solid var(--br-c); }
+  .br-q { font-size: 12px; font-weight: 700; color: var(--texto); }
+  .br-hero .br-n { margin-top: 2px; color: var(--br-c); font-size: 36px; line-height: 1; }
+  .br-n { white-space: nowrap; font-size: 18px; font-weight: 800; color: var(--br-c); }
   .br-n small { margin-left: 4px; font-size: 11px; }
-  .br-t { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--texto); }
+  .br-t { font-size: 11px; font-weight: 700; color: var(--tenue); }
   .br-rival { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tenue); font-size: 11px; font-weight: 600; }
   .br-duelo { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
-  .br-duelo article { padding: 6px 9px; border-radius: 4px; background: rgba(255,255,255,.045); }
-  .br-duelo .br-metrica { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
-  .br-duelo .br-t { margin-top: 0; color: var(--tenue); }
+  .br-duelo article { padding: 5px 9px 6px; border-radius: 4px; background: rgba(255,255,255,.045); }
+  .br-duelo .br-rival { margin-top: 0; color: var(--texto); }
+  .br-flecha { margin-right: 4px; font-size: 9px; color: var(--tenue); }
+  .br-duelo .br-metrica { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: 2px; }
 
   /* ----- Seguidores nuevos ----- */
   :root { --morado: #b493ff; }
@@ -209,7 +215,7 @@
       <div class="ta-filas" id="taFilas"></div>
     </section>
 
-    <section class="slide br" data-titulo="Brechas de LP" id="sBrechas">
+    <section class="slide br" data-titulo="Distancia en LP" id="sBrechas">
       <article class="br-hero" id="brHero"></article>
       <div class="br-duelo" id="brDuelo"></div>
     </section>
@@ -490,23 +496,44 @@
     if (mismaPersona) {
       for (const bloque of [hero, ...duelo.children]) anteriores.set(bloque.dataset.rival, { ...bloque.dataset });
     }
-    const llenar = (bloque, rival, esCorte) => {
-      const delta = rival[campo] - yo[campo], clave = norm(rival.nombre);
-      const antes = anteriores.get(clave);
+    // delta > 0: el rival tiene más LP (le falta) · delta < 0: tiene menos (le saca ventaja)
+    const marcar = (bloque, rival, delta) => {
+      const clave = norm(rival.nombre), antes = anteriores.get(clave);
       bloque.dataset.rival = clave;
       bloque.dataset.lp = delta;
       bloque.dataset.cambio = antes && (+antes.lp !== delta || antes.cambio === '1') ? '1' : '';
-      let etiqueta = delta === 0 ? 'Igualados en LP' : delta > 0 ? 'Por delante' : 'Por detrás';
-      if (esCorte && delta > 0) etiqueta = dentro ? 'Por detrás del #6' : 'Para igualar al Top 5';
-      if (esCorte && delta < 0) etiqueta = dentro ? 'Ventaja para seguir en el Top 5' : 'Ventaja sobre el #5';
-      bloque.innerHTML = '<div class="br-metrica"><div class="br-n num"><span></span><small>LP</small></div><div class="br-t"></div></div><span class="br-rival"></span>';
-      bloque.querySelector('.br-n span').textContent = Math.abs(delta);
-      bloque.querySelector('.br-t').textContent = etiqueta;
-      bloque.querySelector('.br-rival').textContent = `#${rival.pos} · ${rival.nombre}`;
-      return bloque;
+      bloque.className = delta > 0 ? 'falta' : delta < 0 ? 'ventaja' : 'empate';
     };
-    llenar(hero, principal, !!corte);
-    duelo.replaceChildren(...secundarios.map((r) => llenar(document.createElement('article'), r, false)));
+    const ponerNumero = (bloque, delta) => {
+      bloque.querySelector('.br-n span').textContent = delta === 0 ? '0' : Math.abs(delta);
+    };
+    const quien = (r) => `#${r.pos} · ${r.nombre}${r.rango ? ' · ' + r.rango : ''}`;
+
+    // Arriba: el número grande responde "¿cuánto le falta para el Top 5?" (o "¿cuánto le saca al #6?")
+    const dh = principal[campo] - yo[campo];
+    let pregunta;
+    if (corte && !dentro) pregunta = dh > 0 ? 'Le faltan para entrar al Top 5' : dh === 0 ? 'Igualado en LP con el Top 5' : 'Tiene más LP que el #5';
+    else if (corte) pregunta = dh < 0 ? 'Ventaja para seguir en el Top 5' : dh === 0 ? 'Igualado en LP con el #6' : 'El #6 tiene más LP';
+    else pregunta = dh > 0 ? `Le faltan para alcanzar al #${principal.pos}` : dh === 0 ? `Igualado en LP con el #${principal.pos}` : `Ventaja sobre el #${principal.pos}`;
+    hero.innerHTML = '<div class="br-q"></div><div class="br-n num"><span></span><small>LP</small></div><span class="br-rival"></span>';
+    marcar(hero, principal, dh);
+    hero.classList.add('br-hero');
+    hero.querySelector('.br-q').textContent = pregunta;
+    ponerNumero(hero, dh);
+    hero.querySelector('.br-rival').textContent = quien(principal);
+
+    // Abajo: el que está justo arriba y justo abajo en la tabla
+    duelo.replaceChildren(...secundarios.map((r) => {
+      const d = r[campo] - yo[campo], esArriba = r.pos < yo.pos;
+      const card = document.createElement('article');
+      card.innerHTML = '<span class="br-rival"><b class="br-flecha"></b><span class="br-nombre"></span></span><div class="br-metrica"><div class="br-n num"><span></span><small>LP</small></div><div class="br-t"></div></div>';
+      marcar(card, r, d);
+      card.querySelector('.br-flecha').textContent = esArriba ? '▲' : '▼';
+      card.querySelector('.br-nombre').textContent = `#${r.pos} ${r.nombre}`;
+      ponerNumero(card, d);
+      card.querySelector('.br-t').textContent = d === 0 ? 'igualados' : esArriba ? (d > 0 ? 'para alcanzarlo' : 'más que él') : (d < 0 ? 'de ventaja' : 'menos que él');
+      return card;
+    }));
     if (actual === 'sBrechas' && !mostrando) animarBrechas();
   }
   function animarBrechas() {

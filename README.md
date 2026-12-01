@@ -5,7 +5,7 @@
 Overlay para transmitir el **SoloBoom** (League of Legends) en OBS Studio o Streamlabs Desktop.
 
 - **Tarjeta de LP:** rango con su emblema, LP, LP del día, racha y K/D/A. Las kills, primeras sangres, muertes y multikills aparecen en tiempo real, y el LP se actualiza solo con la API oficial de Riot.
-- **Widget del torneo:** carrusel con posición, brechas de LP, avance en el torneo, seguidores, subs y resumen. La guía explica cómo [cargar la tabla y mostrar las brechas](overlay/LEEME.md#posición-y-brechas-de-lp).
+- **Widget del torneo:** carrusel con posición, distancia en LP, avance en el torneo, seguidores, subs y resumen. La guía explica cómo [cargar la tabla y mostrar la distancia en LP](overlay/LEEME.md#posición-y-distancia-en-lp).
 - **Panel de control:** se usa como dock dentro de OBS.
 
 Todo corre en el PC de quien transmite y **se actualiza solo** cada vez que se abre.
