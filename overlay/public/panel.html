@@ -101,6 +101,9 @@
       <input id="escala" type="range" min="0.5" max="2" step="0.05" value="1" style="flex:4;padding:0;accent-color:var(--amarillo)">
       <button id="escalaReset" style="flex:1">100%</button>
     </div>
+    <label for="tarTransp" style="display:flex;justify-content:space-between;margin-top:8px"><span>Transparencia del fondo de la tarjeta</span><b id="tarTranspTxt" style="color:#fff">0%</b></label>
+    <input id="tarTransp" type="range" min="0" max="100" step="5" value="0" style="width:100%;padding:0;accent-color:var(--amarillo)">
+    <div class="hint">Solo el fondo: el texto y las animaciones siempre se ven sólidos. 0% = sólida.</div>
     <div class="hint">En OBS deja la fuente de la tarjeta en <b style="color:#fff">1560 × 260</b> (una sola vez): así puedes usar este control hasta 200% sin que se corte. No la estires con las esquinas en OBS, porque se pone borrosa.</div>
   </div>
 
@@ -472,6 +475,7 @@
     };
   };
   deslizador('wTransp', 'wTranspTxt', (v) => ({ tipo: 'widget', transparencia: v }));
+  deslizador('tarTransp', 'tarTranspTxt', (v) => ({ tipo: 'tarjetaTransparencia', valor: v }));
   $('escalaReset').onclick = () => { $('escala').value = 1; enviarEscala(1); };
 
   // ----- Metas de subs -----
@@ -784,6 +788,7 @@
       $('iTier').value = ini.tier; $('iDiv').value = ini.division || 'IV'; $('iLp').value = ini.lp ?? 0; $('iTier').onchange();
       $('iActual').textContent = `El gráfico parte en ${ini.tier}${ini.division ? ' ' + ini.division : ''} ${ini.lp ?? 0} LP${ini.fijado ? ' (fijado a mano)' : ini.fuente === 'aurea' ? ' (calculado con la sesión de Aurea)' : ''}. Es de todo el torneo y no se reinicia por día.`;
     }
+    if (document.activeElement !== $('tarTransp')) { $('tarTransp').value = s.tarjetaTransparencia || 0; $('tarTranspTxt').textContent = (s.tarjetaTransparencia || 0) + '%'; }
     if (document.activeElement !== $('escala')) { $('escala').value = s.escala || 1; $('escalaTxt').textContent = Math.round((s.escala || 1) * 100) + '%'; }
     if (!$('corregir').contains(document.activeElement)) {
       $('fJugador').value = s.jugador; $('fTabla').value = s.tabla; $('fSponsor').value = s.sponsor ?? 'Aurea.gg'; $('fTier').value = s.tier; $('fDiv').value = s.division || 'IV';

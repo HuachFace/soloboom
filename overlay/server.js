@@ -189,9 +189,7 @@ const DEFAULT_STATE = {
 let state = { ...DEFAULT_STATE };
 try { state = { ...DEFAULT_STATE, ...JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) }; } catch {}
 delete state.pentakill;
-delete state.estiloMuerte; // opción de prueba que ya no existe (quedó solo la cuenta regresiva)
-delete state.tarjetaTransparencia; // la tarjeta de LP siempre es sólida (la transparencia es solo del carrusel)
-state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
+delete state.estiloMuerte; // opción de prueba que ya no existe (quedó solo la cuenta regresiva)state.riot = { ...DEFAULT_STATE.riot, auto: config.auto };
 state.partida = { ...DEFAULT_STATE.partida };
 state.widget = { ...DEFAULT_STATE.widget, ...state.widget };
 state.evento = null;
@@ -317,6 +315,11 @@ function applyAction(a) {
     case 'nuevoDia': {
       s.lpHoy = 0; s.victoriasHoy = 0; s.derrotasHoy = 0; s.racha = 0; s.ultimoCambio = null;
       break;
+    }
+    case 'tarjetaTransparencia': { // { valor } — transparencia SOLO del fondo de la tarjeta de LP, en % (0 = sólido, por defecto)
+      s.tarjetaTransparencia = clampInt(a.valor, 0, 100, s.tarjetaTransparencia || 0);
+      commit(s, { undoable: false });
+      return { ok: true };
     }
     case 'escala': { // tamaño de la tarjeta de LP (control deslizante del panel)
       s.escala = Math.min(2, Math.max(0.5, Number(a.valor) || 1));
